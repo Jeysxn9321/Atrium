@@ -136,6 +136,10 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
     // MARK: setup
 
+    override func loadView() {
+        view = TapView()
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
@@ -159,13 +163,15 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         configureTabletopShortcut()
         installAutomaticTabletopDetection()
 
-        let tap = UITapGestureRecognizer(target: self, action: #selector(toggleControls))
+        // One tap shows the controls, the next tap hides them, at once. The tap is read from the touches themselves
+        // (TapView), not from a tap recognizer: on the iPhone Duo a recognizer on this screen often never fired.
+        (view as? TapView)?.onTap = { [weak self] _ in self?.toggleControls() }
+        // a quick double tap on the left or right still jumps 10 s
         let double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
         double.numberOfTapsRequired = 2
-        tap.require(toFail: double)
-        tap.delegate = self
+        double.delaysTouchesEnded = false
+        double.cancelsTouchesInView = false
         double.delegate = self
-        view.addGestureRecognizer(tap)
         view.addGestureRecognizer(double)
         // A vertical swipe on the left adjusts screen brightness.
         // A horizontal swipe scrubs relative to the current playback position.
@@ -174,7 +180,8 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         pan.cancelsTouchesInView = false
         pan.delegate = self
         view.addGestureRecognizer(pan)
-        videoView.isUserInteractionEnabled = true
+        // the picture takes no touches: VLC's own recognizer on the view it draws into must not swallow a tap
+        videoView.isUserInteractionEnabled = false
 
         player.delegate = self
         player.drawable = videoView
@@ -734,7 +741,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
     // MARK: showing and hiding the controls
 
-    @objc private func toggleControls() {
+    private func toggleControls() {
         if controls.alpha > 0.5 { hideControls() } else { showControls() }
     }
 
@@ -1146,5 +1153,43 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         UIApplication.shared.isIdleTimerDisabled = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         (presentingViewController ?? self).dismiss(animated: true) { [weak self] in self?.onClose?() }
+    }
+}
+
+
+/// The player's own view: a short touch that barely moves is a tap. Buttons, sliders and menus keep their touches
+/// (they never pass them on), so only touches on the picture and on the empty parts of the controls get here.
+final class TapView: UIView {
+    var onTap: ((CGPoint) -> Void)?
+    private var downAt: Date?
+    private var downPoint: CGPoint = .zero
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        guard let t = touches.first, (event?.allTouches?.count ?? 1) == 1 else { downAt = nil; return }
+        downAt = Date()
+        downPoint = t.location(in: self)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesMoved(touches, with: event)
+        guard let t = touches.first, downAt != nil else { return }
+        let p = t.location(in: self)
+        let dx: CGFloat = p.x - downPoint.x
+        let dy: CGFloat = p.y - downPoint.y
+        if dx * dx + dy * dy > 144 { downAt = nil }   // moved more than 12 pt: a swipe, not a tap
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        guard let start = downAt else { return }
+        downAt = nil
+        guard Date().timeIntervalSince(start) < 0.5 else { return }
+        onTap?(downPoint)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesCancelled(touches, with: event)
+        downAt = nil
     }
 }
