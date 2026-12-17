@@ -6,8 +6,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let w = UIWindow(windowScene: windowScene)
-        w.rootViewController = WebViewController()
+        let page = WebViewController()
+        w.rootViewController = page
         w.makeKeyAndVisible()
         window = w
+        if let url = connectionOptions.urlContexts.first?.url { page.openLink(url) }
+    }
+
+    // A film tapped in a widget while Atrium is already running.
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        guard let url = URLContexts.first?.url else { return }
+        (window?.rootViewController as? WebViewController)?.openLink(url)
     }
 }

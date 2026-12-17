@@ -16,6 +16,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var widgetMessagesReceived = 0
     private var widgetLastCounts = [String: Int]()
     private var widgetLastSaveSucceeded = false
+    private var pendingFilm: String?
     private var startupAudioPlayed = false
     private var startupAudioEngine: AVAudioEngine?
     private var startupAudioNode: AVAudioPlayerNode?
@@ -75,6 +76,15 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             if (!snapshot.continueWatching.length && !snapshot.discover.length && !snapshot.library.length) return;
             try { window.webkit.messageHandlers.atrium.postMessage({cmd:'widgets', snapshot:snapshot}); } catch(e) {}
           }
+          // The whole Somnia list, once per page load: its widget picks three films a day from it.
+          function sendSomnia() {
+            if (location.hostname !== 'jeysxn9321.github.io') return;
+            try {
+              if (typeof SR === 'undefined' || !SR.length) return;
+              var films = SR.map(function(m) { return {id: m.id, name: m.name, year: String(m.year), genre: m.genre}; });
+              window.webkit.messageHandlers.atrium.postMessage({cmd:'somnia', films:films});
+            } catch(e) {}
+          }
           var pending;
           var observer = new MutationObserver(function() {
             clearTimeout(pending);
@@ -84,6 +94,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             if (!document.body) return;
             observer.observe(document.body, {childList:true,subtree:true});
             setTimeout(collect, 3000);
+            setTimeout(sendSomnia, 3000);
             setInterval(collect, 15000);
           }
           if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
@@ -191,6 +202,12 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                     WidgetCenter.shared.reloadAllTimelines()
                 }
             }
+        case "somnia":
+            guard let films = body["films"] as? [[String: String]], !films.isEmpty,
+                  let data = try? JSONSerialization.data(withJSONObject: films, options: .sortedKeys), data.count < 200_000,
+                  let store = UserDefaults(suiteName: AppGroup.id), store.data(forKey: "somnia") != data else { return }
+            store.set(data, forKey: "somnia")
+            WidgetCenter.shared.reloadTimelines(ofKind: "atrium.somnia")
         case "play":
             guard player == nil, let s = body["url"] as? String, let url = URL(string: s), url.scheme == "https" else { return }
             let title = (body["title"] as? String) ?? ""
@@ -238,6 +255,37 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         guard let json = try? JSONSerialization.data(withJSONObject: data), let text = String(data: json, encoding: .utf8) else { return }
         let js = "window.AtriumNative && window.AtriumNative.on && window.AtriumNative.on('\(event)', \(text));"
         DispatchQueue.main.async { self.web.evaluateJavaScript(js, completionHandler: nil) }
+    }
+
+    // MARK: links from the widgets
+
+    /// atrium://film/tt1392214 opens that film's page. Any app can open such a link, so only a plain IMDb id is accepted.
+    func openLink(_ url: URL) {
+        guard url.scheme == "atrium", url.host == "film" else { return }
+        let id = url.lastPathComponent
+        guard id.range(of: #"\Att[0-9]{7,8}\z"#, options: .regularExpression) != nil else { return }
+        pendingFilm = id
+        showFilm(id, triesLeft: 60)
+    }
+
+    /// The page may still be loading (the tap started Atrium): asks every half second until it is up.
+    private func showFilm(_ id: String, triesLeft: Int) {
+        guard pendingFilm == id, triesLeft > 0 else { return }
+        let again = { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.showFilm(id, triesLeft: triesLeft - 1) }
+        }
+        guard let web = web, web.url?.host == Self.host else { again(); return }
+        let js = """
+        (function() {
+          if (!window.atriumUp || typeof openDetail !== 'function') return false;
+          var known = typeof SR !== 'undefined' && SR.find(function(m) { return m.id === '\(id)'; });
+          openDetail('movie', '\(id)', known || {});
+          return true;
+        })();
+        """
+        web.evaluateJavaScript(js) { [weak self] result, _ in
+            if result as? Bool == true { if self?.pendingFilm == id { self?.pendingFilm = nil } } else { again() }
+        }
     }
 
     // MARK: native intro sound

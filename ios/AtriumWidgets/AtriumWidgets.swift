@@ -308,5 +308,6 @@ struct AtriumWidgets: WidgetBundle {
         AtriumWidget(kind: .discover)
         AtriumWidget(kind: .library)
         AtriumWidget(kind: .nowPlaying)
+        SomniaWidget()
     }
 }
