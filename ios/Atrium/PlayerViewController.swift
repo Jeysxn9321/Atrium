@@ -40,6 +40,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private var notice = ""
     private var noticeUntil = Date.distantPast
     private var externalWindow: UIWindow?
+    private var displayRegistration: AnyObject?   // iOS 27: a UISceneAccessoryRegistration
     private var airplayHost: AVPlayerViewController?
     private var airplayShown = false
     private var airplaySeeked = false
@@ -226,6 +227,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         showControls()
         NotificationCenter.default.addObserver(self, selector: #selector(externalScreenChanged),
                                                name: ExternalSceneDelegate.changed, object: nil)
+        registerExternalDisplay()
         updateExternalScreen()
     }
 
@@ -1389,6 +1391,16 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
 
     // MARK: second screen (Screen Mirroring, cable)
 
+    /// From iOS 27 the system offers the external screen only to a screen that registers for it.
+    private func registerExternalDisplay() {
+        if #available(iOS 27.0, *) {
+            let configuration = UISceneConfiguration()
+            configuration.delegateClass = ExternalSceneDelegate.self
+            let accessory = UISceneAccessory.externalNonInteractive(sceneConfiguration: configuration)
+            displayRegistration = registerSceneAccessory(accessory)
+        }
+    }
+
     @objc private func externalScreenChanged() { updateExternalScreen() }
 
     /// With a TV connected as a screen, the film alone goes there, full screen; the controls stay on the phone.
@@ -1412,6 +1424,10 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
             renderView.frame = page.view.bounds
             page.view.addSubview(renderView)
             externalWindow = window
+        }
+        if #available(iOS 27.0, *), let registration = displayRegistration as? UISceneAccessoryRegistration,
+           registration.isEnabled == unwanted {
+            registration.isEnabled = !unwanted
         }
         updateModes()
     }
