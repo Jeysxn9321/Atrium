@@ -82,12 +82,9 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > "$KEY"
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           cd ios
-          # Xcode signs with the account's cloud certificates and registers the app's identifiers itself.
-          xcodebuild -workspace Atrium.xcworkspace -scheme Atrium -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' -archivePath build/Atrium-store.xcarchive "${AUTH[@]}" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES \
-            CODE_SIGN_IDENTITY="Apple Development" CURRENT_PROJECT_VERSION=${{ github.run_number }} archive 2>&1 \
-            | tee ../logs/testflight.log | grep -E "error:|\*\* ARCHIVE"
+          # The archive made above carries only an ad hoc signature (with the entitlements). The export signs it for the
+          # store with Apple's cloud certificate: no development certificate is made, they would pile up to Apple's limit.
+          rm -rf build/Atrium.xcarchive/Products/Applications/Payload
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -100,8 +97,8 @@ jobs:
             <key>manageAppVersionAndBuildNumber</key><false/>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath build/Atrium-store.xcarchive -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
-            -exportPath build/store "${AUTH[@]}" 2>&1 | tee -a ../logs/testflight.log | grep -E "error:|Upload|EXPORT"
+          xcodebuild -exportArchive -archivePath build/Atrium.xcarchive -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath build/store "${AUTH[@]}" 2>&1 | tee ../logs/testflight.log | grep -E "error:|Upload|EXPORT"
           rm -f "$KEY"
       - name: Publish the log
         if: always()
