@@ -1089,21 +1089,25 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
     // MARK: sound tracks and subtitles
 
+    // The wanted language, or the other of English and French when the file does not have it. A MULTi file often starts in
+    // French; commentary and audio description are never picked.
     private func pickLanguage() {
         guard !pickedAudio, let names = player.audioTrackNames as? [String], let ids = player.audioTrackIndexes as? [NSNumber], names.count == ids.count, names.count > 1 else { return }
         pickedAudio = true
-        let wanted: [String]
+        let codes: [String]
         switch language {
-        case "fre", "fra", "fr": wanted = ["french", "français", "[fr", " fre", "fra"]
-        case "spa", "es": wanted = ["spanish", "español", "espanol", "castellano", "castilian", "[es", " spa"]
-        case "jpn", "ja": wanted = ["japanese", "日本語", "[ja", " jpn"]
-        default: wanted = ["english", "[en", " eng"]
+        case "fre", "fra", "fr": codes = ["fre", "eng"]
+        case "spa", "es": codes = ["spa"]
+        case "jpn", "ja": codes = ["jpn"]
+        default: codes = ["eng", "fre"]
         }
-        for (i, n) in names.enumerated() {
-            let low = n.lowercased()
-            if wanted.contains(where: { low.contains($0) }) {
-                player.currentAudioTrackIndex = ids[i].int32Value
-                break
+        let extra = ["commentary", "commentaire", "description", "descriptive"]
+        for code in codes {
+            let wanted = Self.words(for: code)
+            let found = names.indices.filter { i in ids[i].int32Value >= 0 && wanted.contains(where: { names[i].lowercased().contains($0) }) }
+            if let i = found.first(where: { i in !extra.contains(where: { names[i].lowercased().contains($0) }) }) ?? found.first {
+                if player.currentAudioTrackIndex != ids[i].int32Value { player.currentAudioTrackIndex = ids[i].int32Value }
+                return
             }
         }
     }
@@ -1111,8 +1115,9 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private static func words(for code: String) -> [String] {
         switch code {
         case "fre", "fra", "fr": return ["french", "français", "francais", "[fr", " fre", "fra"]
-        case "spa", "es": return ["spanish", "español", "espanol", "castellano", "[es", " spa"]
-        default: return ["english", "[en", " eng"]
+        case "spa", "es": return ["spanish", "español", "espanol", "castellano", "castilian", "[es", " spa"]
+        case "jpn", "ja": return ["japanese", "日本語", "[ja", " jpn"]
+        default: return ["english", "anglais", "[en", " eng"]
         }
     }
     // The first wanted subtitle language that the file has (forced or signs-only tracks last).
