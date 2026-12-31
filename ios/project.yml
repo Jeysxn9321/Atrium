@@ -52,7 +52,7 @@ targets:
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.atrium.iphone
+        PRODUCT_BUNDLE_IDENTIFIER: app.atrium.iphone.6FY8VR5P7D
         PRODUCT_NAME: Atrium
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -78,7 +78,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.atrium.iphone.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: app.atrium.iphone.6FY8VR5P7D.widgets
         PRODUCT_NAME: AtriumWidgets
         INFOPLIST_FILE: AtriumWidgets/Info.plist
         CODE_SIGN_ENTITLEMENTS: AtriumWidgets/AtriumWidgets.entitlements
