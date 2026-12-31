@@ -76,7 +76,6 @@ jobs:
             --notes "Unsigned app. Open it with AltStore (or Sideloadly) on your phone; it signs it with your Apple ID."
       - name: TestFlight (signed with your Apple developer account)
         if: ${{ env.ASC_KEY_P8 != '' && env.ASC_ISSUER_ID != '' }}
-        continue-on-error: true
         run: |
           set -o pipefail
           KEY="$RUNNER_TEMP/AuthKey.p8"
