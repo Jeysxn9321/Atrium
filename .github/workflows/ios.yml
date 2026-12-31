@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 60
     env:
       COCOAPODS_DISABLE_STATS: "1"
-      # Your App Store Connect API key: its .p8 file is the repository secret ASC_KEY_P8. Without it, only the AltStore app is made.
+      # Your App Store Connect API key: its .p8 file is the repository secret ASC_KEY_P8. Without it, only the AltStore app is made. With it, every build also goes to TestFlight.
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID || '299UZX2VFJ' }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || '0fe60076-8cf1-4250-96e1-306e7a1879d9' }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
