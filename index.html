@@ -1015,7 +1015,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2026-12-31 · Play on TV from the iPhone app';
+  const BUILD = '2026-12-31 · Trailers no longer crash the page on iPhone';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -2133,6 +2133,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     if (first) $('#suClose').style.display = 'none';
     if ($('#suAv')) $('#suAv').onclick = () => { location.href = 'avtest.html'; };
     try { $('#suTrail').value = JSON.parse(localStorage.getItem('jey.trailers') || 'true') === false ? '0' : '1'; } catch (e) {}
+    $('#suTrail').onchange = () => { try { localStorage.setItem('jey.trailers', $('#suTrail').value === '0' ? 'false' : 'true'); } catch (e) {} };      // kept at once, without Save
     $('#suKeyGo').onclick = () => $('#suDone').click();
     if (first) linkStart(box); else $('#suOther').addEventListener('toggle', () => { if ($('#suOther').open) linkStart(box); });
     const saveSmall = () => {
@@ -2775,7 +2776,28 @@ function trailerSend(func, args) {
   const msg = func ? { event: 'command', func: func, args: args || [], id: 'jey', channel: 'widget' } : { event: 'listening', id: 'jey', channel: 'widget' };
   try { f.contentWindow.postMessage(JSON.stringify(msg), YT); } catch (e) {}
 }
+// A trailer that makes the browser end the page would do it again after every reload. So a note is
+// kept while one starts, and removed once it has played a while or is stopped. Found again just after
+// a reload, twice in a row, it means the page did not survive: trailers are then switched off here.
+const trailGuard = {
+  key: 'atrium.m.trailTry',
+  read() { try { return JSON.parse(localStorage.getItem(this.key)) || { n: 0, t: 0 }; } catch (e) { return { n: 0, t: 0 }; } },
+  write(v) { try { if (v) localStorage.setItem(this.key, JSON.stringify(v)); else localStorage.removeItem(this.key); } catch (e) {} },
+  begin() { clearTimeout(this.timer); this.write({ n: this.n || 0, t: Date.now() }); this.on = true; this.timer = setTimeout(() => { this.n = 0; this.end(); }, 15000); },
+  end() { if (!this.on) return; this.on = false; clearTimeout(this.timer); this.write(this.n ? { n: this.n, t: 0 } : null); },
+  check() {
+    const v = this.read();
+    this.n = v.t && Date.now() - v.t < 60000 ? v.n + 1 : v.t ? 0 : v.n;
+    this.write(this.n ? { n: this.n, t: 0 } : null);
+    if (this.n < 2) return;
+    this.n = 0; this.write(null); store.set('jey.trailers', false);
+    setTimeout(() => toast('Trailers were too heavy for this device and are now off. Settings turns them back on.', { ms: 8000 }), 2500);
+  }
+};
+trailGuard.check();
+window.addEventListener('pagehide', () => trailGuard.end());
 function trailerStop() {
+  trailGuard.end();
   if (hero.frame) { hero.frame.remove(); hero.frame = null; }
   const s = $('#hero .snd');
   if (s) s.remove();
@@ -2796,6 +2818,7 @@ function trailerStart() {
   f.dataset.yt = id;
   f.src = YT + '/embed/' + id + '?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
   const h = $('#hero');
+  trailGuard.begin();
   $('.shade', h).before(box); sharp(f, 1.16);
   h.appendChild(sndBtn());
   hero.frame = box; hero.wait = 0;
@@ -2827,7 +2850,7 @@ window.addEventListener('message', ev => {
 });
 function heroBlocked() {
   const h = $('#hero');
-  return h.style.display === 'none' || $('#veil').classList.contains('on') || $('#launch').classList.contains('on') || document.hidden ||
+  return h.style.display === 'none' || !!$('#setup') || $('#veil').classList.contains('on') || $('#launch').classList.contains('on') || document.hidden ||
     launch.away || window.scrollY > h.offsetHeight * 0.55;
 }
 setInterval(() => {
@@ -5032,13 +5055,16 @@ setInterval(updCheck, 4 * 3600 * 1000);
 // ---------- trailers: the info page, and picture quality ----------
 // YouTube chooses the picture quality from the size of its player. So every trailer's player is
 // made as large as a 4K picture and shrunk to fit its place, and it is then asked for the sharpest
-// version the trailer has.
+// version the trailer has. Not on a phone or tablet: its screen counts two or three dots per pixel,
+// so that size takes hundreds of megabytes and the iPhone ends the page (it goes blank and reloads).
+const handheld = matchMedia('(pointer: coarse)').matches;
 function sharp(f, zoom) {
   const host = f.parentNode;
   if (!host) return;
   f.dataset.zoom = zoom;
-  f.style.width = '3840px'; f.style.left = '50%'; f.style.top = '50%';
-  f.style.transform = 'translate(-50%,-50%) scale(' + (host.clientWidth / 3840 * zoom) + ')';
+  const w = handheld ? Math.max(640, Math.ceil(host.clientWidth * zoom)) : 3840;
+  f.style.width = w + 'px'; f.style.left = '50%'; f.style.top = '50%';
+  f.style.transform = 'translate(-50%,-50%) scale(' + (host.clientWidth / w * zoom) + ')';
 }
 // YouTube lays its own pause button over the first seconds of a video. A trailer stays behind the
 // still until those seconds have played (SHOW_AFTER); it is loaded as early as possible, so that
@@ -5065,6 +5091,7 @@ window.addEventListener('message', ev => {
     trace('trailer sound blocked until a click');
     soundTick();
   }
+  if (handheld) return;      // YouTube picks the quality that suits the phone
   const levels = d && d.info && d.info.availableQualityLevels;
   if (!levels || !levels.length) return;
   const best = levels.find(q => q !== 'auto');
