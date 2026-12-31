@@ -1015,7 +1015,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2026-12-31 · Sign-in only through Stremio';
+  const BUILD = '2026-12-31 · Play on TV from the iPhone app';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -1528,7 +1528,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   }
 
   // The player inside the iPhone app. It plays; this page keeps Stremio told where you are (every 20 seconds and when it closes).
-  async function nativePlay(type, videoId, url, name, sub) {
+  async function nativePlay(type, videoId, url, name, sub, air) {
     if (ownOpen) return;
     ownOpen = true;
     const root = rootId(videoId);
@@ -1565,7 +1565,21 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     let es = false;
     if ((type === 'series' || type === 'movie') && /^tt\d+/.test(root)) { const i = await timeout(tmdbInfo(type, root), 2500); es = !!(i && i.meta && i.meta.origLang === 'es'); }
     const lang = es ? 'spa' : String(mem.get('atrium.m.lang', 'eng'));
-    if (!appSend({ cmd: 'play', url: url, title: [name, sub].filter(Boolean).join(' · '), start: start, lang: lang, subs: es ? 'eng,fre' : '' })) { ownOpen = false; window.AtriumNative.on = null; }
+    if (!appSend({ cmd: 'play', url: url, title: [name, sub].filter(Boolean).join(' · '), start: start, lang: lang, subs: es ? 'eng,fre' : '', air: air || '' })) { ownOpen = false; window.AtriumNative.on = null; }
+  }
+
+  // AirPlay plays MP4, not MKV: the iPhone app also gets the first ready MP4 version of the same title, in the list's order.
+  function airAddress(key, urls, url) {
+    const ext = (u, file) => {
+      const m = /\.(mkv|mp4|m4v|mov|m3u8|avi|webm|ts)$/i.exec(String(u).split(/[?#]/)[0]) || /\.(mkv|mp4|m4v|mov|m3u8|avi|webm|ts)$/i.exec(String(file || ''));
+      return m ? m[1].toLowerCase() : '';
+    };
+    if (/^(mp4|m4v)$/.test(ext(url))) return '';
+    for (const s of (window.AtriumReady && window.AtriumReady[key]) || []) {
+      const u = String(urls[s.n] || '');
+      if (/^https:\/\/[A-Za-z0-9.\-]+\//.test(u) && !/["\s]/.test(u) && /^(mp4|m4v)$/.test(ext(u, s.file))) return u;
+    }
+    return '';
   }
 
   // Tests replace this one to see what would be opened.
@@ -1578,7 +1592,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     if (!/^https:\/\/[A-Za-z0-9.\-]+\//.test(url) || /["\s]/.test(url)) return { ok: false, error: 'bad address' };
     let name = '', subline = '';
     try { const j = JSON.parse(body || '{}'); name = String(j.name || ''); subline = String(j.sub || ''); } catch (e) {}
-    if (useNative()) { nativePlay(type, id, url, name, subline); return { ok: true }; }
+    if (useNative()) { nativePlay(type, id, url, name, subline, airAddress(type + '/' + id, urls, url)); return { ok: true }; }
     if (useOwn()) { ownPlay(type, id, url, name); return { ok: true }; }
     try { await timeout(noteStarted(type, id, name), 2500); } catch (e) {}
     let fname = name;
@@ -3517,6 +3531,9 @@ function getStreams(type, id) {
       const es = origLang === 'es';
       const list = (j.streams || []).filter(s => typeof s.n === 'number');
       list.sort((a, b) => score(b, es) - score(a, es));
+      // the versions ready now, best first (for AirPlay in the iPhone app)
+      (window.AtriumReady = window.AtriumReady || {})[type + '/' + id] = list.filter(s => !!s.direct || /\[tb\+\]|instant/i.test(s.name || ''))
+        .map(s => ({ n: s.n, file: (s.behaviorHints || {}).filename || '' }));
       list.error = j.error;
       return list;
     }).catch(e => { streamsCache.delete(key); throw e; }));
