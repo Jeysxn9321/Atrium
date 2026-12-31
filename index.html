@@ -1015,7 +1015,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2026-12-31 · Trailers no longer crash the page on iPhone';
+  const BUILD = '2026-12-31 · English and French sound first';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -1111,6 +1111,16 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     }
     torrentio = pick;
     return pick;
+  }
+
+  // The same add-on address with French as its priority language, every source on, and at least five versions per quality.
+  function frenchBase(base) {
+    const m = /^(https:\/\/[^\/]+)\/(.+)$/.exec(base);
+    if (!m) return '';
+    let parts; try { parts = decodeURIComponent(m[2]).split('|'); } catch (e) { return ''; }
+    if (parts.some(x => x.indexOf('=') < 1)) return '';      // not the usual kind of address: left alone
+    parts = parts.filter(x => !/^(language|providers)=/.test(x)).map(x => /^limit=/.test(x) ? 'limit=' + Math.max(5, +x.slice(6) || 5) : x);
+    return m[1] + '/' + encodeURIComponent(parts.concat('language=french').join('|'));
   }
 
   // ---------- K-drama / J-drama catalogues from the signed-in Stremio account ----------
@@ -1322,6 +1332,10 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     }
     if (!base) return drama ? getDramaStreams(type, id) : { streams: [], error: 'no add-on' };
     // up to two tries, each cut off after 15 s; the reason is kept so the screen can say what failed
+    // Films and shows are asked for twice: as the add-on is set up, and once more with French first, because its limit
+    // per quality otherwise drops nearly every version with both English and French sound.
+    const french = /^(movie|series)$/.test(type) && /^tt\d+/.test(id) && frenchBase(base)
+      ? timeout(fetch(frenchBase(base) + '/stream/' + type + '/' + id + '.json').then(r => r.ok ? r.json() : null).catch(() => null), 8000) : Promise.resolve(null);
     let j = null, why = '';
     for (let i = 0; i < 2 && !j; i++) {
       try {
@@ -1335,6 +1349,11 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     if (!j) {
       if (drama) return getDramaStreams(type, id);
       throw new Error(why);
+    }
+    const more = await french;
+    if (more && Array.isArray(more.streams)) {
+      const had = new Set((j.streams || []).map(s => s && s.url));
+      j.streams = (j.streams || []).concat(more.streams.filter(s => s && s.url && !had.has(s.url) && /\u{1F1EB}\u{1F1F7}/u.test(s.title || '')));
     }
     if (drama && !(j.streams || []).length) return getDramaStreams(type, id);
     const urls = [];
@@ -1582,6 +1601,8 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     return '';
   }
 
+  // Versions with both English and French sound come first where the player can switch between them (the iPhone app's own player).
+  window.AtriumBoth = () => useNative();
   // Tests replace this one to see what would be opened.
   window.AtriumOpen = href => { location.href = href; };
   async function playStream(q, body) {
@@ -3517,6 +3538,16 @@ function sizeGB(s) {
 // The sharpest picture this PC plays smoothly (2160 or 1080 lines), from its graphics card; the
 // home server works it out once. Above it a version is only chosen when there is no other.
 let deviceMax = 2160;
+// Does this version carry English and French sound? 2: its name says so (MULTi with a French flag, EN/FR); 1: both flags are
+// there, but they may be subtitles; 0: no. VOSTFR and FRENCH alone are one language only.
+function bothSound(s) {
+  const lines = String(s.title || s.description || '').split('\n'), flags = lines.pop() || '';
+  if (!/\u{1F1EB}\u{1F1F7}/u.test(flags)) return 0;
+  const t = lines.concat((s.behaviorHints || {}).filename || '').join(' ').replace(/_/g, ' ');
+  if (/\bmulti\b/i.test(t) || /\b(en|eng|english|vo)[ .\/+,&-]+(fr|fre|fra|french|vf[fqi2]?)\b|\b(fr|fre|fra|french|vf[fqi2]?)[ .\/+,&-]+(en|eng|english|vo)\b/i.test(t)) return 2;
+  if (/\b(vostfr|subfrench|truefrench|french|vff|vfq|vfi|vf)\b/i.test(t)) return 0;
+  return /\u{1F1EC}\u{1F1E7}/u.test(flags) ? 1 : 0;
+}
 function score(s, es) {
   const name = String(s.name || '');
   const t = (name + ' ' + (s.title || s.description || '') + ' ' + ((s.behaviorHints || {}).filename || '')).toLowerCase();
@@ -3529,10 +3560,12 @@ function score(s, es) {
   if (/remux/.test(t)) v += 25; else if (/blu-?ray|bdrip|brrip/.test(t)) v += 15; else if (/web-?dl|webrip/.test(t)) v += 10;
   if (/\b3d\b/.test(t)) v -= 500;
   { const lm = (String((s.behaviorHints || {}).filename || '') + ' ' + name + ' ' + String(s.title || '')).toLowerCase().match(/\[((?:eng|en|hin|hi|tam|tel|mal|kan|ben|jpn|jap|kor|chi|zho|rus|ger|deu|fre|fra|spa|ita|por|tur|ara|pol|ukr|tha|vie|ind)(?:\s*[,+&\/-]\s*(?:eng|en|hin|hi|tam|tel|mal|kan|ben|jpn|jap|kor|chi|zho|rus|ger|deu|fre|fra|spa|ita|por|tur|ara|pol|ukr|tha|vie|ind))+)\]/);
-    if (lm) { const f = lm[1].split(/[,+&\/-]/)[0].trim(); if (es ? !/^(es|spa|en|eng)$/.test(f) : !/^(en|eng)$/.test(f)) v -= 2000; else if (es && /^(en|eng)$/.test(f)) v -= 300; }
+    if (lm && bothSound(s) === 2 && window.AtriumBoth && window.AtriumBoth()) { /* the player picks English itself */ }
+    else if (lm) { const f = lm[1].split(/[,+&\/-]/)[0].trim(); if (es ? !/^(es|spa|en|eng)$/.test(f) : !/^(en|eng)$/.test(f)) v -= 2000; else if (es && /^(en|eng)$/.test(f)) v -= 300; }
     else if (/dual[ ._-]?audio/.test(t)) v -= 150; }
   if (es) { if (/\b(spa|spanish|castellano|esp)\b/.test(t)) v += 150; else if (/\b(eng|english)\b/.test(t) && !/\b(multi|dual)\b/.test(t)) v -= 400; }
   else if (/\b(ita|ger|german|spa|latino|rus|hindi|pol|tur|por|dublado)\b/.test(t) && !/\b(eng|english|multi)\b/.test(t)) v -= 150; else if (/\b(french|truefrench|vff|vfq|vf|vostfr)\b/.test(t) && !/\b(eng|english|multi)\b/.test(t)) v -= 30; if (/\b(dubbed|english dub|dub)\b/.test(t) && !/\b(dual|multi)\b/.test(t)) v -= 30;
+  if (!es && window.AtriumBoth && window.AtriumBoth()) v += [0, 60, 240][bothSound(s)];      // more than the step from 1080p to 4K
   v += Math.min(sizeGB(s), 60) / 3;
   return v;
 }
@@ -3598,7 +3631,7 @@ async function versions(type, id, info, box) {
   list.slice(0, 25).forEach(s => {
     const cached = !!s.direct || /\[tb\+\]|instant/i.test(s.name || '');
     const v = el('<div class="v" tabindex="0"><div class="q' + (cached ? ' cached' : '') + '">' + esc(String(s.name || '').replace(/^\[[^\]]*\]\s*/, '').replace(/torrentio\s*/i, '').trim() || 'Stream') +
-      (cached ? '' : '\nnot ready') + '</div><div class="d">' + esc(s.title || s.description || '') + '</div></div>');
+      (bothSound(s) === 2 ? '\nEN + FR' : '') + (cached ? '' : '\nnot ready') + '</div><div class="d">' + esc(s.title || s.description || '') + '</div></div>');
     v.onclick = () => start(type, id, s.n, info, s); if (cached) v.appendChild(versionDl(type, id, info, s));
     box.appendChild(v);
   });
