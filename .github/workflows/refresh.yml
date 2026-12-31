@@ -1,0 +1,21 @@
+# A TestFlight build stops opening after 90 days: this makes a new one on the 1st of every month,
+# so one failed month still leaves time before the app expires.
+name: Monthly TestFlight build
+on:
+  schedule:
+    - cron: '17 9 1 * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # GitHub turns a schedule off after 60 days without activity in the repository; enabling it again resets that.
+      - name: Keep this schedule on
+        run: gh api -X PUT "repos/$GH_REPO/actions/workflows/refresh.yml/enable"
+      - name: Start the build
+        run: gh api -X POST "repos/$GH_REPO/actions/workflows/ios.yml/dispatches" -f ref=ios-app
