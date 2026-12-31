@@ -1,11 +1,12 @@
 import UIKit
 import AVFoundation
 import MediaPlayer
+import AVKit
 import MobileVLCKit
 
 /// Plays one video with VLC's engine: every format, every sound track. It starts on the English sound track (or the
 /// language it is told), keeps the screen awake, and tells the page where you are every 20 seconds so Stremio's
-/// "Continue watching" follows you to every device.
+/// "Continue watching" follows you to every device. The TV button casts it (Chromecast, AirPlay, second screen).
 final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGestureRecognizerDelegate {
     var onProgress: ((Double, Double, Bool) -> Void)?   // position and length in seconds, and whether it ended
     var onClose: (() -> Void)?
@@ -15,8 +16,34 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private let startAt: Double
     private let language: String
 
-    private let player = VLCMediaPlayer()
+    private var player = VLCMediaPlayer()   // a fresh one each time the picture moves to or from a TV
     private let videoView = UIView()
+    private let renderView = UIView()       // what VLC draws into: in videoView, or on the TV's own window
+
+    // Play on TV
+    private let airURL: URL?                // an MP4 of the same title, for AirPlay. Never logged.
+    private let tvButton = UIButton(type: .system)
+    private let tableTVButton = UIButton(type: .system)
+    private var discoverers: [VLCRendererDiscoverer] = []
+    private var renderers: [VLCRendererItem] = []
+    private var renderer: VLCRendererItem?  // the Chromecast in use
+    private var tvSheet: UIAlertController?
+    private weak var tvSource: UIView?
+    private var sheetRefresh: DispatchWorkItem?
+    private var switching = false           // between two players: a stop must not close the screen
+    private var switchGeneration = 0
+    private var switchedAt = Date.distantPast
+    private var switchBaseline: Double?
+    private var resumeFloor = 0.0
+    private var everStarted = false
+    private var knownLength = 0.0
+    private var notice = ""
+    private var noticeUntil = Date.distantPast
+    private var externalWindow: UIWindow?
+    private var airplayHost: AVPlayerViewController?
+    private var airplayShown = false
+    private var airplaySeeked = false
+    private var airplayStatus: NSKeyValueObservation?
     private let controls = UIView()
     private let titleLabel = UILabel()
     private let messageLabel = UILabel()
@@ -87,7 +114,8 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private var subtitleLanguages: [String] = []
     private var pickedSubs = false
 
-    init(url: URL, title: String, start: Double, audioLanguage: String, subtitleLanguages: [String] = []) {
+    init(url: URL, title: String, start: Double, audioLanguage: String, subtitleLanguages: [String] = [], airURL: URL? = nil) {
+        self.airURL = airURL
         self.subtitleLanguages = subtitleLanguages.map { $0.lowercased() }.filter { !$0.isEmpty }
         self.url = url
         self.titleText = title
@@ -108,6 +136,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         super.viewDidAppear(animated)
         requestOuterDisplayLandscapeIfNeeded()
         applyFill(force: true)
+        endAirplay()   // back from the AirPlay screen
     }
 
     override func viewDidLayoutSubviews() {
@@ -183,21 +212,21 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         // the picture takes no touches: VLC's own recognizer on the view it draws into must not swallow a tap
         videoView.isUserInteractionEnabled = false
 
-        player.delegate = self
-        player.drawable = videoView
-        let media = VLCMedia(url: url)
-        media.addOption(":network-caching=3000")
-        if startAt > 5 { media.addOption(":start-time=\(Int(startAt))") }   // the player itself starts there: no seek, no jump back to 0
+        renderView.frame = videoView.bounds
+        renderView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        renderView.isUserInteractionEnabled = false
+        videoView.addSubview(renderView)
         lastPos = max(0, startAt)
-        player.media = media
-        player.play()
-        applyFill(force: true)
+        startPlayer()
         UIApplication.shared.isIdleTimerDisabled = true
 
         ticker = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
         setupRemoteCommands()
         updateFitIcons()
         showControls()
+        NotificationCenter.default.addObserver(self, selector: #selector(externalScreenChanged),
+                                               name: ExternalSceneDelegate.changed, object: nil)
+        updateExternalScreen()
     }
 
     private func symbol(_ name: String, _ size: CGFloat = 22) -> UIImage? {
@@ -215,13 +244,16 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             shade.leadingAnchor.constraint(equalTo: controls.leadingAnchor), shade.trailingAnchor.constraint(equalTo: controls.trailingAnchor),
         ])
 
-        for b in [closeButton, audioButton, subtitleButton, fitButton, speedButton, playButton, backButton, forwardButton] {
+        for b in [closeButton, tvButton, audioButton, subtitleButton, fitButton, speedButton, playButton, backButton, forwardButton] {
             b.translatesAutoresizingMaskIntoConstraints = false
             b.tintColor = .white
             controls.addSubview(b)
         }
         closeButton.setImage(symbol("xmark"), for: .normal)
         closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+        tvButton.setImage(symbol("tv"), for: .normal)
+        tvButton.accessibilityLabel = "Play on TV"
+        tvButton.addTarget(self, action: #selector(tvTapped(_:)), for: .touchUpInside)
         audioButton.setImage(symbol("waveform"), for: .normal)
         audioButton.showsMenuAsPrimaryAction = true
         subtitleButton.setImage(symbol("captions.bubble"), for: .normal)
@@ -297,7 +329,9 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             audioButton.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor), audioButton.trailingAnchor.constraint(equalTo: subtitleButton.leadingAnchor, constant: -4),
             audioButton.widthAnchor.constraint(equalToConstant: 44), audioButton.heightAnchor.constraint(equalToConstant: 44),
             titleLabel.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor), titleLabel.leadingAnchor.constraint(equalTo: closeButton.trailingAnchor, constant: 8),
-            titleLabel.trailingAnchor.constraint(equalTo: audioButton.leadingAnchor, constant: -8),
+            tvButton.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor), tvButton.trailingAnchor.constraint(equalTo: audioButton.leadingAnchor, constant: -4),
+            tvButton.widthAnchor.constraint(equalToConstant: 44), tvButton.heightAnchor.constraint(equalToConstant: 44),
+            titleLabel.trailingAnchor.constraint(equalTo: tvButton.leadingAnchor, constant: -8),
 
             playButton.centerXAnchor.constraint(equalTo: controls.centerXAnchor), playButton.centerYAnchor.constraint(equalTo: controls.centerYAnchor),
             playButton.widthAnchor.constraint(equalToConstant: 72), playButton.heightAnchor.constraint(equalToConstant: 72),
@@ -491,9 +525,13 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         tableFitButton.setImage(symbol("arrow.up.left.and.arrow.down.right", 20), for: .normal)
         tableFitButton.addTarget(self, action: #selector(fitTapped), for: .touchUpInside)
 
+        configureTile(tableTVButton, "Play on TV")
+        tableTVButton.setImage(symbol("tv", 20), for: .normal)
+        tableTVButton.addTarget(self, action: #selector(tvTapped(_:)), for: .touchUpInside)
+
         // Highlight every tabletop action, including buttons that open native menus.
         for button in [close, back, forward, tablePlay, tableAudioButton,
-                       tableSubtitleButton, tableSpeedButton, tableFitButton] {
+                       tableSubtitleButton, tableSpeedButton, tableFitButton, tableTVButton] {
             button.addTarget(self, action: #selector(tabletopTouchDown(_:)), for: .touchDown)
             button.addTarget(self, action: #selector(tabletopTouchUp(_:)),
                              for: [.touchUpInside, .touchUpOutside, .touchCancel, .touchDragExit])
@@ -526,7 +564,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
         // Match the reference: large central transport tile, compact adjacent controls.
         let first = row([close, tableAudioButton, tablePlay, tableSubtitleButton, tableSpeedButton], 58)
-        let second = row([back, tableFitButton, forward], 48)
+        let second = row([back, tableFitButton, tableTVButton, forward], 48)
 
         tableProgress.minimumValue = 0
         tableProgress.maximumValue = 1
@@ -759,7 +797,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     }
 
     private func hideControls() {
-        if tabletopMode { return }
+        if tabletopMode || onTV { return }   // with the film on the TV the phone is the remote
         UIView.animate(withDuration: 0.25) { self.controls.alpha = 0 } completion: { finished in
             if finished && self.controls.alpha < 0.5 { self.controls.isUserInteractionEnabled = false }
         }
@@ -836,6 +874,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
     @objc private func closeTapped() { finish(ended: false) }
     @objc private func playTapped() {
+        if switching && renderer != nil { return }   // still connecting
         if player.isPlaying { player.pause() } else { player.play() }
         updatePlayIcon(); showControls()
     }
@@ -852,10 +891,10 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     // VLC renders into the whole view. In Fill mode the video is cropped, never stretched.
     // Use the current drawable size, not UIScreen.main (ambiguous on iPhone Duo).
     private func applyFill(force: Bool = false) {
-        let size = videoView.bounds.size
+        let size = renderView.bounds.size
         guard size.width > 0, size.height > 0 else { return }
         applySubtitleSize()
-        if !fill {
+        if !cropping {
             if force || lastCropGeometry != nil {
                 player.videoCropGeometry = nil
                 player.scaleFactor = 0
@@ -877,8 +916,8 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     // by the same amount, so they keep the size they have in Fit; in Fit they are VLC's normal size.
     private func applySubtitleSize() {
         var rel = 16
-        let s = videoView.bounds.size
-        if fill, s.width > 0, s.height > 0 {
+        let s = renderView.bounds.size
+        if cropping, s.width > 0, s.height > 0 {
             var videoAspect: CGFloat = 16.0 / 9.0
             let v = player.videoSize
             if v.width > 0, v.height > 0 { videoAspect = v.width / v.height }
@@ -925,12 +964,12 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             cmd.isEnabled = true
             remoteTargets.append((cmd, cmd.addTarget(handler: act)))
         }
-        on(c.playCommand) { [weak self] _ in self?.player.play(); self?.remoteChanged(); return .success }
-        on(c.pauseCommand) { [weak self] _ in self?.player.pause(); self?.remoteChanged(); return .success }
+        on(c.playCommand) { [weak self] _ in self?.remotePlay(true); return .success }
+        on(c.pauseCommand) { [weak self] _ in self?.remotePlay(false); return .success }
         on(c.togglePlayPauseCommand) { [weak self] _ in
             guard let self else { return .commandFailed }
-            if self.player.isPlaying { self.player.pause() } else { self.player.play() }
-            self.remoteChanged(); return .success
+            if let av = self.airplayHost?.player { self.remotePlay(av.rate == 0) } else { self.remotePlay(!self.player.isPlaying) }
+            return .success
         }
         c.skipForwardCommand.preferredIntervals = [10]
         c.skipBackwardCommand.preferredIntervals = [10]
@@ -942,11 +981,19 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             self.remoteChanged(); return .success
         }
     }
+    private func remotePlay(_ play: Bool) {
+        if let av = airplayHost?.player {
+            if play { av.play() } else { av.pause() }
+        } else if !switching || renderer == nil {
+            if play { player.play() } else { player.pause() }
+        }
+        remoteChanged()
+    }
     private func remoteChanged() {
         DispatchQueue.main.async { [weak self] in self?.updatePlayIcon(); self?.updateNowPlaying() }
     }
     private func updateNowPlaying() {
-        guard !closing else { return }
+        guard !closing, airplayHost == nil else { return }   // AVPlayer's screen writes its own
         nowPlayingAt = Date()
         var info: [String: Any] = [MPMediaItemPropertyTitle: titleText, MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.video.rawValue,
                                    MPNowPlayingInfoPropertyElapsedPlaybackTime: positionSeconds(),
@@ -968,10 +1015,20 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
     // MARK: time
 
-    private func positionSeconds() -> Double { Double(player.time.intValue) / 1000 }
+    private func rawSeconds() -> Double { Double(player.time.intValue) / 1000 }
+    /// Where the film is, whoever plays it. While the picture changes hands: where it was.
+    private func positionSeconds() -> Double {
+        if airplayHost != nil { readAirplayPosition(); return lastPos }
+        if everStarted && !started { return lastPos }
+        let t = rawSeconds()
+        // just after a switch the new player may not be at the resume point yet
+        if t < resumeFloor - 15 && Date().timeIntervalSince(startedAt) < 8 { return resumeFloor }
+        return t
+    }
     private func lengthSeconds() -> Double {
+        if let d = airplayHost?.player?.currentItem?.duration.seconds, d.isFinite, d > 0 { return d }
         if let m = player.media { let v = Double(m.length.intValue) / 1000; if v > 0 { return v } }
-        return 0
+        return knownLength
     }
 
     private func clock(_ s: Double) -> String {
@@ -981,8 +1038,10 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
     private func tick() {
         guard !closing else { return }
+        if airplayHost != nil { airplayTick(); return }
         if Date().timeIntervalSince(nowPlayingAt) > 5 { updateNowPlaying() }
         let len = lengthSeconds(), pos = positionSeconds()
+        if len > 0 { knownLength = len }
         if !scrubbing {
             slider.value = len > 0 ? Float(min(1, pos / len)) : 0
             elapsedLabel.text = clock(pos)
@@ -996,15 +1055,24 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         updatePlayIcon()
         // VLC can report .buffering even after decoded frames start advancing.
         // Clear the startup overlay as soon as playback makes measurable progress.
-        if pos > 0.15 && player.isPlaying && !started {
+        if switching {
+            // the new player counts as started once its time really moves
+            let t = rawSeconds()
+            if player.isPlaying && t > 0.15 {
+                if let base = switchBaseline, t >= base {
+                    if t - base >= 1 { switchSucceeded(at: t) }
+                } else {
+                    switchBaseline = t
+                }
+            }
+        } else if pos > 0.15 && player.isPlaying && !started {
             started = true
+            everStarted = true
             startedAt = Date()
             lastSent = Date()
             applyFill(force: true)
         }
-        if started && !(messageLabel.text ?? "").isEmpty && player.state != .error {
-            messageLabel.text = ""
-        }
+        if (started || switching) && player.state != .error { refreshMessage() }
         if started && pos > 1 { lastPos = pos }
         if started && (!pickedAudio || (!pickedSubs && !subtitleLanguages.isEmpty)) && Date().timeIntervalSince(startedAt) < 12 && Date().timeIntervalSince(startedAt) > 1 { pickLanguage(); pickSubtitles(); rebuildMenus() }
         if started && player.isPlaying && Date().timeIntervalSince(lastSent) > 20 { send(ended: false) }
@@ -1096,17 +1164,19 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
     func mediaPlayerStateChanged(_ aNotification: Notification) {
         DispatchQueue.main.async { [weak self] in
-            guard let self = self, !self.closing else { return }
+            guard let self = self, !self.closing, self.airplayHost == nil else { return }
+            if self.switching { self.switchingStateChanged(); return }
             switch self.player.state {
             case .playing:
-                self.messageLabel.text = ""
                 if !self.started {
                     self.started = true
+                    self.everStarted = true
                     self.startedAt = Date()
                     self.applyFill(force: true)
                     self.lastSent = Date()   // the first report comes 20 s in, after the resume point has landed
                     self.player.currentVideoSubTitleIndex = -1
                 }
+                self.refreshMessage()
                 // the tracks are known a moment after playing starts
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
                     self?.pickLanguage()
@@ -1121,11 +1191,10 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
                 if self.started {
                     let len = self.lengthSeconds()
                     let real = self.player.state == .ended && len > 0 && self.lastPos > len - 120
-                    self.finish(ended: real)
+                    if self.renderer != nil && !real { self.castFailed() } else { self.finish(ended: real) }
                 }
             case .error:
-                self.messageLabel.text = "This version could not be played.\nClose and pick another version."
-                self.showControls()
+                if self.renderer != nil { self.castFailed() } else { self.showPlayError() }
             default:
                 break
             }
@@ -1142,10 +1211,16 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         ticker?.invalidate()
         hideWork?.cancel()
         hingeRecheck?.cancel()
-        if started {
+        if everStarted {
             let pos = positionSeconds()
             onProgress?(pos > 1 ? pos : lastPos, lengthSeconds(), ended)
         }
+        clearAirplay()
+        sheetRefresh?.cancel()
+        discoverers.forEach { $0.delegate = nil; $0.stop() }
+        discoverers.removeAll()
+        updateExternalScreen()   // closing: the picture comes back and the TV is let go
+        NotificationCenter.default.removeObserver(self, name: ExternalSceneDelegate.changed, object: nil)
         clearRemoteCommands()
         player.delegate = nil
         let p = player
@@ -1153,6 +1228,409 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         UIApplication.shared.isIdleTimerDisabled = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         (presentingViewController ?? self).dismiss(animated: true) { [weak self] in self?.onClose?() }
+    }
+}
+
+// MARK: - Play on TV
+
+extension PlayerViewController: VLCRendererDiscovererDelegate {
+    private var onTV: Bool { renderer != nil || externalWindow != nil }
+    /// Fill crops the picture: only on the phone's own screen. A TV always gets the whole picture.
+    private var cropping: Bool { fill && !onTV }
+
+    // MARK: players
+
+    private func makeMedia(at seconds: Double) -> VLCMedia {
+        let media = VLCMedia(url: url)
+        media.addOption(":network-caching=3000")
+        if seconds > 5 { media.addOption(":start-time=\(Int(seconds))") }   // the player itself starts there: no seek, no jump back to 0
+        if renderer != nil {
+            media.addOption(":sout-chromecast-show-perf-warning=0")   // there is no dialog here to answer VLC's question
+        }
+        return media
+    }
+
+    private func startPlayer() {
+        player.delegate = self
+        player.drawable = renderView
+        if let item = renderer, !player.setRendererItem(item) {   // before the first play()
+            castFailed()
+            return
+        }
+        switchedAt = Date()
+        player.media = makeMedia(at: lastPos)
+        player.play()
+        applyFill(force: true)
+    }
+
+    /// Lets the current player go. Stopping runs off the main thread: a stalled stream must not freeze the screen.
+    private func detachPlayer(_ done: @escaping () -> Void) {
+        let old = player
+        old.delegate = nil
+        player = VLCMediaPlayer()
+        subtitleRel = 16
+        lastCropGeometry = nil
+        DispatchQueue.global().async {
+            old.stop()
+            DispatchQueue.main.async {
+                withExtendedLifetime(old) {}
+                done()
+            }
+        }
+    }
+
+    private func rememberPosition() {
+        guard started else { return }
+        let pos = positionSeconds()
+        if pos > 1 { lastPos = pos }
+        let len = lengthSeconds()
+        if len > 0 { knownLength = len }
+    }
+
+    /// Carries on from the same place on a Chromecast, or (nil) on the phone.
+    private func switchPlayback(to item: VLCRendererItem?) {
+        guard !closing, airplayHost == nil else { return }
+        rememberPosition()
+        resumeFloor = lastPos
+        renderer = item
+        switching = true
+        switchGeneration += 1
+        let generation = switchGeneration
+        switchedAt = Date()
+        switchBaseline = nil
+        started = false
+        pickedAudio = false
+        pickedSubs = false
+        detachPlayer { [weak self] in
+            guard let self, !self.closing, generation == self.switchGeneration else { return }
+            self.startPlayer()
+        }
+        updateExternalScreen()
+        guard item != nil else { return }
+        // A 4K film can take a while to start on a Chromecast, and VLC may not report its time there:
+        // a player that says it is playing is kept, and anything else is brought back to the phone.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 45) { [weak self] in
+            guard let self, !self.closing, generation == self.switchGeneration, self.switching else { return }
+            if self.player.state == .playing || self.player.isPlaying {
+                self.switchSucceeded(at: max(self.rawSeconds(), self.resumeFloor))
+            } else {
+                self.castFailed()
+            }
+        }
+    }
+
+    private func switchSucceeded(at time: Double) {
+        switching = false
+        started = true
+        everStarted = true
+        startedAt = Date()
+        lastSent = Date()
+        player.currentVideoSubTitleIndex = -1
+        let rate = playbackRates[playbackRateIndex]
+        if rate != 1 { player.rate = rate }
+        if resumeFloor > 20 && time < resumeFloor - 15 {   // the start time was not taken
+            player.time = VLCTime(int: Int32(min(resumeFloor, 2_000_000) * 1000))
+        }
+        updateModes()
+    }
+
+    private func switchingStateChanged() {
+        let state = player.state
+        if renderer != nil {
+            let gone = (state == .stopped || state == .ended) && Date().timeIntervalSince(switchedAt) > 3
+            if state == .error || gone { castFailed() }
+        } else if state == .error || state == .ended {
+            let len = lengthSeconds()
+            if state == .ended && len > 0 && lastPos > len - 120 {
+                finish(ended: true)
+            } else {
+                switching = false
+                showPlayError()
+            }
+        }
+    }
+
+    private func castFailed() {
+        guard !closing, let item = renderer else { return }
+        notice = "Could not play on \(item.name)."
+        noticeUntil = Date().addingTimeInterval(6)
+        switchPlayback(to: nil)
+    }
+
+    private func showPlayError() {
+        messageLabel.text = "This version could not be played.\nClose and pick another version."
+        showControls()
+    }
+
+    private func refreshMessage() {
+        if Date() < noticeUntil {
+            messageLabel.text = notice
+        } else if let item = renderer {
+            messageLabel.text = switching ? "Connecting to \(item.name)…" : "Playing on \(item.name)"
+        } else if !started {
+            messageLabel.text = "Loading…"
+        } else {
+            messageLabel.text = externalWindow != nil ? "Playing on the TV" : ""
+        }
+    }
+
+    private func updateModes() {
+        guard !closing else { return }
+        let red = UIColor(red: 0.9, green: 0.04, blue: 0.08, alpha: 1)
+        tvButton.tintColor = renderer != nil ? red : .white
+        tableTVButton.tintColor = renderer != nil ? red : .white
+        fitButton.isHidden = onTV
+        tableFitButton.isEnabled = !onTV
+        tableFitButton.alpha = onTV ? 0.4 : 1
+        refreshMessage()
+        applyFill(force: true)
+        showControls()
+    }
+
+    // MARK: second screen (Screen Mirroring, cable)
+
+    @objc private func externalScreenChanged() { updateExternalScreen() }
+
+    /// With a TV connected as a screen, the film alone goes there, full screen; the controls stay on the phone.
+    private func updateExternalScreen() {
+        let unwanted = closing || renderer != nil || airplayHost != nil
+        let scene: UIWindowScene? = unwanted ? nil : ExternalSceneDelegate.current
+        if let window = externalWindow, scene == nil || window.windowScene !== scene {
+            renderView.frame = videoView.bounds
+            videoView.addSubview(renderView)
+            window.isHidden = true
+            window.windowScene = nil
+            externalWindow = nil
+        }
+        if let scene, externalWindow == nil {
+            let window = UIWindow(windowScene: scene)
+            let page = UIViewController()
+            page.view.backgroundColor = .black
+            page.view.frame = window.bounds
+            window.rootViewController = page
+            window.isHidden = false
+            renderView.frame = page.view.bounds
+            page.view.addSubview(renderView)
+            externalWindow = window
+        }
+        updateModes()
+    }
+
+    // MARK: the TV button
+
+    @objc private func tvTapped(_ sender: UIButton) {
+        hideWork?.cancel()
+        startDiscovery()
+        presentTVSheet(from: sender, animated: true)
+    }
+
+    /// Only on first use, so that iOS asks for the local network only then.
+    private func startDiscovery() {
+        guard discoverers.isEmpty else { return }
+        for description in VLCRendererDiscoverer.list() ?? [] {
+            guard let discoverer = VLCRendererDiscoverer(name: description.name) else { continue }
+            discoverer.delegate = self
+            if discoverer.start() { discoverers.append(discoverer) }
+        }
+    }
+
+    private func presentTVSheet(from source: UIView, animated: Bool) {
+        guard !closing, presentedViewController == nil else { return }
+        let searching = renderers.isEmpty && renderer == nil
+        let sheet = UIAlertController(title: "Play on TV", message: searching ? "Looking for devices…" : nil, preferredStyle: .actionSheet)
+        if let current = renderer {
+            sheet.addAction(UIAlertAction(title: "Stop casting to \(current.name)", style: .destructive) { [weak self] _ in
+                self?.tvSheet = nil
+                self?.noticeUntil = Date.distantPast
+                self?.switchPlayback(to: nil)
+            })
+        }
+        for item in renderers where item.name != renderer?.name {
+            sheet.addAction(UIAlertAction(title: item.name, style: .default) { [weak self] _ in
+                self?.tvSheet = nil
+                self?.noticeUntil = Date.distantPast
+                self?.switchPlayback(to: item)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "AirPlay", style: .default) { [weak self] _ in
+            self?.tvSheet = nil
+            self?.airplayTapped()
+        })
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
+            self?.tvSheet = nil
+            self?.showControls()
+        })
+        sheet.popoverPresentationController?.sourceView = source
+        sheet.popoverPresentationController?.sourceRect = source.bounds
+        tvSheet = sheet
+        tvSource = source
+        present(sheet, animated: animated)
+    }
+
+    /// Devices turn up seconds later: the open sheet is replaced by a fresh one.
+    private func scheduleSheetRefresh() {
+        sheetRefresh?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, !self.closing, let sheet = self.tvSheet, self.presentedViewController === sheet,
+                  !sheet.isBeingDismissed, let source = self.tvSource else { return }
+            if sheet.isBeingPresented { self.scheduleSheetRefresh(); return }
+            sheet.dismiss(animated: false) { [weak self] in
+                self?.tvSheet = nil
+                self?.presentTVSheet(from: source, animated: false)
+            }
+        }
+        sheetRefresh = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+    }
+
+    func rendererDiscovererItemAdded(_ rendererDiscoverer: VLCRendererDiscoverer, item: VLCRendererItem) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.closing else { return }
+            self.renderers.removeAll { $0.name == item.name }
+            self.renderers.append(item)
+            self.scheduleSheetRefresh()
+        }
+    }
+
+    func rendererDiscovererItemDeleted(_ rendererDiscoverer: VLCRendererDiscoverer, item: VLCRendererItem) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.closing else { return }
+            self.renderers.removeAll { $0.name == item.name }
+            self.scheduleSheetRefresh()
+        }
+    }
+
+    // MARK: AirPlay
+
+    /// VLC cannot send its picture over AirPlay: VLC stops and AVPlayer plays an MP4 of the film.
+    private func airplayTapped() {
+        guard !closing, airplayHost == nil else { return }
+        let playable = ["mp4", "m4v", "mov", "m3u8"].contains(url.pathExtension.lowercased())
+        let target: URL? = playable ? url : airURL
+        if let target { startAirplay(target) } else { showMirroringHelp() }
+    }
+
+    private func showMirroringHelp() {
+        guard !closing else { return }
+        let alert = UIAlertController(title: "Use Screen Mirroring",
+                                      message: "This version can't be sent by AirPlay directly. Open Control Center, tap Screen Mirroring and pick your TV. The film fills the TV and the controls stay here.",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
+    }
+
+    private func startAirplay(_ target: URL) {
+        rememberPosition()
+        let resumeAt = lastPos
+        hideWork?.cancel()
+        renderer = nil
+        switching = false
+        switchGeneration += 1
+        noticeUntil = Date.distantPast
+        started = false
+        pickedAudio = false
+        pickedSubs = false
+        lastSent = Date()
+
+        let item = AVPlayerItem(url: target)
+        let avPlayer = AVPlayer(playerItem: item)
+        avPlayer.allowsExternalPlayback = true
+        avPlayer.usesExternalPlaybackWhileExternalScreenIsActive = true
+        let host = AVPlayerViewController()
+        host.player = avPlayer
+        host.allowsPictureInPicturePlayback = false   // PiP would close this screen and hand the film back to VLC
+        host.modalPresentationStyle = .fullScreen
+        airplayHost = host
+        airplayShown = false
+        airplaySeeked = resumeAt <= 1
+        if resumeAt > 1 {
+            avPlayer.seek(to: CMTime(seconds: resumeAt, preferredTimescale: 600)) { [weak self] _ in
+                DispatchQueue.main.async { self?.airplaySeeked = true }
+            }
+        }
+        airplayStatus = item.observe(\.status, options: [.new]) { [weak self] observed, _ in
+            guard observed.status == .failed else { return }
+            DispatchQueue.main.async { self?.airplayFailed() }
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(airplayReachedEnd(_:)),
+                                               name: .AVPlayerItemDidPlayToEndTime, object: item)
+        detachPlayer {}
+        updateExternalScreen()
+        present(host, animated: true) { [weak self] in
+            self?.airplayShown = true
+            avPlayer.play()
+        }
+    }
+
+    /// Keeps lastPos at AVPlayer's position, once it has reached the resume point.
+    private func readAirplayPosition() {
+        guard airplaySeeked, let av = airplayHost?.player else { return }
+        let t = av.currentTime().seconds
+        guard t.isFinite, t > 1 else { return }
+        lastPos = t
+        everStarted = true
+    }
+
+    private func airplayTick() {
+        guard let host = airplayHost else { return }
+        if airplayShown && host.presentingViewController == nil { endAirplay(); return }
+        readAirplayPosition()
+        let playing = (host.player?.rate ?? 0) > 0
+        if playing && everStarted && Date().timeIntervalSince(lastSent) > 20 {
+            lastSent = Date()
+            onProgress?(lastPos, lengthSeconds(), false)
+        }
+    }
+
+    private func clearAirplay() {
+        airplayStatus?.invalidate()
+        airplayStatus = nil
+        if let av = airplayHost?.player {
+            av.pause()
+            NotificationCenter.default.removeObserver(self, name: .AVPlayerItemDidPlayToEndTime, object: av.currentItem)
+        }
+        airplayHost?.player = nil
+        airplayHost = nil
+        airplayShown = false
+    }
+
+    /// Back from the AirPlay screen: VLC takes over again, where AVPlayer was.
+    private func endAirplay() {
+        guard let host = airplayHost, host.presentingViewController == nil else { return }
+        readAirplayPosition()
+        let len = lengthSeconds()
+        if len > 0 { knownLength = len }
+        clearAirplay()
+        guard !closing else { return }
+        if everStarted { onProgress?(lastPos, knownLength, false) }
+        switchPlayback(to: nil)
+    }
+
+    private func airplayFailed() {
+        guard !closing, let host = airplayHost else { return }
+        if host.isBeingPresented {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.airplayFailed() }
+            return
+        }
+        host.dismiss(animated: true) { [weak self] in
+            self?.endAirplay()
+            self?.showMirroringHelp()
+        }
+    }
+
+    @objc private func airplayReachedEnd(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.closing, let host = self.airplayHost else { return }
+            let len = self.lengthSeconds()
+            if self.knownLength > 0 && len < self.knownLength - 300 {
+                // a much shorter file than the film: not the end of the film
+                host.dismiss(animated: true) { [weak self] in self?.endAirplay() }
+            } else {
+                if len > 0 { self.lastPos = len }
+                self.everStarted = true
+                self.finish(ended: true)
+            }
+        }
     }
 }
 

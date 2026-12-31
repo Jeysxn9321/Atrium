@@ -223,7 +223,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                 WidgetCenter.shared.reloadAllTimelines()
             }
             let subs = ((body["subs"] as? String) ?? "").split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }
-            let p = PlayerViewController(url: url, title: title, start: start, audioLanguage: lang, subtitleLanguages: subs)
+            var air: URL? = nil   // an MP4 of the same title, for AirPlay
+            if let a = body["air"] as? String, let u = URL(string: a), u.scheme == "https" { air = u }
+            let p = PlayerViewController(url: url, title: title, start: start, audioLanguage: lang, subtitleLanguages: subs, airURL: air)
             p.onProgress = { [weak self] pos, dur, ended in
                 self?.tell("progress", ["pos": pos, "dur": dur, "ended": ended])
             }

@@ -50,6 +50,12 @@ targets:
             UIWindowSceneSessionRoleApplication:
               - UISceneConfigurationName: Default
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+            UIWindowSceneSessionRoleExternalDisplayNonInteractive:
+              - UISceneConfigurationName: External
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).ExternalSceneDelegate
+        NSLocalNetworkUsageDescription: "Atrium looks for Chromecast devices on your Wi-Fi."
+        NSBonjourServices:
+          - _googlecast._tcp
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.atrium.iphone.6FY8VR5P7D
