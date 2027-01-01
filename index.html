@@ -454,7 +454,15 @@ html.seen #intro{display:none}
    phone layout (a narrow screen held upright), then touch screens in general. */
 
 /* ---------- every device ---------- */
-#castBtn,#dlBtn,#fsBtn,#closeBtn,#updBtn{display:none!important}
+#castBtn,#fsBtn,#closeBtn,#updBtn,html:not(.dl-ok) #dlBtn{display:none!important}
+#top #dlBtn{position:relative;margin-left:0}
+/* downloads handed to Safari or VLC: their buttons go under the text at every width */
+.handed h2{padding-right:var(--pad)}
+.handed .dls .dl{grid-template-columns:minmax(0,11rem) minmax(0,1fr)}
+.handed .dls .dl .acts{grid-column:1 / -1}
+.handed .dls .dl .acts .btn{flex:1 1 auto;min-width:0;padding-left:.8rem;padding-right:.8rem;justify-content:center;white-space:nowrap}
+/* something is on its way */
+#dlBtn.busy::after{content:'';position:absolute;top:.7rem;right:.7rem;width:.65rem;height:.7rem;border-radius:50%;background:var(--red)}
 /* the Download buttons: only where VLC can do the downloading (iPhone, iPad) */
 html:not(.dl-ok) [data-dl],html:not(.dl-ok) .dlk,html:not(.dl-ok) .v .vd{display:none!important}
 #setBtn{margin-left:0}
@@ -859,22 +867,23 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
    Expanded state smoothly reveals the input without hiding the Atrium brand. */
 @media (orientation:portrait) and (pointer:coarse) and (max-width:900px) {
   #top {position:fixed}
-  #top #setBtn {margin-left:auto; flex:none; min-width:44px; min-height:44px; z-index:47}
+  /* search, downloads and settings: one row, centred in the bar together */
+  #top #setBtn, #top #dlBtn {margin-left:0; flex:none; width:44px; height:44px; min-width:44px; min-height:44px; z-index:47}
+  #top #setBtn svg, #top #dlBtn svg {width:22px; height:22px}
   #top #search {
-    position:absolute !important;
-    top:calc(env(safe-area-inset-top) + .35rem) !important;
-    right:calc(max(1.2rem,env(safe-area-inset-right)) + 5.1rem) !important;
-    left:auto !important; bottom:auto !important;
+    position:relative !important;
+    inset:auto !important;
     transform:none !important;
-    margin:0 !important;
+    margin:0 0 0 auto !important;
+    flex:0 1 44px !important;
     box-sizing:border-box;
     height:44px; min-height:44px; min-width:44px;
-    width:44px !important; max-width:none !important;
+    width:auto !important; max-width:none !important;
     padding:0 !important; gap:0 !important;
     display:flex; justify-content:center; align-items:center;
     border-radius:24px; background:#0009; z-index:46;
     cursor:pointer; overflow:hidden;
-    transition:width .32s cubic-bezier(.22,1,.36,1), background .22s, border-color .22s, box-shadow .22s !important;
+    transition:flex-grow .32s cubic-bezier(.22,1,.36,1), background .22s, border-color .22s, box-shadow .22s !important;
   }
   #top #search svg {width:20px; height:20px; opacity:1; flex:none; transition:opacity .17s}
   #top #search input {
@@ -887,7 +896,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     transition:opacity .2s ease !important;
   }
   #top #search.search-open {
-    width:calc(100% - max(1.2rem,env(safe-area-inset-left)) - max(1.2rem,env(safe-area-inset-right)) - 5.1rem) !important;
+    flex-grow:1 !important;
     justify-content:flex-start; padding-left:14px !important;
     background:#101014f7; border-color:#ffffff6b; box-shadow:0 10px 28px #0008;
     cursor:text;
@@ -895,7 +904,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   #top #search.search-open input {opacity:1 !important; pointer-events:auto}
   #top #search.search-open svg {opacity:.85}
   #top #brand {transition:opacity .2s ease}
-  #top:has(#search.search-open) #brand {opacity:0; pointer-events:none}
+  #top:has(#search.search-open) #brand {position:absolute; opacity:0; pointer-events:none}
 }
 @media (prefers-reduced-motion:reduce) {
   #search, #search input, #brand {transition:none !important}
@@ -1007,7 +1016,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'This add-on did not return a browser-accessible catalogue.': 'Ce module n’a pas fourni de catalogue lisible par le navigateur.', 'No titles returned by the matching add-ons.': 'Les modules correspondants n’ont renvoyé aucun titre.',
     'No matching catalogue installed. Streaming-only add-ons do not list titles.': 'Aucun catalogue correspondant installé. Les modules de diffusion seulement ne listent pas de titres.',
     // downloads list
-    'My downloads': 'Mes téléchargements', 'Safari shows the progress (the arrow in its address bar); finished files are in Files, Downloads': 'Safari affiche la progression (la flèche dans la barre d’adresse); les fichiers terminés sont dans Fichiers, Téléchargements',
+    'Saved outside Atrium': 'Enregistrés hors d’Atrium', 'Safari shows the progress (the arrow in its address bar); finished files are in Files, Downloads': 'Safari affiche la progression (la flèche dans la barre d’adresse); les fichiers terminés sont dans Fichiers, Téléchargements',
     'Open VLC': 'Ouvrir VLC', 'Open Files': 'Ouvrir Fichiers', 'Open VLC to see the progress': 'Ouvrir VLC pour voir la progression', 'Open the Files app': 'Ouvrir l’app Fichiers',
     'Download again': 'Télécharger de nouveau', 'Download this one again, for example when the file was deleted': 'Télécharger de nouveau, par exemple si le fichier a été supprimé',
     'Remove from this list (the file itself stays where it was saved)': 'Retirer de cette liste (le fichier reste où il a été enregistré)',
@@ -1074,7 +1083,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Atrium (watch offline)': 'Atrium (regarder hors ligne)', 'Download on Wi-Fi only': 'Télécharger par Wi-Fi seulement', 'Downloading {n}%': 'Téléchargement {n}\u00a0%',
     'Waiting for Wi-Fi': 'En attente du Wi-Fi', 'Waiting for the network': 'En attente du réseau', '{a} of {b}': '{a} sur {b}', '{n} GB': '{n}\u00a0Go', '{n} MB': '{n}\u00a0Mo',
     '{used} used': '{used} utilisés', '{free} free': '{free} libres', 'Downloaded: {title}': 'Téléchargé\u00a0: {title}',
-    'Downloading ({q}). It is in My list, under Downloads.': 'Téléchargement en cours ({q}). Il est dans Ma liste, sous Téléchargements.',
+    'Downloading ({q}). Follow it with the Downloads button at the top.': 'Téléchargement en cours ({q}). À suivre avec le bouton Téléchargements, en haut.',
     'Delete download': 'Supprimer le téléchargement', 'Cancel download': 'Annuler le téléchargement', 'Try again': 'Réessayer',
     'Tap again to delete this download.': 'Toucher de nouveau pour supprimer ce téléchargement.', 'Tap again to cancel this download.': 'Toucher de nouveau pour annuler ce téléchargement.',
     'The source refused the download.': 'La source a refusé le téléchargement.', 'The source did not send a video file.': 'La source n’a pas envoyé de fichier vidéo.',
@@ -1180,7 +1189,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Downloads inside the app';
+  const BUILD = '2027-01-01 · Downloads button';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -3452,18 +3461,8 @@ async function render() {
     heroOff();
     rows.classList.add('flat');
     const items = library.filter(x => !x.removed && !x.temp).sort((a, b) => String(b._mtime || '').localeCompare(String(a._mtime || '')));
-    if (window.AtriumDlNative) {
-      if (isOffline() && downloads.some(d => d.state === 'done')) rows.appendChild(el('<div class="empty" style="padding-bottom:1rem">You are offline. Your downloads are ready to watch.</div>'));
-      if (downloads.length) {
-        rows.appendChild(el('<div class="row"><h2>Downloads<small id="dlWhere"></small></h2></div>'));
-        rows.appendChild(el('<div class="dls" id="dls" style="margin-bottom:2.4rem"></div>'));
-        dlDrawn = '';
-        drawDownloads();
-      }
-      if (isOffline() && !items.length) return;
-    }
     rows.appendChild(el('<div class="row"><h2>My list<small>' + t('{n} titles from your Stremio library', { n: items.length }) + '</small></h2></div>'));
-    if (!items.length) { rows.appendChild(el('<div class="empty">Your Stremio library is empty, or this device is not signed in (the gear at the top).</div>')); { const dr = downloadsList(); if (dr) rows.appendChild(dr); } return; }
+    if (!items.length) { rows.appendChild(el('<div class="empty">Your Stremio library is empty, or this device is not signed in (the gear at the top).</div>')); return; }
     // Sorted into movies, TV shows and anime; in each, the latest added first.
     const kind = x => (/^kitsu/.test(x._id) || x.type === 'anime' ? 'Animes' : x.type === 'movie' ? 'Movies' : 'TV Shows');
     ['Movies', 'TV Shows', 'Animes'].forEach(name => {
@@ -3474,7 +3473,6 @@ async function render() {
       part.forEach(x => $('.strip', row).appendChild(mk(x)));
       rows.appendChild(row);
     });
-    { const dr = downloadsList(); if (dr) rows.appendChild(dr); }
     return;
   }
 
@@ -3994,7 +3992,7 @@ async function start(type, id, n, info, stream) {
 // With no network, only a download can play: said plainly, with a way to try again and to the downloads.
 const OFFLINE_TEXT = 'You are offline. Connect to the internet to watch this, or play one of your downloads.';
 const isOffline = () => !!(window.AtriumOffline && window.AtriumOffline());
-function goDownloads() { launch.hide(); closeDetail(); person = null; $('#q').value = ''; tab = 'list'; render(); }
+function goDownloads() { launch.hide(); closeDetail(); person = null; $('#q').value = ''; tab = 'dl'; render(); }
 function offlineStop(id, info, again) {
   launch.show(info, id);
   launch.fail(t(OFFLINE_TEXT));
@@ -5077,11 +5075,11 @@ async function boot() {
 // In the app, with no network or no answer from the account, the downloads are what there is: they come first.
 async function offlineStart() {
   await loadDownloads();
-  const mine = () => { if (tab === 'home' && !$('#q').value && !$('#veil').classList.contains('on') && downloads.some(d => d.state === 'done')) { tab = 'list'; render(); } };
-  window.addEventListener('offline', () => { if (tab === 'list' && !$('#q').value) render(); });
+  const mine = () => { if (tab === 'home' && !$('#q').value && !$('#veil').classList.contains('on') && downloads.some(d => d.state === 'done')) { tab = 'dl'; render(); } };
+  window.addEventListener('offline', () => { if (tab === 'dl' && !$('#q').value) render(); });
   window.addEventListener('online', async () => {
     await loadLibrary(); await refreshResume();
-    if ((tab === 'home' || tab === 'list') && !$('#q').value && !$('#veil').classList.contains('on')) render();
+    if ((tab === 'home' || tab === 'list' || tab === 'dl') && !$('#q').value && !$('#veil').classList.contains('on')) render();
   });
   if (isOffline()) mine();
   const asked = loadLibrary();
@@ -5131,8 +5129,7 @@ function applyDownloads(j) {
     if (window.AtriumDlNative && d.state === 'failed' && (!old || old.state !== 'failed') && d.at > now - 60000) toast(t(DL_WHY[d.fail] || DL_WHY.network), { ms: 6000 });
   });
   $$('[data-dl]').forEach(x => x.redraw());
-  // My list gets its Downloads section with the first one, and loses it with the last
-  if (window.AtriumDlNative && tab === 'list' && !$('#q').value && !person && !!$('#dls') !== !!downloads.length) { render(); return; }
+  $('#dlBtn').classList.toggle('busy', downloads.some(d => d.state === 'downloading'));
   drawDownloads();
 }
 setInterval(() => { if (!window.AtriumDlNative && !document.hidden && downloads.some(d => d.state === 'downloading')) loadDownloads(); }, 2500);
@@ -5156,7 +5153,7 @@ async function download(type, id, info, stream) {
       name: info.file || ((info.name || '') + (/^\d{4}$/.test(year) ? ' (' + year + ')' : '')), q: quality(s) };
     const r = await local('/api/download', { method: 'POST', body: JSON.stringify(body) });
     if (!r.ok) { streamsCache.delete(type + '/' + id); toast(t('Could not start the download ({why}).', { why: r.error || 'unknown' }), { ms: 6000 }); return; }
-    if (window.AtriumDlTo && window.AtriumDlTo() === 'app') { toast(t('Downloading ({q}). It is in My list, under Downloads.', { q: quality(s) }), { ms: 5000 }); return; }
+    if (window.AtriumDlTo && window.AtriumDlTo() === 'app') { toast(t('Downloading ({q}). Follow it with the Downloads button at the top.', { q: quality(s) }), { ms: 5000 }); return; }
     toast(t(window.AtriumDlTo && window.AtriumDlTo() === 'vlc' ? 'Sent to VLC ({q}). It downloads there: open VLC to follow it and to watch it offline.' : 'Download started ({q}). If Safari asks, tap Download; it saves to Files, Downloads.', { q: quality(s) }), { ms: 7000 });
     loadDownloads();
   } catch (e) { toast('No answer. Check the connection and try again.', { ms: 6000 }); }
@@ -5218,10 +5215,16 @@ function renderDownloads() {
   const rows = $('#rows');
   heroOff();
   rows.classList.add('flat');
-  rows.appendChild(el('<div class="row"><h2>Downloads<small id="dlWhere"></small></h2></div>'));
-  rows.appendChild(el('<div class="dls" id="dls"></div>'));
-  dlDrawn = '';
-  drawDownloads();
+  // what the app keeps itself, then what was handed to Safari or VLC from this device
+  const handed = downloadsList();
+  if (isOffline() && downloads.some(d => d.state === 'done')) rows.appendChild(el('<div class="empty" style="padding-bottom:1rem">You are offline. Your downloads are ready to watch.</div>'));
+  if (window.AtriumDlNative || !handed) {
+    rows.appendChild(el('<div class="row"><h2>Downloads<small id="dlWhere"></small></h2></div>'));
+    rows.appendChild(el('<div class="dls" id="dls" style="margin-bottom:2.4rem"></div>'));
+    dlDrawn = '';
+    drawDownloads();
+  }
+  if (handed) rows.appendChild(handed);
   loadDownloads();
 }
 function dlState(d) {
@@ -5294,7 +5297,7 @@ function drawDownloads() {
 function downloadsList() {
   const list = window.AtriumDownloads ? window.AtriumDownloads() : [];
   if (!list.length) return null;
-  const sec = el('<section class="row"><h2>My downloads<small>Safari shows the progress (the arrow in its address bar); finished files are in Files, Downloads</small></h2><div class="dls"></div></section>');
+  const sec = el('<section class="row handed"><h2>Saved outside Atrium<small>Safari shows the progress (the arrow in its address bar); finished files are in Files, Downloads</small></h2><div class="dls"></div></section>');
   const box = $('.dls', sec);
   const when = at => { const d = new Date(at), now = new Date(), hm = d.toLocaleTimeString(window.AtriumLocale || [], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === now.toDateString() ? t('today {time}', { time: hm }) : d.toLocaleDateString(window.AtriumLocale || [], { month: 'short', day: 'numeric' }) + ' ' + hm; };
   list.forEach(d => {
