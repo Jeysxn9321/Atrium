@@ -1218,6 +1218,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             guard let self = self, !self.closing, self.airplayHost == nil else { return }
             if newState == .opening { self.begun = true }
             guard self.begun else { return }
+            if newState == .stopping || newState == .stopped { self.renderView.detach() }
             if newState == .playing { self.goToResumePoint() }   // before the first picture
             if self.switching {
                 self.switchingStateChanged(newState)

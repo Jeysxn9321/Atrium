@@ -161,7 +161,8 @@ final class PictureView: UIView, VLCPictureInPictureDrawable, VLCPictureInPictur
 
     func pictureInPictureReady() -> (((any VLCPictureInPictureWindowControlling)?) -> Void)! {
         return { [weak self] ready in
-            DispatchQueue.main.async {
+            // at once when VLC calls on the main queue (it does): no moment where a window exists that detach() cannot see
+            let take = {
                 guard let self, let ready else { return }
                 self.control = ready
                 self.applyRules()
@@ -173,6 +174,7 @@ final class PictureView: UIView, VLCPictureInPictureDrawable, VLCPictureInPictur
                     }
                 }
             }
+            if Thread.isMainThread { take() } else { DispatchQueue.main.async(execute: take) }
         }
     }
 
