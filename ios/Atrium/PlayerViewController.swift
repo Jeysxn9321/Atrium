@@ -43,8 +43,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private var displayRegistration: AnyObject?   // iOS 27: a UISceneAccessoryRegistration
     private var airplayHost: AVPlayerViewController?
     private var airplayShown = false
-    private var airplaySeeked = false
-    private var airplayStatus: NSKeyValueObservation?
+    private var airplayKeeper: AirplayKeeper?
     private let controls = UIView()
     private let titleLabel = UILabel()
     private let messageLabel = UILabel()
@@ -1688,41 +1687,41 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
         pickedSubs = false
         lastSent = Date()
 
-        let item = AVPlayerItem(url: target)
-        let avPlayer = AVPlayer(playerItem: item)
-        avPlayer.allowsExternalPlayback = true
-        avPlayer.usesExternalPlaybackWhileExternalScreenIsActive = true
         let host = AVPlayerViewController()
-        host.player = avPlayer
         host.allowsPictureInPicturePlayback = false   // PiP would close this screen and hand the film back to VLC
         host.modalPresentationStyle = .fullScreen
         airplayHost = host
         airplayShown = false
-        airplaySeeked = resumeAt <= 1
-        if resumeAt > 1 {
-            avPlayer.seek(to: CMTime(seconds: resumeAt, preferredTimescale: 600)) { [weak self] _ in
-                DispatchQueue.main.async { self?.airplaySeeked = true }
-            }
-        }
-        airplayStatus = item.observe(\.status, options: [.new]) { [weak self] observed, _ in
-            guard observed.status == .failed else { return }
-            DispatchQueue.main.async { self?.airplayFailed() }
-        }
-        NotificationCenter.default.addObserver(self, selector: #selector(airplayReachedEnd(_:)),
-                                               name: .AVPlayerItemDidPlayToEndTime, object: item)
-        detachPlayer {}
+        detachPlayer { [weak self] in self?.openAirplay(host, target: target, resumeAt: resumeAt) }
         updateExternalScreen()
+    }
+
+    private func openAirplay(_ host: AVPlayerViewController, target: URL, resumeAt: Double) {
+        guard !closing, airplayHost === host else { return }
+        if presentedViewController != nil {   // the sheet is still leaving
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                self?.openAirplay(host, target: target, resumeAt: resumeAt)
+            }
+            return
+        }
+        // VLC switches the app's sound off when it stops: on again, or iOS cuts AirPlay in the background
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        let avPlayer = AVPlayer()
+        let keeper = AirplayKeeper(player: avPlayer, url: target, live: false, start: resumeAt)
+        keeper.gaveUp = { [weak self] why in self?.airplayFailed(why) }
+        keeper.ended = { [weak self] in self?.airplayReachedEnd() }
+        airplayKeeper = keeper
+        host.player = avPlayer
         present(host, animated: true) { [weak self] in
             self?.airplayShown = true
-            avPlayer.play()
+            keeper.play()
         }
     }
 
     /// Keeps lastPos at AVPlayer's position, once it has reached the resume point.
     private func readAirplayPosition() {
-        guard airplaySeeked, let av = airplayHost?.player else { return }
-        let t = av.currentTime().seconds
-        guard t.isFinite, t > 1 else { return }
+        guard let t = airplayKeeper?.position else { return }
         lastPos = t
         everStarted = true
     }
@@ -1730,6 +1729,7 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
     private func airplayTick() {
         guard let host = airplayHost else { return }
         if airplayShown && host.presentingViewController == nil { endAirplay(); return }
+        airplayKeeper?.tick()
         readAirplayPosition()
         let playing = (host.player?.rate ?? 0) > 0
         if playing && everStarted && Date().timeIntervalSince(lastSent) > 20 {
@@ -1739,12 +1739,9 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
     }
 
     private func clearAirplay() {
-        airplayStatus?.invalidate()
-        airplayStatus = nil
-        if let av = airplayHost?.player {
-            av.pause()
-            NotificationCenter.default.removeObserver(self, name: .AVPlayerItemDidPlayToEndTime, object: av.currentItem)
-        }
+        airplayKeeper?.stop()
+        airplayKeeper = nil
+        airplayHost?.player?.pause()
         airplayHost?.player = nil
         airplayHost = nil
         airplayShown = false
@@ -1752,7 +1749,7 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
 
     /// Back from the AirPlay screen: VLC takes over again, where AVPlayer was.
     private func endAirplay() {
-        guard let host = airplayHost, host.presentingViewController == nil else { return }
+        guard let host = airplayHost, airplayShown, host.presentingViewController == nil else { return }
         readAirplayPosition()
         let len = lengthSeconds()
         if len > 0 { knownLength = len }
@@ -1762,19 +1759,24 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
         switchPlayback(to: nil)
     }
 
-    private func airplayFailed() {
+    private func airplayFailed(_ why: String) {
         guard !closing, let host = airplayHost else { return }
         if host.isBeingPresented {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.airplayFailed() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.airplayFailed(why) }
             return
         }
         host.dismiss(animated: true) { [weak self] in
-            self?.endAirplay()
-            self?.showMirroringHelp()
+            guard let self else { return }
+            let played = self.airplayKeeper?.everPlayed ?? false
+            self.endAirplay()
+            if !played { self.showMirroringHelp(); return }
+            let alert = UIAlertController(title: "AirPlay stopped", message: "The stream could not be reopened after several tries.\n(\(why))", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "OK", style: .default))
+            self.present(alert, animated: true)
         }
     }
 
-    @objc private func airplayReachedEnd(_ notification: Notification) {
+    private func airplayReachedEnd() {
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.closing, let host = self.airplayHost else { return }
             let len = self.lengthSeconds()
