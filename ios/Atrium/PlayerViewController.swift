@@ -10,6 +10,7 @@ import VLCKit
 final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGestureRecognizerDelegate {
     var onProgress: ((Double, Double, Bool) -> Void)?   // position and length in seconds, and whether it ended
     var onClose: (() -> Void)?
+    var onState: ((Bool, Double, Double) -> Void)?      // playing or paused, at this position of this length
     var onNextSoon: ((String) -> Void)?                // about 90 s are left of the episode with this key
     var onSwitched: ((String, URL, String) -> Void)?   // now playing the next one: its key, address and title
 
@@ -1151,6 +1152,12 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         onProgress?(pos > 1 ? pos : lastPos, lengthSeconds(), ended)
     }
 
+    private func reportState(_ playing: Bool) {
+        guard started else { return }
+        let pos = positionSeconds()
+        onState?(playing, pos > 1 ? pos : lastPos, lengthSeconds())
+    }
+
     // MARK: sound tracks and subtitles
 
     // The wanted language, or the other of English and French when the file does not have it. A MULTi file often starts in
@@ -1278,9 +1285,11 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
                 self.pickLanguage()
                 self.pickSubtitles()
                 self.rebuildMenus()
+                if self.player.isPlaying { self.reportState(true) }   // by now the length and the resume point are known
             }
         case .paused:
             send(ended: false)
+            reportState(false)
         case .stopped:
             if failed || nextAfterEnd { break }   // the error, or the offer after the end, is on screen
             if started {

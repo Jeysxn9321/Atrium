@@ -51,7 +51,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         config.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 AtriumApp/1"
         config.userContentController.add(WeakHandler(self), name: "atrium")
         // tells the page what this version of the app can do, so that it offers nothing more
-        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads'];",
+        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads', 'webget', 'sharefile'];",
                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // Read only visible catalogue titles from the trusted Atrium page.
         // No credentials, account tokens, or playback URLs are sent to widgets.
@@ -462,6 +462,19 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                                        subtitles: subs, air: air, auto: (body["auto"] as? Bool) ?? true), after: after)
         case "report":
             if presentedViewController == nil { CrashReports.share(from: self, source: nil) }
+        case "webget":
+            // what may be asked for is decided in WebBridge, not by the page
+            guard let id = body["id"] as? String, id.count <= 40, let s = body["url"] as? String, let url = URL(string: s) else { return }
+            WebBridge.fetch(url, method: (body["method"] as? String) ?? "GET", headers: (body["headers"] as? [String: Any]) ?? [:],
+                            body: (body["body"] as? String) ?? "") { [weak self] answer in
+                self?.call("webgot", [id, answer])
+            }
+        case "sharefile":
+            guard presentedViewController == nil, let given = body["name"] as? String, let name = WebBridge.fileName(given),
+                  let text = body["text"] as? String, text.utf8.count <= WebBridge.maxFile else { return }
+            let out = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+            guard (try? text.write(to: out, atomically: true, encoding: .utf8)) != nil else { return }
+            CrashReports.offer(out, from: self, source: nil)
         case "open":
             if let s = body["url"] as? String, let url = URL(string: s), Self.okSchemes.contains(url.scheme ?? "") { UIApplication.shared.open(url) }
         default:
@@ -489,6 +502,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             if let key = p?.itemKey { Downloads.shared.setPosition(key, pos: pos, dur: dur, ended: ended) }
             self?.tell("progress", ["pos": pos, "dur": dur, "ended": ended])
         }
+        p.onState = { [weak self] playing, pos, dur in self?.tell("state", ["playing": playing, "pos": pos, "dur": dur]) }
         p.onClose = { [weak self] in
             Downloads.shared.playing = nil
             self?.tell("closed", [:])

@@ -69,6 +69,11 @@ final class CrashReports: NSObject, MXMetricManagerSubscriber {
         text = text.replacingOccurrences(of: #"[A-Za-z][A-Za-z0-9+.\-]*:(\\?/){2}[^\s"]+"#, with: "(address removed)", options: .regularExpression)
         let out = FileManager.default.temporaryDirectory.appendingPathComponent("crash-report.txt")
         guard (try? text.write(to: out, atomically: true, encoding: .utf8)) != nil else { return }
+        offer(out, from: controller, source: source)
+    }
+
+    /// The share sheet for a file (the report here, and the files the page makes).
+    static func offer(_ out: URL, from controller: UIViewController, source: UIView?) {
         let sheet = UIActivityViewController(activityItems: [out], applicationActivities: nil)
         let anchor: UIView = source ?? controller.view
         sheet.popoverPresentationController?.sourceView = anchor
