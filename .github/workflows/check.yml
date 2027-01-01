@@ -1,0 +1,47 @@
+name: check
+on:
+  push:
+    branches: [vlc4-check]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ios/Vendor
+          key: vlckit-${{ hashFiles('ios/fetch-vlc.sh') }}
+      - name: Build
+        run: |
+          mkdir -p /tmp/out logs
+          ios/fetch-vlc.sh 2>&1 | tail -5
+          brew install xcodegen 2>&1 | tail -1
+          cd ios && xcodegen generate | tail -2
+          set -o pipefail
+          xcodebuild -project Atrium.xcodeproj -scheme Atrium -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > /tmp/out/build.txt 2>&1 || { grep -E "error:" /tmp/out/build.txt | sort -u | head -60 | tee /tmp/out/errors.txt; exit 1; }
+          echo "BUILD OK"
+      - name: Tests
+        if: hashFiles('ios/Tests/**') != ''
+        run: |
+          cd ios
+          for KIND in "iPhone" "iPad"; do
+            UDID=$(xcrun simctl list devices available | grep -m1 -E "$KIND" | grep -oE '[0-9A-F-]{36}')
+            xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" | tail -1
+            mkdir -p /tmp/out/$KIND
+            ( n=0; while true; do n=$((n+1)); xcrun simctl io "$UDID" screenshot --type=jpeg /tmp/out/$KIND/$(printf %03d $n).jpg >/dev/null 2>&1; sleep 1; done ) & P=$!
+            xcodebuild test -project Atrium.xcodeproj -scheme Atrium -destination "id=$UDID" CODE_SIGNING_ALLOWED=NO > /tmp/out/test-$KIND.txt 2>&1 || true
+            kill $P
+            grep -E "error:|PLAYBACK|Test Case .*(passed|failed)|Executed|TEST (SUCC|FAIL)|crash" /tmp/out/test-$KIND.txt | grep -v "Phase\|Feed.*passed" | sort -u | head -60
+          done
+      - name: Keep the results
+        if: always()
+        run: |
+          git config user.name ci; git config user.email ci@example.com
+          git checkout -q --orphan ci-check-tmp; git rm -rf -q . || true
+          for f in /tmp/out/*.txt; do tail -c 400000 "$f" > "$f.t" && mv "$f.t" "$f"; done
+          for d in iPhone iPad; do [ -d /tmp/out/$d ] && (cd /tmp/out/$d && ls | awk 'NR>90' | xargs rm -f; for j in *.jpg; do sips -Z 700 "$j" >/dev/null 2>&1; done); done
+          mkdir -p check && cp -R /tmp/out/* check/; git add -f check; git commit -q -m "check"; git push -f origin HEAD:ci-check
