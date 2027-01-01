@@ -115,8 +115,20 @@ class PictureView: UIView, AVPictureInPictureControllerDelegate, AVPictureInPict
     fileprivate var system: AVPictureInPictureController? { own }
     var canFloat: Bool { allowed && (isFloating || system?.isPictureInPicturePossible == true) }
 
+    /// For the tests' messages.
+    var state: String {
+        guard let s = system else { return "no window" }
+        return "possible \(s.isPictureInPicturePossible) active \(s.isPictureInPictureActive) suspended \(s.isPictureInPictureSuspended)"
+    }
+
     func toggle() {
-        if isFloating { system?.stopPictureInPicture() } else if allowed { system?.startPictureInPicture() }
+        if isFloating { system?.stopPictureInPicture() } else { open(tries: 3) }
+    }
+    /// iOS lets a request go unanswered when it comes as soon as the window is possible: it is asked again.
+    private func open(tries: Int) {
+        guard allowed, !isFloating, tries > 0, let s = system else { return }
+        if !s.isPictureInPictureActive { s.startPictureInPicture() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.open(tries: tries - 1) }
     }
     func stopFloating() {
         if isFloating { system?.stopPictureInPicture() }
@@ -184,6 +196,10 @@ class PictureView: UIView, AVPictureInPictureControllerDelegate, AVPictureInPict
 
     // MARK: asked by the system window
 
+    func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) { c.invalidatePlaybackState() }
+    func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: any Error) {
+        NSLog("Picture in Picture did not open: %@", String(describing: error))
+    }
     func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) { if c === own { opened() } }
     func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) { if c === own { closed() } }
     func pictureInPictureController(_ c: AVPictureInPictureController, restoreUserInterfaceForPictureInPictureStopWithCompletionHandler done: @escaping (Bool) -> Void) { done(true) }
