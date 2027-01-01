@@ -309,6 +309,7 @@ img{display:block}
 #launch.fail .spin{display:none}
 #launch .q{font-size:1.2rem;color:var(--faint);min-height:1.5rem}
 #launch .btn{display:none}
+#launch .offl{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center}
 #launch.fail .btn{display:inline-flex}
 
 /* ---------- keyboard ---------- */
@@ -1069,6 +1070,21 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Download started ({q}). If Safari asks, tap Download; it saves to Files, Downloads.': 'Téléchargement commencé ({q}). Si Safari le demande, toucher Télécharger; le fichier va dans Fichiers, Téléchargements.',
     'Sent to VLC {when}': 'Envoyé à VLC {when}', 'Started {when}': 'Commencé {when}', 'today {time}': 'aujourd’hui {time}', '{n} started from this device (the list under My list)': '{n} lancés à partir de cet appareil (la liste sous Ma liste)',
     'Version': 'Version', 'Atrium\'s own player on a TV': 'le lecteur d’Atrium sur un téléviseur', 'Atrium\'s player in this app': 'le lecteur d’Atrium dans l’app', 'Automatic ({what})': 'Automatique ({what})', 'Atrium\'s own player': 'Lecteur d’Atrium',
+    // downloads kept by the app
+    'Atrium (watch offline)': 'Atrium (regarder hors ligne)', 'Download on Wi-Fi only': 'Télécharger par Wi-Fi seulement', 'Downloading {n}%': 'Téléchargement {n}\u00a0%',
+    'Waiting for Wi-Fi': 'En attente du Wi-Fi', 'Waiting for the network': 'En attente du réseau', '{a} of {b}': '{a} sur {b}', '{n} GB': '{n}\u00a0Go', '{n} MB': '{n}\u00a0Mo',
+    '{used} used': '{used} utilisés', '{free} free': '{free} libres', 'Downloaded: {title}': 'Téléchargé\u00a0: {title}',
+    'Downloading ({q}). It is in My list, under Downloads.': 'Téléchargement en cours ({q}). Il est dans Ma liste, sous Téléchargements.',
+    'Delete download': 'Supprimer le téléchargement', 'Cancel download': 'Annuler le téléchargement', 'Try again': 'Réessayer',
+    'Tap again to delete this download.': 'Toucher de nouveau pour supprimer ce téléchargement.', 'Tap again to cancel this download.': 'Toucher de nouveau pour annuler ce téléchargement.',
+    'The source refused the download.': 'La source a refusé le téléchargement.', 'The source did not send a video file.': 'La source n’a pas envoyé de fichier vidéo.',
+    'The source sent a file too small to be the video.': 'La source a envoyé un fichier trop petit pour être la vidéo.', 'Not enough free space.': 'Espace libre insuffisant.',
+    'No network.': 'Aucun réseau.', 'The download was interrupted.': 'Le téléchargement a été interrompu.', 'The file could not be saved.': 'Impossible d’enregistrer le fichier.',
+    'Could not play the download ({why}).': 'Impossible de lire le téléchargement ({why}).', 'the file is no longer there': 'le fichier n’est plus là',
+    'This one is already in your downloads.': 'Ce titre est déjà dans les téléchargements.',
+    'this title cannot be saved': 'ce titre ne peut pas être enregistré', 'Playing your download': 'Lecture du téléchargement',
+    'You are offline. Your downloads are ready to watch.': 'Hors ligne. Les téléchargements sont prêts à regarder.',
+    'You are offline. Connect to the internet to watch this, or play one of your downloads.': 'Hors ligne. Se connecter à Internet pour regarder ce titre, ou lire un des téléchargements.',
     'Stremio ended this sign-in (it said: "{why}"). ': 'Stremio a mis fin à cette connexion (message : «\u00a0{why}\u00a0»). ', 'If you just entered a key, check it was copied as text (a key read from a photo often has a wrong character). ': 'Si une clé vient d’être saisie, vérifier qu’elle a été copiée comme texte (une clé lue sur une photo contient souvent une erreur). ', 'Sign in again, once.': 'Se reconnecter une fois.'
   });
   // the rows named after a genre
@@ -1164,7 +1180,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Next episode, offline copy, French';
+  const BUILD = '2027-01-01 · Downloads inside the app';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -1698,20 +1714,32 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   }
 
   // The player inside the iPhone app. It plays; this page keeps Stremio told where you are (every 20 seconds and when it closes).
-  async function nativePlay(type, videoId, url, name, sub, air) {
+  // file: the downloaded item, when it plays from the device (with or without a network)
+  async function nativePlay(type, videoId, url, name, sub, air, file) {
     if (ownOpen) return;
     ownOpen = true;
     const root = rootId(videoId);
     let item = null, start = 0;
-    try {
-      const got = await timeout(stremio('datastoreGet', { authKey: stremioKey(), collection: 'libraryItem', ids: [root], all: false }), 3000);
-      item = got && Array.isArray(got.result) ? (got.result.find(x => x && x._id === root) || null) : null;
-    } catch (e) {}
-    if (item && item.state && +item.state.timeOffset > 5000 && (item.state.video_id === videoId || (type === 'movie' && (!item.state.video_id || item.state.video_id === root)))) start = item.state.timeOffset / 1000;
+    if (!(file && offline())) {
+      try {
+        const got = await timeout(stremio('datastoreGet', { authKey: stremioKey(), collection: 'libraryItem', ids: [root], all: false }), 3000);
+        item = got && Array.isArray(got.result) ? (got.result.find(x => x && x._id === root) || null) : null;
+      } catch (e) {}
+    }
+    const same = !!(item && item.state && (item.state.video_id === videoId || (type === 'movie' && (!item.state.video_id || item.state.video_id === root))));
+    if (same && +item.state.timeOffset > 5000) start = item.state.timeOffset / 1000;
+    // a download also remembers its place on the device: the newer of the two counts
+    if (file && +file.posAt && !(same && Date.parse(item.state.lastWatched || '') > file.posAt)) start = +file.pos || 0;
     let lastTick = Date.now(), writing = 0, queue = Promise.resolve(), closed = false;
     let current = videoId, upcoming = null;      // the episode on the screen, and the one the app was handed to play after it
     // fresh: the app has just moved on to this episode; Stremio marks "start this one" with an offset of 1 ms
     const write = async (vid, pos, dur, ended, fresh) => {
+        if (file) {      // from a download: kept on the device first, then sent when Stremio can be reached
+          const done = ended || (dur > 0 && pos >= dur * 0.92);
+          const played = Math.max(0, Math.min(60000, Date.now() - lastTick)); lastTick = Date.now();
+          noteLater(root, type, name, vid, pos, dur, done, fresh, played);
+          return;
+        }
         const now = new Date().toISOString(), done = ended || (dur > 0 && pos >= dur * 0.92);
         const played = Math.max(0, Math.min(60000, Date.now() - lastTick)); lastTick = Date.now();
         const old = item && item.state && typeof item.state === 'object' ? item.state : {};
@@ -1734,17 +1762,28 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     // About 90 s before the end the app asks: the next episode, with the same choice of version and language as Play.
     const offerNext = async () => {
       const after = current;
-      let nv = null;
-      try { nv = await window.AtriumNext(type, after); } catch (e) {}
+      // the next one already on the device comes from there; with no network that is the only kind there is
+      let nv = nativeDl ? natNext(after, offline()) : null;
+      let dead = offline();
+      if (!nv && !dead) { try { nv = await window.AtriumNext(type, after); } catch (e) { dead = true; } }
+      // with nothing answering, the next season's first downloaded episode counts too
+      if (!nv && dead && nativeDl) nv = natNext(after, true);
       if (!nv || closed || current !== after) return;
+      const title = [nv.name, nv.sub].filter(Boolean).join(' · '), auto = mem.get('atrium.m.autonext', '1') !== '0';
+      const saved = nativeDl && natDone(nv.videoId);
+      if (saved) {
+        upcoming = nv;
+        appSend({ cmd: 'next', key: nv.videoId, after: after, file: saved.key, title: title, start: 0, lang: lang, subs: subs, auto: auto });
+        return;
+      }
       const key = type + '/' + nv.videoId, urls = streamUrls.get(key);
       const u = urls && nv.n >= 0 && nv.n < urls.length ? String(urls[nv.n]) : '';
       if (!/^https:\/\/[A-Za-z0-9.\-]+\//.test(u) || /["\s]/.test(u)) return;
       upcoming = nv;
-      appSend({ cmd: 'next', key: nv.videoId, after: after, url: u, title: [nv.name, nv.sub].filter(Boolean).join(' · '), start: 0,
-        lang: lang, subs: es ? 'eng,fre' : '', air: airAddress(key, urls, u), auto: mem.get('atrium.m.autonext', '1') !== '0' });
+      appSend({ cmd: 'next', key: nv.videoId, after: after, url: u, title: title, start: 0,
+        lang: lang, subs: subs, air: airAddress(key, urls, u), auto: auto });
     };
-    let es = false, lang = 'eng';
+    let es = false, lang = 'eng', subs = '';
     window.AtriumNative = window.AtriumNative || {};
     window.AtriumNative.on = (event, d) => {
       if (event === 'progress' && d) save(+d.pos || 0, +d.dur || 0, !!d.ended);
@@ -1753,11 +1792,112 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
         if (d && upcoming && d.key === upcoming.videoId) { current = upcoming.videoId; upcoming = null; lastTick = Date.now(); save(0, 0, false, true); }
       }
       else if (event === 'closed') { closed = true; ownOpen = false; window.AtriumNative.on = null; }
+      else if (event === 'playfailed') { closed = true; ownOpen = false; window.AtriumNative.on = null; if (window.AtriumDlGone) window.AtriumDlGone(); }
     };
     // A Spanish series or film plays in Spanish with English subtitles (French when there are none); the rest as set in Settings.
+    if (file) { lang = file.lang || 'eng'; subs = file.subs || ''; }      // kept with the download: nothing to ask
+    else {
+      if ((type === 'series' || type === 'movie') && /^tt\d+/.test(root)) { const i = await timeout(tmdbInfo(type, root), 2500); es = !!(i && i.meta && i.meta.origLang === 'es'); }
+      lang = es ? 'spa' : String(mem.get('atrium.m.lang', 'eng'));
+      subs = es ? 'eng,fre' : '';
+    }
+    const msg = { cmd: file ? 'playfile' : 'play', key: videoId, title: [name, sub].filter(Boolean).join(' · '), start: start, lang: lang, subs: subs };
+    if (!file) { msg.url = url; msg.air = air || ''; }
+    if (!appSend(msg)) { ownOpen = false; window.AtriumNative.on = null; }
+  }
+
+  // ---------- downloads kept by the app, to watch with no network ----------
+  const nativeDl = appCan('downloads') && !isTV;
+  const offline = () => navigator.onLine === false;
+  window.AtriumDlNative = nativeDl;
+  window.AtriumOffline = () => nativeDl && offline();
+  let natItems = null, natFree = 0, natWaiting = [];
+  const natArt = new Map();
+  const natFind = id => (natItems || []).find(x => x.key === id);
+  const natDone = id => { const x = natFind(id); return x && x.state === 'done' ? x : null; };
+  const natList = () => ({ items: (natItems || []).map(x => Object.assign({}, x, { id: x.key, art: natArt.get(x.key) || '' })), folder: '', free: natFree });
+  function natDownloads() {
+    if (natItems) return natList();
+    return new Promise(done => { natWaiting.push(done); appSend({ cmd: 'dllist' }); setTimeout(done, 1500); }).then(natList);
+  }
+  function natPlay(id) {
+    const f = natDone(id);
+    if (!f) return { ok: false, error: t('the file is no longer there') };
+    nativePlay(f.type, f.key, '', f.title, f.sub, '', f);
+    return { ok: true };
+  }
+  // The downloaded episode that follows: the next number of the same season or, when asked to look further, the first of
+  // the next season.
+  function natNext(after, further) {
+    const root = rootId(after);
+    if (root === after) return null;
+    const p = after.split(':'), cur = natFind(after);
+    const season = cur ? cur.season : p[0] === 'kitsu' ? 1 : +p[1], episode = cur ? cur.episode : +p[p.length - 1];
+    const mine = (natItems || []).filter(x => x.state === 'done' && x.root === root && x.type !== 'movie');
+    const x = mine.find(v => v.season === season && v.episode === episode + 1) ||
+      (further && season > 0 ? mine.find(v => v.season === season + 1 && v.episode === 1) : null);
+    return x ? { videoId: x.key, name: x.title, sub: x.sub } : null;
+  }
+  // Hands a version to the app, which downloads it. What is needed to play it with no network goes along.
+  async function appDownload(b, url) {
+    const id = String(b.id || ''), type = String(b.type || 'movie'), root = rootId(id), p = id.split(':');
+    if (!/^[A-Za-z0-9:_\-]{1,80}$/.test(id)) return { ok: false, error: t('this title cannot be saved') };
+    let es = false;
     if ((type === 'series' || type === 'movie') && /^tt\d+/.test(root)) { const i = await timeout(tmdbInfo(type, root), 2500); es = !!(i && i.meta && i.meta.origLang === 'es'); }
-    lang = es ? 'spa' : String(mem.get('atrium.m.lang', 'eng'));
-    if (!appSend({ cmd: 'play', key: videoId, url: url, title: [name, sub].filter(Boolean).join(' · '), start: start, lang: lang, subs: es ? 'eng,fre' : '', air: air || '' })) { ownOpen = false; window.AtriumNative.on = null; }
+    const episodic = type !== 'movie' && root !== id;
+    const art = !/^tt\d+$/.test(root) ? '' : episodic && p.length === 3 ? 'https://episodes.metahub.space/' + p[0] + '/' + p[1] + '/' + p[2] + '/w780.jpg'
+      : 'https://images.metahub.space/background/medium/' + root + '/img';
+    const sent = appSend({ cmd: 'dl', key: id, type: type, root: root, url: url, title: String(b.title || ''), sub: String(b.sub || ''), q: String(b.q || ''),
+      lang: es ? 'spa' : String(mem.get('atrium.m.lang', 'eng')), subs: es ? 'eng,fre' : '',
+      season: !episodic ? 0 : p[0] === 'kitsu' ? 1 : +p[1] || 0, episode: episodic ? +p[p.length - 1] || 0 : 0, art: art, cell: mem.get('atrium.m.dlwifi', '1') === '0' });
+    return sent ? { ok: true } : { ok: false, error: 'unknown' };
+  }
+
+  // What was watched from a download, waiting to be told to Stremio: one entry per title, fifty at most.
+  const PEND = 'atrium.m.pending';
+  const pendList = () => { const l = mem.json(PEND, []); return Array.isArray(l) ? l.filter(x => x && x.root && x.state && x.at) : []; };
+  const pendSave = l => { try { if (l.length) localStorage.setItem(PEND, JSON.stringify(l.slice(-50))); else localStorage.removeItem(PEND); } catch (e) {} };
+  function noteLater(root, type, name, vid, pos, dur, done, fresh, played) {
+    const l = pendList(), old = l.find(x => x.root === root);
+    const e = { root: root, type: type, name: name || root, at: Math.max(Date.now(), old ? old.at + 1 : 0),
+      state: { video_id: vid, timeOffset: done ? 0 : fresh ? 1 : Math.round(pos * 1000), duration: Math.round(dur * 1000) },
+      played: (old ? old.played : 0) + played, times: (old ? old.times : 0) + (done ? 1 : 0) };
+    pendSave(l.filter(x => x.root !== root).concat([e]));
+    flushLater();
+  }
+  let flushing = Promise.resolve();
+  const flushLater = () => { flushing = flushing.then(flushPending).catch(() => {}); return flushing; };
+  async function flushPending() {
+    for (const e of pendList()) {
+      if (offline() || !stremioKey()) return;
+      const got = await timeout(stremio('datastoreGet', { authKey: stremioKey(), collection: 'libraryItem', ids: [e.root], all: false }), 8000);
+      if (!got || !Array.isArray(got.result)) return;      // not reachable: kept for later
+      const old = got.result.find(x => x && x._id === e.root);
+      const changed = old ? Date.parse(old._mtime || (old.state && old.state.lastWatched) || '') || 0 : 0;
+      if (!(changed > e.at)) {      // another device has not moved it since
+        const at = new Date(e.at).toISOString(), was = (old && old.state) || {};
+        const base = old || { _id: e.root, name: e.name, type: e.type, poster: /^tt/.test(e.root) ? 'https://images.metahub.space/poster/small/' + e.root + '/img' : null,
+          posterShape: 'poster', removed: true, temp: true, _ctime: at, behaviorHints: { defaultVideoId: null, featuredVideoId: null, hasScheduledVideos: false } };
+        const st = Object.assign({ timeWatched: 0, overallTimeWatched: 0, timesWatched: 0, flaggedWatched: 0, watched: '', noNotif: false }, was, e.state, {
+          lastWatched: at, duration: e.state.duration || was.duration || 0, timeWatched: (+was.timeWatched || 0) + e.played,
+          overallTimeWatched: (+was.overallTimeWatched || 0) + e.played, timesWatched: (+was.timesWatched || 0) + e.times });
+        if (e.times && e.type === 'movie') st.flaggedWatched = 1;
+        const r = await timeout(putLibrary(Object.assign({}, base, { _mtime: at, state: st })), 8000);
+        if (!r || r.error) return;
+      }
+      // what was added while this was on its way stays, without what has just been counted
+      pendSave(pendList().map(x => x.root !== e.root ? x : x.at === e.at ? null : Object.assign(x, { played: x.played - e.played, times: x.times - e.times })).filter(Boolean));
+    }
+  }
+  if (nativeDl) {
+    window.AtriumNative = window.AtriumNative || {};
+    const pushed = () => { natWaiting.splice(0).forEach(f => f()); if (window.AtriumDlPushed) window.AtriumDlPushed(natList()); };
+    window.AtriumNative.downloads = (items, free) => { natItems = Array.isArray(items) ? items.filter(x => x && typeof x.key === 'string') : []; natFree = +free || 0; pushed(); };
+    window.AtriumNative.dlart = (key, uri) => { if (/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(String(uri))) { natArt.set(key, uri); if (natItems) pushed(); } };
+    // what changed while the page was hidden behind the player or another app
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { appSend({ cmd: 'dllist' }); flushLater(); } });
+    window.addEventListener('online', flushLater);
+    setTimeout(flushLater, 0);
   }
 
   // AirPlay plays MP4, not MKV: the iPhone app also gets the first ready MP4 version of the same title, in the list's order.
@@ -1810,6 +1950,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     if (!urls || !(n >= 0) || n >= urls.length) return { ok: false, error: 'unknown stream' };
     const url = String(urls[n]);
     if (!/^https:\/\/[A-Za-z0-9.\-]+\//.test(url) || /["\s]/.test(url)) return { ok: false, error: 'bad address' };
+    if (dlTo() === 'app') return appDownload(b, url);
     const ext = (url.split('?')[0].match(/\.(mkv|mp4|m4v|avi|mov|webm|ts)$/i) || [''])[0];
     const base = String(b.name || b.title || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
     if (dlTo() === 'files') {
@@ -1825,7 +1966,11 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     return { ok: true };
   }
   window.AtriumDlMax = () => +mem.get('atrium.m.dlmax', '1080') === 2160 ? 2160 : 1080;
-  const dlTo = () => String(mem.get('atrium.m.dlto', 'files')) === 'vlc' ? 'vlc' : 'files';
+  // the app has its own choice, so that a Files or VLC one saved before does not hide its downloads
+  const dlTo = () => {
+    const v = String(nativeDl ? mem.get('atrium.m.dlto.app', 'app') : mem.get('atrium.m.dlto', 'files'));
+    return v === 'vlc' ? 'vlc' : v === 'app' && nativeDl ? 'app' : 'files';
+  };
   window.AtriumDlTo = dlTo;
   window.AtriumSave = (url, name) => {
     if (isApp && /^https:\/\//.test(url)) { appSend({ cmd: 'open', url: url }); return; }
@@ -2123,7 +2268,9 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       case '/api/tmdb/search': return tmdbSearch(q.get('q'));
       case '/api/tmdb/person': return tmdbPerson(q.get('name'), q.get('role'));
       case '/api/device': return { max: +mem.get(K.max, '2160') === 1080 ? 1080 : 2160 };
-      case '/api/downloads': return { items: [], folder: '' };
+      case '/api/downloads': return nativeDl ? natDownloads() : { items: [], folder: '' };
+      case '/api/download/remove': if (!nativeDl) return NOT_HERE; appSend({ cmd: 'dlremove', key: q.get('key') || '' }); return { ok: true };
+      case '/api/playfile': return nativeDl ? natPlay(q.get('key') || '') : NOT_HERE;
       case '/api/cast/devices': return { devices: [] };
       case '/api/update/check': return { enabled: false };
       case '/api/player/ended': return { ended: false };
@@ -2309,7 +2456,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       '<label>Sharpest version to play<select id="suMax"><option value="2160">4K when there is one</option><option value="1080">1080p at most</option></select></label>' +
       '<label>Trailers behind the banner<select id="suTrail"><option value="1">On</option><option value="0">Off (lighter, steadier on a phone or TV)</option></select></label>' +
       (isTV && /Tizen/.test(ua) ? '<p><button class="btn more" id="suAv">Samsung player test</button></p>' : '') +
-      (isIOS && !isTV ? '<h3>Downloads</h3><label>Save downloads to<select id="suDlTo"><option value="files">Files (Safari downloads them: Files, Downloads)</option><option value="vlc">VLC (its own library)</option></select></label><label>Download quality<select id="suDlMax"><option value="1080">1080p at most (smaller files)</option><option value="2160">4K when there is one (very large)</option></select></label>' : '') +
+      (isIOS && !isTV ? '<h3>Downloads</h3><label>Save downloads to<select id="suDlTo">' + (nativeDl ? '<option value="app">Atrium (watch offline)</option>' : '') + '<option value="files">Files (Safari downloads them: Files, Downloads)</option><option value="vlc">VLC (its own library)</option></select></label>' + (nativeDl ? '<label>Download on Wi-Fi only<select id="suDlWifi"><option value="1">On</option><option value="0">Off</option></select></label>' : '') + '<label>Download quality<select id="suDlMax"><option value="1080">1080p at most (smaller files)</option><option value="2160">4K when there is one (very large)</option></select></label>' : '') +
       (isIOS && !isTV && dlList().length ? '<h3>My downloads <small>' + t('{n} started from this device (the list under My list)', { n: dlList().length }) + '</small></h3><button class="btn more" id="suDlClear">Clear this list</button>' : '') +
       '<h3>Player</h3><label>Play videos in<select id="suPlayer"><option value="auto">' + t('Automatic ({what})', { what: isTV ? t('Atrium\'s own player on a TV') : isApp ? t('Atrium\'s player in this app') : 'VLC' }) + '</option><option value="vlc">VLC</option>' + (isIOS && !isTV ? '<option value="infuse">Infuse</option>' : '') + '<option value="own">Atrium\'s own player</option></select></label>' + (isApp ? '<label>Sound language<select id="suLang"><option value="eng">English</option><option value="fre">French</option><option value="spa">Spanish</option><option value="jpn">Japanese</option></select></label>' : '') +
       (isApp ? '<label>Prefer<select id="suPrefer"><option value="both">English + French sound</option><option value="picture">Best picture</option></select></label>' : '') +
@@ -2344,6 +2491,10 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       $('#suNext').value = mem.get('atrium.m.autonext', '1') === '0' ? '0' : '1';
       $('#suNext').onchange = () => mem.set('atrium.m.autonext', $('#suNext').value);
     }
+    if ($('#suDlWifi')) {
+      $('#suDlWifi').value = mem.get('atrium.m.dlwifi', '1') === '0' ? '0' : '1';
+      $('#suDlWifi').onchange = () => mem.set('atrium.m.dlwifi', $('#suDlWifi').value);
+    }
     const ui = String(mem.get('atrium.m.ui', 'auto'));
     $('#suUi').value = ui === 'en' || ui === 'fr' ? ui : 'auto';
     $('#suUi').onchange = () => { mem.set('atrium.m.ui', $('#suUi').value); reloadSoon(); };      // the page is drawn again in that language
@@ -2356,7 +2507,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       mem.set(K.max, $('#suMax').value);
       mem.set('atrium.m.player', $('#suPlayer').value);
       if ($('#suLang')) mem.set('atrium.m.lang', $('#suLang').value);
-      if ($('#suDlTo')) mem.set('atrium.m.dlto', $('#suDlTo').value);
+      if ($('#suDlTo')) mem.set(nativeDl ? 'atrium.m.dlto.app' : 'atrium.m.dlto', $('#suDlTo').value);
       if ($('#suDlMax')) mem.set('atrium.m.dlmax', $('#suDlMax').value);
       try { localStorage.setItem('jey.trailers', $('#suTrail').value === '0' ? 'false' : 'true'); } catch (e) {}
       return true;
@@ -2510,7 +2661,9 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       // a sign-in kept in the second place comes back with one reload, never a loop of them
       copy.restore().then(back => {
         let again = false; try { again = sessionStorage.getItem('atrium.rl') === '1'; sessionStorage.setItem('atrium.rl', '1'); } catch (e) {}
-        if (back && stremioKey() && !again) location.reload(); else openSettings(true);
+        if (back && stremioKey() && !again) location.reload();
+        else if (window.AtriumOffline && window.AtriumOffline()) window.addEventListener('online', () => openSettings(true), { once: true });
+        else openSettings(true);
       });
     }
 
@@ -3299,6 +3452,16 @@ async function render() {
     heroOff();
     rows.classList.add('flat');
     const items = library.filter(x => !x.removed && !x.temp).sort((a, b) => String(b._mtime || '').localeCompare(String(a._mtime || '')));
+    if (window.AtriumDlNative) {
+      if (isOffline() && downloads.some(d => d.state === 'done')) rows.appendChild(el('<div class="empty" style="padding-bottom:1rem">You are offline. Your downloads are ready to watch.</div>'));
+      if (downloads.length) {
+        rows.appendChild(el('<div class="row"><h2>Downloads<small id="dlWhere"></small></h2></div>'));
+        rows.appendChild(el('<div class="dls" id="dls" style="margin-bottom:2.4rem"></div>'));
+        dlDrawn = '';
+        drawDownloads();
+      }
+      if (isOffline() && !items.length) return;
+    }
     rows.appendChild(el('<div class="row"><h2>My list<small>' + t('{n} titles from your Stremio library', { n: items.length }) + '</small></h2></div>'));
     if (!items.length) { rows.appendChild(el('<div class="empty">Your Stremio library is empty, or this device is not signed in (the gear at the top).</div>')); { const dr = downloadsList(); if (dr) rows.appendChild(dr); } return; }
     // Sorted into movies, TV shows and anime; in each, the latest added first.
@@ -3543,6 +3706,7 @@ async function playTitle(type, id, m) {
   const c = contCache.find(x => x.id === id);
   if (c) { play(c.type, c.videoId, contInfo(c)); return; }
   if (type === 'movie') { play('movie', id, { name: name, sub: String(m.releaseInfo || m.year || ''), back: backOf(m) }); return; }
+  if (isOffline()) { offlineStop(id, { name: name, back: backOf(m) }, () => playTitle(type, id, m)); return; }
   launch.show({ name: name, back: backOf(m) }, id);
   launch.status('Finding the first episode…');
   let meta;
@@ -3569,7 +3733,7 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
 
   let m;
   try { m = await getMeta(type, id); } catch (e) {
-    if (seq === detailSeq) $('.body', sheet).innerHTML = '<div class="empty" style="padding:2rem 0">Could not load this title.</div>';
+    if (seq === detailSeq) $('.body', sheet).innerHTML = '<div class="empty" style="padding:2rem 0">' + (isOffline() ? t(OFFLINE_TEXT) : 'Could not load this title.') + '</div>';
     return;
   }
   if (seq !== detailSeq || !m) return; const seen = await watchedIds(id, m); if (seq !== detailSeq) return;
@@ -3827,12 +3991,26 @@ async function start(type, id, n, info, stream) {
     launch.opened();
   } catch (e) { launch.fail('No answer. Check the connection and try again.'); }
 }
+// With no network, only a download can play: said plainly, with a way to try again and to the downloads.
+const OFFLINE_TEXT = 'You are offline. Connect to the internet to watch this, or play one of your downloads.';
+const isOffline = () => !!(window.AtriumOffline && window.AtriumOffline());
+function goDownloads() { launch.hide(); closeDetail(); person = null; $('#q').value = ''; tab = 'list'; render(); }
+function offlineStop(id, info, again) {
+  launch.show(info, id);
+  launch.fail(t(OFFLINE_TEXT));
+  $$('#launch .offl').forEach(x => x.remove());
+  const row = el('<div class="offl"><button class="btn play">Try again</button>' + (downloads.length ? '<button class="btn more">Downloads</button>' : '') + '</div>');
+  $('.btn.play', row).onclick = () => { launch.hide(); again(); };
+  if (downloads.length) $('.btn.more', row).onclick = goDownloads;
+  $('#launch .box').appendChild(row);
+}
 async function play(type, id, info) { if (dlDone(id)) { playFile(id, info); return; }
+  if (isOffline()) { offlineStop(id, info, () => play(type, id, info)); return; }
   if (cast.tv) { castPlay(type, id, info); return; }
   launch.show(info, id);
   launch.status('Finding the best version…');
   let list;
-  try { list = await getStreams(type, id); } catch (e) { launch.fail(t('No answer: {why}.', { why: String((e && e.message) || t('check the connection and try again')) })); return; }
+  try { list = await getStreams(type, id); } catch (e) { if (isOffline() && launch.active(id)) { offlineStop(id, info, () => play(type, id, info)); return; } launch.fail(t('No answer: {why}.', { why: String((e && e.message) || t('check the connection and try again')) })); return; }
   if (!launch.active(id)) return;      // backed out meanwhile
   if (!list.length) {
     launch.fail(list.error === 'no add-on' ? 'No Torrentio add-on was found in your Stremio account.' : 'No stream found for this one.');
@@ -3842,7 +4020,7 @@ async function play(type, id, info) { if (dlDone(id)) { playFile(id, info); retu
 }
 async function versions(type, id, info, box) {
   let list;
-  try { list = await getStreams(type, id); } catch (e) { box.innerHTML = '<div class="empty" style="padding:1rem">The home server did not answer.</div>'; return; }
+  try { list = await getStreams(type, id); } catch (e) { box.innerHTML = '<div class="empty" style="padding:1rem">' + (isOffline() ? t(OFFLINE_TEXT) : 'The home server did not answer.') + '</div>'; return; }
   box.innerHTML = '';
   if (!list.length) { box.innerHTML = '<div class="empty" style="padding:1rem">No stream found.</div>'; return; }
   list.slice(0, 25).forEach(s => {
@@ -4597,6 +4775,7 @@ const launch = {
   active(id) { return $('#launch').classList.contains('on') && this.id === id; },
   show(info, id) {
     const L = $('#launch');
+    $$('#launch .offl').forEach(x => x.remove());
     info = info || {};
     peekHide();
     clearTimeout(this.timer);
@@ -4807,9 +4986,11 @@ $('#closeBtn').onclick = () => window.close();
 })();
 
 // ---------- start-up ----------
+let libraryOk = false;
 async function loadLibrary() {
   try {
     const j = await local('/api/library');
+    libraryOk = !!j && Array.isArray(j.result);
     library = (j.result || []).filter(x => x && /^(tt|kitsu)/.test(x._id || '') && /^(movie|series|anime)$/.test(x.type));
   } catch (e) {}
 }
@@ -4868,8 +5049,7 @@ async function boot() {
   drawFull();
 
   render();   // catalogue rows straight away
-  loadDownloads();
-  await loadLibrary();
+  if (window.AtriumDlNative) await offlineStart(); else { loadDownloads(); await loadLibrary(); }
   await refreshResume();
   if (!$('#q').value) render();
   if (location.pathname === '/') local('/api/ok').catch(() => {});      // up and running: the server keeps a copy of this version
@@ -4894,11 +5074,30 @@ async function boot() {
     if (top) render(); else redrawContinue();
   });
 }
+// In the app, with no network or no answer from the account, the downloads are what there is: they come first.
+async function offlineStart() {
+  await loadDownloads();
+  const mine = () => { if (tab === 'home' && !$('#q').value && !$('#veil').classList.contains('on') && downloads.some(d => d.state === 'done')) { tab = 'list'; render(); } };
+  window.addEventListener('offline', () => { if (tab === 'list' && !$('#q').value) render(); });
+  window.addEventListener('online', async () => {
+    await loadLibrary(); await refreshResume();
+    if ((tab === 'home' || tab === 'list') && !$('#q').value && !$('#veil').classList.contains('on')) render();
+  });
+  if (isOffline()) mine();
+  const asked = loadLibrary();
+  if (!isOffline()) { await within(asked, 8000); if (!libraryOk) mine(); }
+  await asked;
+}
 // ---------- downloads ----------
 // The Download button saves a film or an episode in your Videos\Atrium folder. The home server does
 // the downloading, so it carries on when you leave the page. Play then uses the saved file.
 I.dl = svg('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>');
-let downloads = [], dlFolder = '', dlDrawn = '', dlRows = {};
+let downloads = [], dlFolder = '', dlDrawn = '', dlRows = {}, dlFree = 0;
+// why the app could not download something, in words
+const DL_WHY = { status: 'The source refused the download.', type: 'The source did not send a video file.', tiny: 'The source sent a file too small to be the video.',
+  space: 'Not enough free space.', offline: 'No network.', network: 'The download was interrupted.', file: 'The file could not be saved.' };
+const dlGB = b => (b >= 1e9 ? t('{n} GB', { n: (b / 1073741824).toFixed(1) }) : t('{n} MB', { n: Math.round(b / 1048576) }));
+window.AtriumDlGone = () => { launch.fail(t('Could not play the download ({why}).', { why: t('the file is no longer there') })); };
 const dlRate = {};
 const dlOf = id => downloads.find(d => d.key === id);
 const dlDone = id => { const d = dlOf(id); return !!d && d.state === 'done'; };
@@ -4914,24 +5113,35 @@ function epFile(m, v, imdb) {
 async function loadDownloads() {
   let j;
   try { j = await local('/api/downloads'); } catch (e) { return; }
+  applyDownloads(j);
+}
+// The app sends its list by itself whenever something moves.
+window.AtriumDlPushed = j => applyDownloads(j);
+function applyDownloads(j) {
   const now = Date.now(), was = downloads;
   downloads = j.items || [];
   dlFolder = j.folder || '';
+  dlFree = +j.free || 0;
   downloads.forEach(d => {
     const o = dlRate[d.key];
     d.rate = o && d.state === 'downloading' && now > o.t ? Math.max(0, (d.have - o.have) / ((now - o.t) / 1000)) : 0;
     dlRate[d.key] = { have: d.have, t: now };
     const old = was.find(x => x.key === d.key);
-    if (old && old.state === 'downloading' && d.state === 'done') toast('Downloaded: ' + d.title + (d.sub ? ' · ' + d.sub : ''), { ms: 5000 });
+    if (old && (old.state === 'downloading' || old.state === 'waiting') && d.state === 'done') toast(t('Downloaded: {title}', { title: d.title + (d.sub ? ' · ' + d.sub : '') }), { ms: 5000 });
+    if (window.AtriumDlNative && d.state === 'failed' && (!old || old.state !== 'failed') && d.at > now - 60000) toast(t(DL_WHY[d.fail] || DL_WHY.network), { ms: 6000 });
   });
   $$('[data-dl]').forEach(x => x.redraw());
+  // My list gets its Downloads section with the first one, and loses it with the last
+  if (window.AtriumDlNative && tab === 'list' && !$('#q').value && !person && !!$('#dls') !== !!downloads.length) { render(); return; }
   drawDownloads();
 }
-setInterval(() => { if (!document.hidden && downloads.some(d => d.state === 'downloading')) loadDownloads(); }, 2500);
+setInterval(() => { if (!window.AtriumDlNative && !document.hidden && downloads.some(d => d.state === 'downloading')) loadDownloads(); }, 2500);
 
 // stream: one line of the versions list; without it, the best version that is ready on TorBox.
 async function download(type, id, info, stream) {
   info = info || {};
+  if (isOffline()) { toast(t('No network.'), { ms: 5000 }); return; }
+  if (window.AtriumDlTo && window.AtriumDlTo() === 'app' && dlOf(id) && dlOf(id).state !== 'failed') { toast(t('This one is already in your downloads.'), { ms: 4000 }); return; }
   toast('Preparing the download…', { busy: true, stay: true });
   try {
     let s = stream;
@@ -4946,17 +5156,18 @@ async function download(type, id, info, stream) {
       name: info.file || ((info.name || '') + (/^\d{4}$/.test(year) ? ' (' + year + ')' : '')), q: quality(s) };
     const r = await local('/api/download', { method: 'POST', body: JSON.stringify(body) });
     if (!r.ok) { streamsCache.delete(type + '/' + id); toast(t('Could not start the download ({why}).', { why: r.error || 'unknown' }), { ms: 6000 }); return; }
+    if (window.AtriumDlTo && window.AtriumDlTo() === 'app') { toast(t('Downloading ({q}). It is in My list, under Downloads.', { q: quality(s) }), { ms: 5000 }); return; }
     toast(t(window.AtriumDlTo && window.AtriumDlTo() === 'vlc' ? 'Sent to VLC ({q}). It downloads there: open VLC to follow it and to watch it offline.' : 'Download started ({q}). If Safari asks, tap Download; it saves to Files, Downloads.', { q: quality(s) }), { ms: 7000 });
     loadDownloads();
   } catch (e) { toast('No answer. Check the connection and try again.', { ms: 6000 }); }
 }
 async function playFile(id, info) {
   launch.show(info, id);
-  launch.status('Starting the player…', 'Playing your download');
+  launch.status('Starting the player…', t('Playing your download'));
   try {
     const at = info && info.start > 5 ? '&t=' + Math.floor(info.start) : '';
     const r = await local('/api/playfile?key=' + encodeURIComponent(id) + at, { method: 'POST', body: '{}' });
-    if (!r.ok) { launch.fail('Could not play the download (' + (r.error || 'unknown') + ').'); loadDownloads(); return; }
+    if (!r.ok) { launch.fail(t('Could not play the download ({why}).', { why: r.error || 'unknown' })); loadDownloads(); return; }
     launch.opened();
   } catch (e) { launch.fail('No answer. Check the connection and try again.'); }
 }
@@ -4965,13 +5176,14 @@ function dlLabel(id, idle) {
   const d = dlOf(id);
   if (!d) return idle;
   if (d.state === 'done') return 'Downloaded';
-  if (d.state === 'downloading') return 'Downloading ' + dlPct(d) + '%';
+  if (d.state === 'downloading') return t('Downloading {n}%', { n: dlPct(d) });
+  if (d.state === 'waiting') return t(d.cell ? 'Waiting for the network' : 'Waiting for Wi-Fi');
   return 'Retry download';
 }
 // A click starts the download; once it exists, it goes to the Downloads page instead.
 function dlClick(type, id, info) {
   const d = dlOf(id);
-  if (d && d.state !== 'failed') { closeDetail(); tab = 'dl'; $('#q').value = ''; render(); return; }
+  if (d && d.state !== 'failed') { if (window.AtriumDlNative) { goDownloads(); return; } closeDetail(); tab = 'dl'; $('#q').value = ''; render(); return; }
   download(type, id, info);
 }
 // The button beside Play on an info sheet. For a series it is for the episode Play would start.
@@ -5013,6 +5225,12 @@ function renderDownloads() {
   loadDownloads();
 }
 function dlState(d) {
+  if (window.AtriumDlNative) {
+    const size = d.state === 'done' ? dlGB(d.total) : d.total ? t('{a} of {b}', { a: dlGB(d.have), b: dlGB(d.total) }) : '';
+    if (d.state === 'failed') return t(DL_WHY[d.fail] || DL_WHY.network);
+    const q = String(d.q || '').split(' · ').filter(x => !/\d ?[GM]B$/.test(x)).join(' · ');      // the file's own size is shown
+    return [d.state === 'done' ? t('Downloaded') : dlLabel(d.key, ''), size, q].filter(Boolean).join(' · ');
+  }
   const size = d.state === 'done' ? gb(d.total) : gb(d.have) + ' of ' + gb(d.total);
   const s = d.state === 'done' ? 'Downloaded' : d.state === 'downloading' ? 'Downloading · ' + dlPct(d) + '%' + (d.rate ? ' · ' + gb(d.rate) + '/s' : '')
     : 'Stopped at ' + dlPct(d) + '%';
@@ -5021,9 +5239,10 @@ function dlState(d) {
 function drawDownloads() {
   const box = $('#dls');
   if (!box) return;
-  $('#dlWhere').textContent = dlFolder ? 'saved in ' + dlFolder : '';
+  const app = !!window.AtriumDlNative;
+  $('#dlWhere').textContent = app ? [t('{used} used', { used: dlGB(downloads.reduce((n, d) => n + (d.have || 0), 0)) }), dlFree ? t('{free} free', { free: dlGB(dlFree) }) : ''].filter(Boolean).join(' · ') : dlFolder ? 'saved in ' + dlFolder : '';
   const list = downloads.slice().sort((a, b) => b.at - a.at);
-  const mark = list.map(d => d.key + d.state).join('|');
+  const mark = list.map(d => d.key + d.state + (d.fail || '') + (d.art ? 'a' : '')).join('|');
   if (mark === dlDrawn && list.length) {
     // nothing started or ended: only the numbers move
     list.forEach(d => { const row = dlRows[d.key]; $('.bar i', row).style.width = dlPct(d) + '%'; $('small', row).textContent = dlState(d); });
@@ -5037,24 +5256,28 @@ function drawDownloads() {
     const pics = (isImdb(d.id) && p.length === 3 ? ['https://episodes.metahub.space/' + p[0] + '/' + p[1] + '/' + p[2] + '/w780.jpg'] : []).concat(wide ? [wide] : []);
     const row = el('<div class="dl' + (d.state === 'done' ? ' done' : '') + '"><div class="th"></div><div class="tx"><b>' + esc(d.title) + '</b><span>' + esc(d.sub) + '</span>' +
       '<div class="bar"><i style="width:' + dlPct(d) + '%"></i></div><small>' + esc(dlState(d)) + '</small></div><div class="acts"></div></div>');
+    if (d.art) pics.unshift(d.art);      // the picture the app kept: there with no network too
     if (pics.length) $('.th', row).style.backgroundImage = pics.map(u => "url('" + u + "')").join(',');
-    const acts = $('.acts', row), info = { name: d.title, sub: d.sub, back: wide };
+    const acts = $('.acts', row), info = { name: d.title, sub: d.sub, back: d.art || wide };
+    if (app && d.state === 'done') $('.th', row).onclick = $('.tx', row).onclick = () => playFile(d.key, info);
     if (d.state === 'done') {
-      const b = el('<button class="rb main" title="Play">' + I.play + '</button>');
+      const b = el('<button class="rb main" title="Play" aria-label="Play">' + I.play + '</button>');
       b.onclick = () => playFile(d.key, info);
       acts.appendChild(b);
     }
     if (d.state === 'failed') {
-      const b = el('<button class="rb" title="Try again">' + I.dl + '</button>');
+      const b = el('<button class="rb" title="Try again" aria-label="Try again">' + I.dl + '</button>');
       b.onclick = () => download(d.type, d.id, info);
       acts.appendChild(b);
     }
-    const x = el('<button class="rb" title="' + (d.state === 'done' ? 'Delete the file' : 'Cancel the download') + '">' + I.close + '</button>');
+    const what = d.state === 'done' ? (app ? 'Delete download' : 'Delete the file') : (app ? 'Cancel download' : 'Cancel the download');
+    const x = el('<button class="rb" title="' + what + '" aria-label="' + what + '">' + I.close + '</button>');
     x.onclick = async () => {
       // asked twice, so that a slip of the mouse deletes nothing
       if (!x.classList.contains('warn')) {
         x.classList.add('warn');
-        toast(d.state === 'done' ? 'Click again to delete the file from this PC.' : 'Click again to cancel this download.');
+        toast(app ? t(d.state === 'done' ? 'Tap again to delete this download.' : 'Tap again to cancel this download.')
+          : d.state === 'done' ? 'Click again to delete the file from this PC.' : 'Click again to cancel this download.');
         setTimeout(() => x.classList.remove('warn'), 3500);
         return;
       }
