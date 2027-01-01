@@ -109,6 +109,7 @@ class PictureView: UIView, AVPictureInPictureControllerDelegate, AVPictureInPict
     var onChange: ((Bool) -> Void)?
     fileprivate(set) var isFloating = false
     private var own: AVPictureInPictureController?
+    private var asked = false   // the button was tapped and the window has not opened yet
 
     static var supported: Bool { AVPictureInPictureController.isPictureInPictureSupported() }
 
@@ -122,11 +123,11 @@ class PictureView: UIView, AVPictureInPictureControllerDelegate, AVPictureInPict
     }
 
     func toggle() {
-        if isFloating { system?.stopPictureInPicture() } else { open(tries: 3) }
+        if isFloating { system?.stopPictureInPicture() } else { asked = true; open(tries: 3) }
     }
     /// iOS lets a request go unanswered when it comes as soon as the window is possible: it is asked again.
     private func open(tries: Int) {
-        guard allowed, !isFloating, tries > 0, let s = system else { return }
+        guard asked, allowed, !isFloating, tries > 0, let s = system else { return }
         if !s.isPictureInPictureActive { s.startPictureInPicture() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.open(tries: tries - 1) }
     }
@@ -173,6 +174,7 @@ class PictureView: UIView, AVPictureInPictureControllerDelegate, AVPictureInPict
         onChange?(false)
     }
     fileprivate func opened() {
+        asked = false
         guard !isFloating else { return }
         isFloating = true
         onChange?(true)
