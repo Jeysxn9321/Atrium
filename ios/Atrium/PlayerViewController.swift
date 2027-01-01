@@ -1592,7 +1592,9 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
     private func presentTVSheet(from source: UIView, animated: Bool) {
         guard !closing, presentedViewController == nil else { return }
         let searching = renderers.isEmpty && renderer == nil
-        let sheet = UIAlertController(title: "Play on TV", message: searching ? "Looking for devices…" : nil, preferredStyle: .actionSheet)
+        // what interrupted the last AirPlay, if anything did: a screenshot of it tells what to repair
+        let report = AirplayKeeper.lastReport.map { "Last AirPlay, interrupted after\n" + $0 }
+        let sheet = UIAlertController(title: "Play on TV", message: searching && report == nil ? "Looking for devices…" : report, preferredStyle: .actionSheet)
         if let current = renderer {
             sheet.addAction(UIAlertAction(title: "Stop casting to \(current.name)", style: .destructive) { [weak self] _ in
                 self?.tvSheet = nil
