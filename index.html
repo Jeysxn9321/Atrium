@@ -1223,7 +1223,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Skip intro, alerts, watched';
+  const BUILD = '2027-01-01 · Bigger Somnia';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -4380,6 +4380,265 @@ const SR_DATA = `#Thriller
 20215234|2024|Conclave
 28082769|2024|September 5
 11301886|2024|Rebel Ridge
+6751668|2019|Parasite
+0361748|2009|Inglourious Basterds
+3170832|2015|Room
+3011894|2014|Wild Tales
+0055630|1961|Yojimbo
+4873118|2023|Guy Ritchie's The Covenant
+0450259|2006|Blood Diamond
+0338564|2002|Infernal Affairs
+7526136|2026|Heart of the Beast
+2911666|2014|John Wick
+0065889|1970|Investigation of a Citizen Above Suspicion
+12758060|2023|Tetris
+0245712|2000|Amores Perros
+0083944|1982|First Blood
+0046268|1953|The Wages of Fear
+0080120|1979|The Warriors
+12262116|2022|Thirteen Lives
+7057496|2017|Forgotten
+6146586|2019|John Wick: Chapter 3 - Parabellum
+0102138|1991|JFK
+0425210|2006|Lucky Number Slevin
+1132620|2009|The Girl with the Dragon Tattoo
+23736044|2023|Monster
+0046911|1955|Diabolique
+1063669|2008|The Wave
+0091605|1986|The Name of the Rose
+0079116|1979|Escape from Alcatraz
+4550098|2016|Nocturnal Animals
+1649419|2012|The Impossible
+9071322|2019|Dark Waters
+1899353|2012|The Raid
+7458762|2019|The Wolf's Call
+3042408|2014|Who Am I
+0455944|2014|The Equalizer
+0099810|1990|The Hunt for Red October
+0260991|2000|Joint Security Area
+0451094|2005|Lady Vengeance
+5461944|2019|Hotel Mumbai
+0140352|1999|The Insider
+0112864|1995|Die Hard: With a Vengeance
+0093409|1987|Lethal Weapon
+0289992|2003|The Life of David Gale
+12263384|2023|Extraction 2
+6908274|2018|Mirage
+8936646|2020|Extraction
+0765010|2009|Brothers
+1596343|2011|Fast Five
+3682448|2015|Bridge of Spies
+32550101|2025|STRAW
+32916440|2025|Marty Supreme
+17024450|2023|The Equalizer 3
+4540710|2016|Miss Sloane
+0266308|2000|Battle Royale
+0488120|2007|Fracture
+1156466|2010|Undisputed III: Redemption
+1590089|2010|Confessions
+4572792|2017|The Book of Henry
+1242422|2009|Cell 211
+0111257|1994|Speed
+7181546|2025|Ballerina
+32338669|2026|Mutiny
+0389557|2006|Black Book
+0144117|1999|The Boondock Saints
+1229238|2011|Mission: Impossible - Ghost Protocol
+0104684|1992|Hard Boiled
+6742252|2018|The Guilty
+14364480|2025|Wake Up Dead Man: A Knives Out Mystery
+4761112|2021|The Mauritanian
+0250258|2001|The Experiment
+15325794|2022|Fall
+12477480|2022|Decision to Leave
+15006566|2022|The Beasts
+0398883|2004|The Consequences of Love
+1502397|2020|Bad Boys for Life
+1702439|2013|Safe Haven
+0102685|1991|Point Break
+15789472|2023|Nowhere
+9603208|2025|Mission: Impossible - The Final Reckoning
+10404944|2021|The Stronghold
+0030341|1938|The Lady Vanishes
+10341034|2021|Black Box
+0111503|1994|True Lies
+0251160|2002|John Q
+5390504|2017|Detroit
+0112740|1995|Crimson Tide
+0096163|1988|The Vanishing
+0362225|2006|Tell No One
+1772250|2011|The Hidden Face
+0074156|1976|Assault on Precinct 13
+0097733|1989|Lethal Weapon 2
+0057076|1963|From Russia with Love
+0100263|1990|Nikita
+0181865|2000|Traffic
+0099423|1990|Die Hard 2
+0071877|1974|Murder on the Orient Express
+0411272|2008|Mesrine: Public Enemy #1
+5431890|2019|Official Secrets
+5186714|2016|The Salesman
+32642706|2026|The Rip
+0985699|2008|Valkyrie
+1895315|2016|Brimstone
+1615160|2017|The Foreigner
+7063210|2017|The Place
+4190530|2016|Anthropoid
+2312718|2013|Homefront
+0058329|1964|Marnie
+1343097|2009|The Girl Who Kicked the Hornet's Nest
+1433811|2013|Disconnect
+0112851|1995|Desperado
+1781922|2015|No Escape
+0067800|1971|Straw Dogs
+27847051|2025|The Secret Agent
+8368512|2020|The Courier
+0107206|1993|In the Line of Fire
+0183649|2003|Phone Booth
+2057392|2016|Eye in the Sky
+3359350|2024|Road House
+0499097|2021|Tom Clancy's Without Remorse
+31192372|2026|Fall 2: Deadpoint
+27403986|2024|Juror #2
+0034248|1941|Suspicion
+0104779|1992|Bitter Moon
+2692904|2014|Locke
+1028528|2007|Death Proof
+1905041|2013|Fast & Furious 6
+1846589|2018|Hunter Killer
+1767354|2013|Odd Thomas
+0313542|2003|Runaway Jury
+2024469|2014|Non-Stop
+21382296|2024|Carry-On
+0899043|2025|The Amateur
+1615147|2011|Margin Call
+0264616|2002|Frailty
+3766354|2018|The Equalizer 2
+28996126|2025|Nobody 2
+1390411|2015|In the Heart of the Sea
+0102266|1991|The Last Boy Scout
+0118880|1997|Con Air
+6306064|2018|Adrift
+16431404|2026|Apex
+21103218|2025|The Lost Bus
+11390036|2020|A Fall from Grace
+1139328|2010|The Ghost Writer
+0382625|2006|The Da Vinci Code
+0116409|1996|The Ghost and the Darkness
+0808151|2009|Angels & Demons
+0104389|1992|The Hand That Rocks the Cradle
+0097659|1989|Kickboxer
+0283832|2002|8 Women
+4332232|2019|Fractured
+1211956|2013|Escape Plan
+0104714|1992|Lethal Weapon 3
+0462499|2008|Rambo
+12584954|2024|Twisters
+7550014|2022|No Exit
+0431197|2007|The Kingdom
+6850820|2018|Peppermint
+0098206|1989|Road House
+0479884|2006|Crank
+1493274|2025|Caught Stealing
+6892400|2017|The Girl in the Fog
+13357520|2025|Heads of State
+3758814|2021|The Ice Road
+4357198|2026|How to Make a Killing
+0420293|2015|The Stanford Prison Experiment
+0337978|2007|Live Free or Die Hard
+0117438|1996|Ransom
+5761544|2023|Kandahar
+1596345|2015|Pawn Sacrifice
+11827628|2022|Memory
+0101393|1991|Backdraft
+1258197|2009|Exam
+1657507|2011|Colombiana
+0477080|2010|Unstoppable
+7040874|2018|A Simple Favor
+0265459|2002|One Hour Photo
+7390646|2019|Black and Blue
+1100089|2014|Foxcatcher
+1462758|2010|Buried
+3616916|2015|The Wave
+0109446|1994|The Client
+1840417|2012|The Words
+2053463|2013|Side Effects
+1586752|2011|Machine Gun Preacher
+5144174|2021|The Dry
+14199590|2021|One Shot
+5563334|2019|The Good Liar
+6189022|2019|Angel Has Fallen
+1924429|2013|Trance
+0371257|2005|Stay
+0349903|2004|Ocean's Twelve
+3716530|2016|Elle
+0993842|2011|Hanna
+2980592|2014|The Guest
+0062512|1967|You Only Live Twice
+1567609|2012|Get the Gringo
+9893250|2021|I Care a Lot
+7737528|2021|Kate
+0107798|1993|The Pelican Brief
+0278435|2002|Enough
+0150377|1999|Double Jeopardy
+0278731|2002|Spider
+0493464|2008|Wanted
+0472399|2011|The Mechanic
+22687790|2023|A Haunting in Venice
+13923084|2024|Boy Kills World
+3215824|2021|Those Who Wish Me Dead
+0211933|2007|Awake
+1206885|2019|Rambo: Last Blood
+6968614|2023|The Mother
+0120873|1998|U.S. Marshals
+0267626|2002|K-19: The Widowmaker
+1059786|2008|Eagle Eye
+5710514|2017|I Don't Feel at Home in This World Anymore
+1491044|2012|The Iceman
+0107302|1993|Kalifornia
+3503406|2016|The Whole Truth
+0259288|2002|Dragonfly
+10731768|2021|Sweet Girl
+10456740|2020|Lost Bullet
+1599348|2012|Safe House
+7339248|2019|The Art of Self-Defense
+2639336|2019|Greta
+0465602|2007|Shoot 'Em Up
+1591479|2012|Act of Valor
+6533240|2019|Night Hunter
+6079772|2021|The Protégé
+0115956|1996|Courage Under Fire
+0107076|1993|Hard Target
+0134273|1999|8MM
+1226753|2010|The Debt
+0368008|2004|The Manchurian Candidate
+1726592|2014|Before I Go to Sleep
+1869716|2013|The East
+0118571|1997|Air Force One
+0112722|1995|Copycat
+0102945|1991|Sleeping with the Enemy
+2406566|2017|Atomic Blonde
+0113161|1995|Get Shorty
+0264395|2003|Basic
+10228134|2021|Jolt
+0110997|1994|The River Wild
+0139668|1999|True Crime
+0408790|2005|Flightplan
+7985704|2023|Operation Fortune: Ruse de Guerre
+1972571|2014|A Most Wanted Man
+1291570|2015|Solace
+6906292|2023|Retribution
+1568338|2012|Man on a Ledge
+4595186|2022|Luckiest Girl Alive
+2302755|2013|Olympus Has Fallen
+1838556|2020|Honest Thief
+2241351|2016|Money Monster
+0297284|2004|Mindhunters
+1850397|2014|The Loft
+4712810|2025|Now You See Me: Now You Don't
+0365737|2005|Syriana
+0977855|2010|Fair Game
+0337921|2004|Cellular
 #Psychological
 0947798|2010|Black Swan
 0361862|2004|The Machinist
@@ -4425,6 +4684,131 @@ const SR_DATA = `#Thriller
 23468450|2024|Longlegs
 7160372|2023|The Zone of Interest
 13651794|2023|May December
+0338013|2004|Eternal Sunshine of the Spotless Mind
+4857264|2017|The Invisible Guest
+2106476|2012|The Hunt
+0268978|2001|A Beautiful Mind
+0100157|1990|Misery
+0114746|1995|Twelve Monkeys
+0010323|1920|The Cabinet of Dr. Caligari
+1182345|2009|Moon
+0069293|1972|Solaris
+0118971|1997|The Devil's Advocate
+1190539|2008|The Chaser
+0108394|1993|Three Colors: Blue
+4972582|2017|Split
+0058625|1964|Woman in the Dunes
+6195094|2018|Ghostland
+0101540|1991|Cape Fear
+26581740|2025|Weapons
+9639470|2021|Last Night in Soho
+27543632|2025|The Housemaid
+8633478|2020|Run
+29344903|2025|The Ugly Stepsister
+0113409|1995|In the Mouth of Madness
+0054167|1960|Peeping Tom
+8649186|2019|Corpus Christi
+0289765|2002|Red Dragon
+1179933|2016|10 Cloverfield Lane
+0036855|1944|Gaslight
+27534307|2024|Speak No Evil
+0235198|2000|Audition
+0365376|2003|A Tale of Two Sisters
+0095468|1988|A Short Film About Killing
+0114558|1995|Strange Days
+0061809|1967|In Cold Blood
+0068611|1972|Frenzy
+0061065|1966|The Face of Another
+1772264|2014|Stonehearst Asylum
+0091209|1986|The Hitcher
+0366627|2005|The Jacket
+0212985|2001|Hannibal
+1450321|2013|Filth
+35222590|2025|Exit 8
+10374610|2025|The Long Walk
+31184028|2025|Together
+22207786|2023|Red Rooms
+1911644|2013|The Call
+10731256|2022|Don't Worry Darling
+0914863|2010|Unthinkable
+0084549|1987|Blind Chance
+8542964|2024|Sleeping Dogs
+0486822|2007|Disturbia
+4178092|2015|The Gift
+0058213|1964|Hush... Hush, Sweet Charlotte
+7060344|2018|Ratsasan
+35276942|2025|Dollhouse
+0051365|1958|The Magician
+0082334|1982|The Entity
+39143902|2026|Leviticus
+13397574|2024|Mothers' Instinct
+0164181|1999|Stir of Echoes
+0308379|2002|Dark Water
+35050712|2026|Saccharine
+0064861|1969|This Man Must Die
+0119081|1997|Event Horizon
+0058997|1965|Bunny Lake Is Missing
+0116287|1996|Fear
+0870984|2009|Antichrist
+0118883|1997|Conspiracy Theory
+0017048|1926|A Page of Madness
+29268110|2024|Smile 2
+0363988|2004|Secret Window
+0133751|1998|The Faculty
+17595262|2022|The Last Client
+3417756|2014|Shrew's Nest
+0049010|1956|Bigger Than Life
+0377091|2004|Mean Creek
+0071970|1974|The Parallax View
+0808279|2008|Funny Games
+0109731|1994|Torment
+3707104|2016|Mine
+0119468|1997|Kiss the Girls
+0077889|1978|Magic
+0206314|2001|Joy Ride
+0070698|1973|Sisters
+2388715|2014|Oculus
+36586020|2026|Other Mommy
+1441326|2011|Martha Marcy May Marlene
+9213874|2026|Breeder
+5834760|2018|Look Away
+2798920|2018|Annihilation
+8372298|2020|Swallow
+0094793|1988|Brain Damage
+12004038|2022|Watcher
+3631112|2016|The Girl on the Train
+2147319|2012|Helter Skelter
+2294473|2012|Lesson of the Evil
+5112578|2017|Super Dark Times
+6218358|2018|Calibre
+2400463|2016|The Invitation
+5649108|2018|Thoroughbreds
+9421570|2021|The Guilty
+0481369|2007|The Number 23
+32299316|2025|Dangerous Animals
+0066434|1971|THX 1138
+27052633|2025|Echo Valley
+6269368|2018|The Clovehitch Killer
+0101669|1991|Dead Again
+0997152|2010|The Experiment
+5918982|2020|Possessor
+1971352|2012|Compliance
+0164334|2001|Along Came a Spider
+0377107|2005|Proof
+28821371|2024|MadS
+0036341|1943|The Seventh Victim
+0082220|1981|Cutter's Way
+0498311|2006|Re-cycle
+14557188|2022|Soft & Quiet
+0790686|2008|Mirrors
+32792934|2025|The Plague
+18382850|2025|If I Had Legs I'd Kick You
+14407336|2024|The Beast
+0099528|1990|The Exorcist III
+0452702|2007|Vacancy
+4105970|2016|They Look Like People
+10975604|2021|The Boy Who Killed My Parents
+0104155|1992|Dust Devil
 #Surreal
 0166924|2001|Mulholland Drive
 0116922|1997|Lost Highway
@@ -4448,6 +4832,93 @@ const SR_DATA = `#Thriller
 9243804|2021|The Green Knight
 6217926|2021|Annette
 22408160|2024|Kinds of Kindness
+37287335|2026|Obsession
+0485947|2009|Mr. Nobody
+0072443|1975|Mirror
+0071129|1973|Amarcord
+0094721|1988|Beetlejuice
+0088680|1985|After Hours
+0056732|1962|The Exterminating Angel
+0091369|1986|Labyrinth
+12300742|2025|Bugonia
+0120669|1998|Fear and Loathing in Las Vegas
+0101700|1991|Delicatessen
+21192142|2023|All of Us Strangers
+0060176|1966|Blow-Up
+0068361|1972|The Discreet Charm of the Bourgeoisie
+0138704|1998|Pi
+0165832|2002|Interstate 60
+0249241|2001|Werckmeister Harmonies
+0092563|1987|Angel Heart
+26657236|2026|Backrooms
+0050539|1957|The Incredible Shrinking Man
+0097108|1989|The Cook, the Thief, His Wife & Her Lover
+0139809|1999|The Thirteenth Floor
+0057427|1962|The Trial
+0063759|1968|Hour of the Wolf
+0100935|1990|Wild at Heart
+0024844|1934|L'Atalante
+0480669|2007|Timecrimes
+0112922|1995|The Day of the Beast
+0259711|2001|Vanilla Sky
+0096764|1988|The Adventures of Baron Munchausen
+0098253|1989|Santa Sangre
+0067866|1970|El Topo
+5688932|2018|Sorry to Bother You
+0478304|2011|The Tree of Life
+0082307|1981|The Beyond
+0093593|1989|On the Silver Globe
+0192718|1974|The Man Who Sleeps
+0058898|1965|Alphaville
+0075612|1977|3 Women
+0384537|2006|Silent Hill
+13521006|2023|Beau Is Afraid
+0413893|2004|The Taste of Tea
+2756032|2014|The One I Love
+0095475|1988|Damnation
+0064793|1969|The Passion of Anna
+0098055|1989|Palombella rossa
+4451458|2016|Endless Poetry
+0430651|2004|Survive Style 5+
+3792960|2015|The Brand New Testament
+0120263|2000|Songs from the Second Floor
+0808185|2006|The Bothersome Man
+0070628|1973|The Hourglass Sanatorium
+0048037|1955|The Criminal Life of Archibaldo de la Cruz
+2301592|2013|The Dance of Reality
+8185182|2018|Long Day's Journey Into Night
+0080360|1980|Altered States
+0071406|1974|Pastoral: To Die in the Country
+0098354|1990|Society
+1791528|2014|Inherent Vice
+0062480|1967|Weekend
+0066534|1969|The Milky Way
+0087995|1984|Repo Man
+7939766|2020|I'm Thinking of Ending Things
+0203612|1962|Pitfall
+0094641|1989|Dawn Breaks, Which Is No Small Thing
+0104662|1992|The Dark Side of the Heart
+14176542|2022|BARDO, False Chronicle of a Handful of Truths
+0064940|1969|Satyricon
+1825157|2014|The Double
+0066214|1970|Performance
+0068732|1972|Images
+0076299|1977|The Last Wave
+24176060|2024|Queer
+3445580|2016|Boys in the Trees
+0096071|1988|The Serpent and the Rainbow
+0102722|1991|Prospero's Books
+0406650|2005|The Chumscrubber
+9652782|2019|Bait
+0760311|2007|He Was a Quiet Man
+30827810|2026|I Love Boosters
+9016974|2020|Synchronic
+27546190|2023|The Sweet East
+24146896|2023|Rotting in the Sun
+0081237|1980|The Ninth Configuration
+21942598|2025|Freaky Tales
+0209958|2000|The Cell
+0065492|1971|Brewster McCloud
 #Noir Thriller
 0071315|1974|Chinatown
 0119488|1997|L.A. Confidential
@@ -4485,6 +4956,189 @@ const SR_DATA = `#Thriller
 11196036|2021|The Card Counter
 14128670|2022|Kimi
 14114802|2022|The Outfit
+0364569|2003|Oldboy
+0034583|1943|Casablanca
+0353969|2003|Memories of Murder
+0083658|1982|Blade Runner
+0022100|1931|M
+0057565|1963|High and Low
+10366206|2023|John Wick: Chapter 4
+6019206|2011|Kill Bill: The Whole Bloody Affair
+1527788|2010|The Man from Nowhere
+4425200|2017|John Wick: Chapter 2
+0054407|1960|Le Trou
+0066999|1971|Dirty Harry
+0118929|1998|Dark City
+0123948|1997|Cure
+0036342|1943|Shadow of a Doubt
+0082085|1981|Blow Out
+0053459|1960|Eyes Without a Face
+0104348|1992|Glengarry Glen Ross
+0051378|1958|Elevator to the Gallows
+0042593|1950|In a Lonely Place
+0037884|1945|The Lost Weekend
+0026029|1935|The 39 Steps
+0042041|1949|White Heat
+0038559|1946|Gilda
+0055824|1962|Cape Fear
+0023427|1932|Scarface
+0040506|1948|Key Largo
+1276104|2012|Looper
+0040525|1947|The Lady from Shanghai
+0037913|1945|Mildred Pierce
+0037382|1945|To Have and Have Not
+5052474|2018|Sicario: Day of the Soldado
+0038057|1945|Scarlet Street
+0128442|1998|Rounders
+2625030|2013|New World
+0137363|1999|Arlington Road
+0041699|1949|Stray Dog
+0054460|1960|The Bad Sleep Well
+0090180|1985|To Live and Die in L.A.
+0038991|1946|The Stranger
+6628394|2018|Bad Times at the El Royale
+0029870|1938|Angels with Dirty Faces
+0111149|1994|Shallow Grave
+0068638|1972|The Getaway
+0418110|2005|Crime Novel
+0037469|1944|The Woman in the Window
+0077474|1978|The Driver
+0047849|1955|Bad Day at Black Rock
+0120784|1999|Payback
+0042788|1950|Night and the City
+0042530|1950|Gun Crazy
+0031514|1939|Daybreak
+6413410|2017|V.I.P.
+0119099|1998|Fallen
+0046187|1953|Pickup on South Street
+8688634|2019|21 Bridges
+0118887|1997|Cop Land
+0054389|1960|Shoot the Piano Player
+0039302|1947|Dark Passage
+2359024|2014|Blue Ruin
+0027652|1936|Fury
+0045897|1953|I Confess
+0804461|2007|Death Sentence
+0093605|1987|Near Dark
+0034587|1942|Cat People
+0033717|1941|High Sierra
+0032701|1940|The Letter
+0040636|1948|The Naked City
+0088194|1984|Streets of Fire
+0046451|1954|Touchez Pas au Grisbi
+0073535|1975|The Night Caller
+0037101|1944|Murder, My Sweet
+0421073|2008|Street Kings
+0039224|1947|Brute Force
+0411270|2005|The Beat That My Heart Skipped
+2764784|2014|Phoenix
+0095174|1988|Frantic
+0039677|1947|Odd Man Out
+0039661|1947|Nightmare Alley
+0055597|1961|Victim
+0478024|2005|SPL: Kill Zone
+0119375|1997|Insomnia
+0041859|1949|The Set-Up
+11674730|2024|The Last Stop in Yuma County
+0234837|2000|Suzhou River
+0074749|1976|The Killing of a Chinese Bookie
+0040160|1948|The Big Clock
+0272207|2002|Narc
+0043132|1950|Where the Sidewalk Ends
+0093223|1987|House of Games
+0029453|1937|Pépé le Moko
+0028096|1936|The Petrified Forest
+4944596|2016|May God Save Us
+0420509|2005|The Aura
+0046126|1953|Niagara
+0044954|1952|The Narrow Margin
+12792418|2020|Night in Paradise
+0105226|1993|Red Rock West
+5742374|2017|You Were Never Really Here
+1206543|2013|Out of the Furnace
+0091538|1986|Mona Lisa
+0029808|1937|You Only Live Once
+0038988|1946|The Strange Love of Martha Ivers
+0041268|1949|Criss Cross
+0044357|1953|Angel Face
+0068575|1972|Fat City
+0045205|1952|Sudden Fear
+0047985|1955|The Desperate Hours
+19637052|2024|Love Lies Bleeding
+0120176|1997|The Spanish Prisoner
+0120399|1997|U Turn
+0104073|1992|Deep Cover
+6777370|2017|The Merciless
+36482679|2026|The Only Living Pickpocket in New York
+0047878|1955|The Big Combo
+0043465|1951|Detective Story
+0039536|1947|Kiss of Death
+0041958|1949|Thieves' Highway
+0064225|1970|Last Known Address
+0058262|1964|The Killers
+0163563|1998|Bullet Ballet
+0073092|1975|Hard Times
+0073453|1975|Night Moves
+0038824|1947|Panique
+1787988|2012|Talaash
+0047119|1954|An Inspector Calls
+0159382|1998|Croupier
+0037075|1944|Ministry of Fear
+0044789|1952|Kansas City Confidential
+0042369|1949|D.O.A.
+20114686|2023|Femme
+0040823|1948|Sorry, Wrong Number
+1726669|2012|Killer Joe
+0045877|1953|The Hitch-Hiker
+1179031|2014|Cold in July
+0048393|1955|Mr. Arkadin
+0043503|1951|The Enforcer
+4218572|2018|Widows
+0042832|1950|Panic in the Streets
+0235737|2002|The Salton Sea
+3272066|2021|Reminiscence
+0040872|1949|They Live by Night
+0036260|1944|Phantom Lady
+3779028|2015|Inside Men
+0033149|1940|They Drive by Night
+0049949|1956|While the City Sleeps
+0051866|1958|The Lineup
+0038455|1946|The Dark Mirror
+0070468|1973|The Offence
+0102592|1992|One False Move
+0415127|2008|The Man from London
+0068347|1971|The Burglars
+0055571|1961|Underworld U.S.A.
+0054687|1961|Blast of Silence
+0039305|1946|Dead Reckoning
+0165854|1999|The Limey
+0042792|1950|No Way Out
+0041088|1949|Act of Violence
+0049006|1956|Beyond a Reasonable Doubt
+0049552|1956|Nightfall
+0047101|1954|Human Desire
+0039220|1948|Brighton Rock
+0458481|2014|Sin City: A Dame to Kill For
+4139588|2019|Polar
+0043879|1951|On Dangerous Ground
+0374345|2003|The Memory of a Killer
+0043142|1950|Woman on the Run
+0039286|1947|Crossfire
+0042579|1950|House by the River
+0053133|1959|Odds Against Tomorrow
+3469910|2014|Black Coal, Thin Ice
+0041968|1949|Too Late for Tears
+0051959|1958|Murder by Contract
+2394063|2016|Too Late
+0040366|1950|Force of Evil
+0034798|1942|The Glass Key
+0038669|1946|The Killers
+0037865|1945|Leave Her to Heaven
+0038854|1946|The Postman Always Rings Twice
+0035432|1942|This Gun for Hire
+0041786|1949|The Reckless Moment
+0038369|1946|The Blue Dahlia
+0097662|1989|Kill Me Again
 #Superhero
 1877830|2022|The Batman
 1431045|2016|Deadpool
@@ -4525,6 +5179,122 @@ const SR_DATA = `#Thriller
 0448157|2008|Hancock
 0217869|2000|Unbreakable
 6823368|2019|Glass
+22084616|2026|Spider-Man: Brand New Day
+12361974|2021|Zack Snyder's Justice League
+3896198|2017|Guardians of the Galaxy Vol. 2
+5463162|2018|Deadpool 2
+9376612|2021|Shang-Chi and the Legend of the Ten Rings
+0109506|1994|The Crow
+2562232|2014|Birdman or (The Unexpected Virtue of Ignorance)
+6320628|2019|Spider-Man: Far From Home
+0145487|2002|Spider-Man
+2250912|2017|Spider-Man: Homecoming
+1270798|2011|X-Men: First Class
+2395427|2015|Avengers: Age of Ultron
+3775086|2016|They Call Me Jeeg
+0096895|1989|Batman
+9419884|2022|Doctor Strange in the Multiverse of Madness
+20969586|2025|Thunderbolts*
+0360486|2005|Constantine
+3480822|2021|Black Widow
+0478970|2015|Ant-Man
+0458339|2011|Captain America: The First Avenger
+0120903|2000|X-Men
+7556122|2020|The Old Guard
+0110475|1994|The Mask
+9114286|2022|Black Panther: Wakanda Forever
+1300854|2013|Iron Man 3
+0103776|1992|Batman Returns
+5095030|2018|Ant-Man and the Wasp
+1228705|2010|Iron Man 2
+10676052|2025|The Fantastic 4: First Steps
+0120611|1998|Blade
+7713068|2020|Birds of Prey (and the Fantabulous Emancipation of One Harley Quinn)
+1270797|2018|Venom
+0800369|2011|Thor
+0948470|2012|The Amazing Spider-Man
+0839995|2006|Superman II: The Richard Donner Cut
+4154664|2019|Captain Marvel
+0411477|2008|Hellboy II: The Golden Army
+9032400|2021|Eternals
+6443346|2022|Black Adam
+7097896|2021|Venom: Let There Be Carnage
+0167190|2004|Hellboy
+0081573|1980|Superman II
+7268738|2021|Minnal Murali
+1634106|2020|Bloodshot
+16366836|2024|Venom: The Last Dance
+0100758|1990|Teenage Mutant Ninja Turtles
+1872181|2014|The Amazing Spider-Man 2
+0439572|2023|The Flash
+8814476|2026|Supergirl
+0187738|2002|Blade II
+5500218|2022|Samaritan
+9362930|2023|Blue Beetle
+3385516|2016|X-Men: Apocalypse
+14379088|2023|Shin Kamen Rider
+1981115|2013|Thor: The Dark World
+0413300|2007|Spider-Man 3
+1512235|2010|Super
+9663764|2023|Aquaman and the Lost Kingdom
+1430132|2013|The Wolverine
+0376994|2006|X-Men: The Last Stand
+0102803|1991|The Rocketeer
+3672742|2015|Turbo Kid
+1650554|2013|Kick-Ass 2
+0099365|1990|Darkman
+0330793|2004|The Punisher
+0432637|2006|Krrish
+8790086|2024|Kraven the Hunter
+1303828|2009|Defendor
+0060153|1966|Batman
+10151854|2023|Shazam! Fury of the Gods
+10648342|2022|Thor: Love and Thunder
+14764464|2024|Code 8 Part II
+7126948|2020|Wonder Woman 1984
+0458525|2009|X-Men Origins: Wolverine
+13774454|2022|Superwho?
+14001894|2022|Secret Headquarters
+6890582|2018|Psychokinesis
+8237172|2019|Gundala
+0090190|1984|The Toxic Avenger
+0115693|1996|Black Mask
+6259380|2019|Code 8
+6528290|2023|Knights of the Zodiac
+0800080|2008|The Incredible Hulk
+0103060|1991|Teenage Mutant Ninja Turtles II: The Secret of the Ooze
+3717490|2017|Power Rangers
+10345590|2020|How I Became a Superhero
+10954600|2023|Ant-Man and the Wasp: Quantumania
+0111143|1994|The Shadow
+1633359|2025|The Toxic Avenger Unrated
+0120389|1997|Turbo: A Power Rangers Movie
+1562871|2011|Ra.One
+10600398|2020|We Can Be Heroes
+0974015|2017|Justice League
+4682266|2020|The New Mutants
+3171832|2017|iBoy
+12875782|2020|Freaks - You're One of Us
+0113820|1995|Mighty Morphin Power Rangers: The Movie
+0109552|1995|Darkman II: The Return of Durant
+0132347|1999|Mystery Men
+2975590|2016|Batman v Superman: Dawn of Justice
+0098141|1989|The Punisher
+0450314|2008|Punisher: War Zone
+6565702|2019|Dark Phoenix
+14513804|2025|Captain America: Brave New World
+1291150|2014|Teenage Mutant Ninja Turtles
+0113492|1995|Judge Dredd
+10676048|2023|The Marvels
+5108870|2022|Morbius
+1386697|2016|Suicide Squad
+1340094|2024|The Crow
+0359013|2004|Blade: Trinity
+0348150|2006|Superman Returns
+0120667|2005|Fantastic Four
+1472584|2016|Max Steel
+0108308|1993|Teenage Mutant Ninja Turtles III
+0245803|2003|Bulletproof Monk
 #Crime
 0110912|1994|Pulp Fiction
 0105236|1992|Reservoir Dogs
@@ -4578,6 +5348,231 @@ const SR_DATA = `#Thriller
 9784798|2021|Judas and the Black Messiah
 6212478|2018|American Animals
 8367814|2020|The Gentlemen
+0111161|1994|The Shawshank Redemption
+0993846|2013|The Wolf of Wall Street
+5027774|2017|Three Billboards Outside Ebbing, Missouri
+0264464|2002|Catch Me If You Can
+0266697|2003|Kill Bill: Vol. 1
+3228774|2021|Cruella
+39390497|2026|Facing El Chapo
+0378194|2004|Kill Bill: Vol. 2
+34610311|2025|The Shadow's Edge
+0070735|1973|The Sting
+0106469|1993|Bound by Honor
+0042876|1950|Rashomon
+5580266|2018|The Hate U Give
+0106489|1993|A Bronx Tale
+0040746|1948|Rope
+0463998|2007|Freedom Writers
+2802144|2015|Kingsman: The Secret Service
+4916630|2019|Just Mercy
+8075192|2018|Shoplifters
+0381061|2006|Casino Royale
+0070511|1973|Papillon
+0117381|1996|Primal Fear
+0276919|2003|Dogville
+0765429|2007|American Gangster
+0047296|1954|On the Waterfront
+11083552|2021|Wrath of Man
+10208198|2019|The Gangster, the Cop, the Devil
+33311069|2026|The Furious
+0117665|1996|Sleepers
+0103074|1991|Thelma & Louise
+0824747|2008|Changeling
+0240772|2001|Ocean's Eleven
+7349662|2018|BlacKkKlansman
+0101507|1991|Boyz n the Hood
+2265171|2014|The Raid 2
+0095647|1988|Mississippi Burning
+1216496|2009|Mother
+0064115|1969|Butch Cassidy and the Sundance Kid
+5258850|2017|See You Up There
+32357218|2026|Shelter
+0052561|1959|Anatomy of a Murder
+0061512|1967|Cool Hand Luke
+0052216|1958|Big Deal on Madonna Street
+0099674|1990|The Godfather Part III
+0454848|2006|Inside Man
+1661420|2011|Polisse
+1197624|2009|Law Abiding Citizen
+1692190|2010|El Infierno
+1670345|2013|Now You See Me
+0396171|2006|Perfume: The Story of a Murderer
+0106856|1993|Falling Down
+0399295|2005|Lord of War
+6768578|2018|Dogman
+0061811|1967|In the Heat of the Night
+0070510|1973|Paper Moon
+7736478|2019|The Traitor
+0221027|2001|Blow
+0053472|1960|Breathless
+1855199|2012|End of Watch
+0107808|1993|A Perfect World
+1167611|2015|Don't Be Bad
+9620292|2020|Promising Young Woman
+0117913|1996|A Time to Kill
+30144839|2025|One Battle After Another
+10199590|2019|Les Misérables
+6788942|2017|Bad Genius
+4226388|2015|Victoria
+0247586|2000|Nine Queens
+0061418|1967|Bonnie and Clyde
+0112461|1995|The Basketball Diaries
+0077928|1978|Midnight Express
+0095705|1988|The Naked Gun: From the Files of Police Squad!
+11233960|2021|The Unforgivable
+0480025|2007|This Is England
+0036613|1944|Arsenic and Old Lace
+15314262|2024|The Beekeeper
+2820852|2015|Furious 7
+0268126|2002|Adaptation.
+1527793|2025|No Other Choice
+0089374|1985|Police Story
+0385002|2005|Green Street Hooligans
+0097202|1989|The Killer
+0086960|1984|Beverly Hills Cop
+0119250|1997|Fireworks
+0171804|1999|Boys Don't Cry
+27681354|2026|In the Grey
+5093026|2017|Papillon
+1189340|2011|The Lincoln Lawyer
+2140479|2016|The Accountant
+0186151|2000|Frequency
+4846232|2017|Good Time
+0165798|1999|Ghost Dog: The Way of the Samurai
+0373469|2005|Kiss Kiss Bang Bang
+0107554|1993|Menace II Society
+0068935|1972|The Way of the Dragon
+7395114|2020|The Devil All the Time
+4209788|2017|Molly's Game
+0095159|1988|A Fish Called Wanda
+0088930|1985|Clue
+0340855|2003|Monster
+0055614|1961|West Side Story
+0464913|2006|OSS 117: Cairo, Nest of Spies
+9130508|2021|Cherry
+0299658|2002|Chicago
+0119094|1997|Face/Off
+4025514|2015|Suburra
+0094291|1987|Wall Street
+33296751|2026|Tuner
+0443676|2006|Undisputed II: Last Man Standing
+0232500|2001|The Fast and the Furious
+9243946|2019|El Camino: A Breaking Bad Movie
+0275491|2004|Bad Education
+0346631|2009|Blood and Bone
+2802154|2014|Leviathan
+0368909|2003|Ong-Bak
+0120768|1998|The Negotiator
+1614989|2011|Headhunters
+0108188|1993|Sonatine
+1212450|2012|Lawless
+0060522|1966|How to Steal a Million
+3569230|2015|Legend
+0072251|1974|The Taking of Pelham One Two Three
+0090967|1986|Down by Law
+0110632|1994|Natural Born Killers
+4572514|2016|Patriots Day
+0095631|1988|Midnight Run
+0090329|1985|Witness
+0093822|1987|Raising Arizona
+0057967|1965|The Sucker
+0292963|2007|Before the Devil Knows You're Dead
+4649466|2017|Kingsman: The Golden Circle
+0062765|1968|Bullitt
+2005151|2016|War Dogs
+2481498|2019|Extremely Wicked, Shockingly Evil and Vile
+15574124|2026|Peaky Blinders: The Immortal Man
+5164214|2018|Ocean's Eight
+0103905|1992|Man Bites Dog
+5433140|2023|Fast X
+0109642|1995|Dolores Claiborne
+0381707|2004|White Chicks
+7068946|2025|The Accountant²
+1167660|2009|OSS 117: Lost in Rio
+27490099|2024|Beating Hearts
+0070355|1973|Magnum Force
+7242142|2018|Blindspotting
+0427954|2005|The Protector
+1032755|2008|RocknRolla
+4633690|2017|Shot Caller
+3850214|2015|Dope
+3532216|2017|American Made
+0421206|2006|Gridiron Gang
+1117385|2008|Felon
+0342258|2005|Unleashed
+0116126|1996|Don't Be a Menace to South Central While Drinking Your Juice in the Hood
+0095031|1988|Dirty Rotten Scoundrels
+0345561|2002|The Legend of Al, John and Jack
+7959026|2018|The Mule
+0074937|1976|Murder by Death
+1800241|2013|American Hustle
+4630562|2017|The Fate of the Furious
+2935564|2014|The Connection
+7280898|2018|22 July
+1723121|2013|We're the Millers
+32430579|2026|Crime 101
+0119683|1998|Les Misérables
+1259528|2018|Den of Thieves
+0266987|2001|Spy Game
+31195136|2026|Normal
+0379725|2005|Capote
+3864056|2019|The Goldfinch
+0200465|2008|The Bank Job
+2294449|2014|22 Jump Street
+3110958|2016|Now You See Me 2
+5657856|2017|Brawl in Cell Block 99
+0780571|2007|Mr. Brooks
+4627382|2025|Roofman
+0065063|1969|Take the Money and Run
+3253930|2014|Marshland
+0404390|2006|Running Scared
+0228786|2000|The Crimson Rivers
+36491653|2025|It Was Just an Accident
+8722346|2019|Queen & Slim
+0082183|1981|La Chèvre
+1341167|2010|Four Lions
+1931533|2012|Seven Psychopaths
+1823672|2015|Chappie
+0271027|2001|Kiss of the Dragon
+0317740|2003|The Italian Job
+1921149|2014|Trash
+0117407|1996|Pusher
+14542254|2022|November
+1194238|2009|Polytechnique
+0103759|1992|Bad Lieutenant
+6571548|2021|The White Tiger
+0102510|1991|The Naked Gun 2½: The Smell of Fear
+0145681|1999|The Bone Collector
+1600196|2014|The Drop
+0109348|1994|Bullets Over Broadway
+0094608|1988|The Accused
+0106697|1993|Demolition Man
+0430105|2005|Four Brothers
+6116856|2018|The Night Comes For Us
+9214772|2024|Monkey Man
+0473705|2009|State of Play
+0139239|1999|Go
+0496806|2007|Ocean's Thirteen
+0105435|1992|Sneakers
+0293662|2002|The Transporter
+4273800|2022|The Good Nurse
+0086216|1983|Rumble Fish
+0071402|1974|Death Wish
+13024674|2021|Army of Thieves
+0113326|1995|Rumble in the Bronx
+5439796|2017|Logan Lucky
+0064505|1969|The Italian Job
+0419294|2005|The Three Burials of Melquiades Estrada
+1860242|2019|The Highwaymen
+10275534|2023|To Catch a Killer
+0057413|1963|The Pink Panther
+5723272|2017|In the Fade
+0790724|2012|Jack Reacher
+0087928|1984|Police Academy
+4595882|2018|Can You Ever Forgive Me?
+1289406|2009|Harry Brown
+1013752|2009|Fast & Furious
 #Horror
 7784604|2018|Hereditary
 4263482|2015|The Witch
@@ -4649,6 +5644,261 @@ const SR_DATA = `#Thriller
 1959332|2012|American Mary
 0185371|1999|House on Haunted Hill
 30691214|2026|Forbidden Fruits
+5700672|2016|Train to Busan
+34385135|2026|Colony
+0073195|1975|Jaws
+1588170|2010|I Saw the Devil
+32612507|2026|Lee Cronin's The Mummy
+23289160|2023|Godzilla Minus One
+7144666|2022|The Black Phone
+0056687|1962|What Ever Happened to Baby Jane?
+0056869|1963|The Birds
+0387564|2004|Saw
+0103874|1992|Bram Stoker's Dracula
+0073582|1975|Deep Red
+0110148|1994|Interview with the Vampire
+35538033|2026|Resident Evil
+34890576|2026|Clayface
+1465522|2010|Tucker and Dale vs. Evil
+3065204|2016|The Conjuring 2
+7069210|2021|The Conjuring: The Devil Made Me Do It
+31170389|2026|Evil Dead Burn
+1156398|2009|Zombieland
+0082010|1981|An American Werewolf in London
+0021884|1931|Frankenstein
+0047034|1954|Godzilla
+33978029|2026|Ready or Not: Here I Come
+5215952|2016|The Wailing
+32393988|2026|Insidious: Out of the Further
+7914416|2017|One Cut of the Dead
+4589218|2023|Five Nights at Freddy's
+0103873|1992|Braindead
+0408236|2007|Sweeney Todd: The Demon Barber of Fleet Street
+0087363|1984|Gremlins
+32246771|2025|Bring Her Back
+27802490|2024|Exhuma
+0049366|1956|Invasion of the Body Snatchers
+0106308|1992|Army of Darkness
+5606664|2019|Doctor Sleep
+18412256|2024|Alien: Romulus
+0024184|1933|The Invisible Man
+0117883|1996|Thesis
+5886440|2017|Marrowbone
+18925334|2022|Pearl
+0089907|1985|The Return of the Living Dead
+0440803|2004|Shutter
+7798634|2019|Ready or Not
+31434030|2025|Dracula
+0116367|1996|From Dusk Till Dawn
+10620868|2020|#Alive
+9701940|2021|Fear Street: 1978
+4003440|2018|The House That Jack Built
+21807222|2023|Saw X
+4160708|2016|Don't Breathe
+0093437|1987|The Lost Boys
+0079641|1979|Nosferatu the Vampyre
+0077745|1978|Invasion of the Body Snatchers
+8119752|2018|Gonjiam: Haunted Asylum
+0058430|1964|Onibaba
+16300962|2023|When Evil Lurks
+1148204|2009|Orphan
+4954522|2017|Raw
+8760708|2022|M3GAN
+9619824|2025|Final Destination Bloodlines
+0021814|1931|Dracula
+0178868|1998|Ring
+9701942|2021|Fear Street: 1666
+32141377|2026|28 Years Later: The Bone Temple
+0468492|2006|The Host
+29516222|2026|Deep Water
+0100814|1990|Tremors
+26584495|2025|Companion
+3775202|2016|I Am a Hero
+33763941|2026|Passenger
+0089175|1985|Fright Night
+8036976|2026|Send Help
+0054067|1960|Black Sunday
+0862856|2007|Trick 'r Treat
+0085407|1983|The Dead Zone
+28015403|2024|Heretic
+0762073|2009|Thirst
+1560220|2019|Zombieland: Double Tap
+0816711|2013|World War Z
+0094964|1988|Dead Ringers
+6246322|2021|Don't Breathe 2
+1437358|2011|Sleep Tight
+10362566|2022|The Exorcism of God
+1187064|2009|Triangle
+10168670|2022|Bones and All
+0091419|1986|Little Shop of Horrors
+0088993|1985|Day of the Dead
+0116365|1996|The Frighteners
+0051554|1958|Dracula
+22898462|2025|The Conjuring: Last Rites
+17663992|2023|Scream VI
+6079516|2019|I See You
+3289956|2016|The Autopsy of Jane Doe
+7349950|2019|IT Chapter Two
+13403046|2022|Fresh
+1034415|2018|Suspiria
+13375076|2023|The Pope's Exorcist
+0023649|1932|Vampyr
+2494362|2015|Bone Tomahawk
+2737304|2018|Bird Box
+0065143|1970|The Bird with the Crystal Plumage
+0085333|1983|Christine
+0057129|1963|The Haunting
+5774450|2018|Summer of 84
+0210070|2000|Ginger Snaps
+1020530|2008|Eden Lake
+0071222|1974|Black Christmas
+0094862|1988|Child's Play
+0061655|1967|The Fearless Vampire Killers
+0054443|1960|Village of the Damned
+0083767|1982|Creepshow
+10327252|2021|The Forever Purge
+2131532|2015|Hidden
+13446168|2021|The Medium
+2870612|2014|As Above, So Below
+1228987|2010|Let Me In
+5040012|2024|Nosferatu
+0034398|1941|The Wolf Man
+3354222|2014|As the Gods Will
+0080516|1980|The Changeling
+0094761|1988|The Blob
+0051622|1958|The Fly
+0100258|1990|Night of the Living Dead
+5022702|2016|Hush
+0115963|1996|The Craft
+13872248|2021|The Sadness
+4028464|2021|The Innocents
+2226417|2013|Insidious: Chapter 2
+4530422|2018|Overlord
+4062536|2016|Green Room
+0120804|2002|Resident Evil
+0093629|1987|A Nightmare on Elm Street 3: Dream Warriors
+3811906|2021|Malignant
+1077258|2007|Planet Terror
+27911000|2024|Terrifier 3
+0338095|2003|High Tension
+0055830|1962|Carnival of Souls
+0080749|1980|The Fog
+1288558|2013|Evil Dead
+13560574|2022|X
+0093777|1987|Prince of Darkness
+18968540|2022|Incantation
+0237534|2001|Brotherhood of the Wolf
+6402468|2021|Blood Red Sky
+35672862|2026|Hokum
+9271672|2022|Prey for the Devil
+0195714|2000|Final Destination
+8850222|2020|Peninsula
+5308322|2017|Happy Death Day
+0120681|2001|From Hell
+2326554|2014|A Girl Walks Home Alone at Night
+0096734|1989|The 'Burbs
+0109592|1994|Cemetery Man
+13314558|2022|Day Shift
+1001520|2023|The Last Voyage of the Demeter
+11426232|2023|Totally Killer
+0046876|1954|Creature from the Black Lagoon
+1740707|2010|Troll Hunter
+0395584|2005|The Devil's Rejects
+0114608|1995|Tales from the Crypt: Demon Knight
+0087909|1985|Phenomena
+6566576|2021|Fear Street: 1994
+32268156|2026|The Last House
+14509110|2023|No One Will Save You
+10037014|2021|Fear of Rain
+0081455|1981|Scanners
+1989475|2012|Chained
+0103919|1992|Candyman
+0098084|1989|Pet Sematary
+0432348|2005|Saw II
+2975578|2014|The Purge: Anarchy
+0364385|2002|Ju-on: The Grudge
+0856288|2007|Inside
+5140878|2017|Annabelle: Creation
+3086442|2015|Goodnight Mommy
+0084777|1982|Tenebre
+1682180|2013|Stoker
+0088889|1985|Cat's Eye
+0280609|2002|Dog Soldiers
+27489557|2024|Abigail
+0463854|2007|28 Weeks Later
+26470109|2024|Oddity
+6535880|2019|Haunt
+0095444|1988|Killer Klowns from Outer Space
+1188729|2009|Pandorum
+0844479|2009|The Collector
+4443658|2017|Better Watch Out
+1853739|2013|You're Next
+10160976|2023|The Nun II
+0091630|1986|Night of the Creeps
+0099763|1986|Henry: Portrait of a Serial Killer
+0093677|1987|Opera
+1512685|2010|Julia's Eyes
+10548174|2025|28 Years Later
+1316536|2010|The Loved Ones
+7549892|2018|Terrified
+1245112|2009|[REC]²
+0078908|1979|The Brood
+1727776|2015|Scouts Guide to the Zombie Apocalypse
+0023245|1932|The Mummy
+4547056|2016|The Girl with All the Gifts
+1502407|2018|Halloween
+0082495|1981|Halloween II
+0051744|1959|House on Haunted Hill
+0286751|2001|Pulse
+0044121|1951|The Thing from Another World
+11804152|2021|Till Death
+24871974|2024|Subservience
+0090021|1985|Silver Bullet
+14253846|2022|Speak No Evil
+11851548|2022|Orphan: First Kill
+13109952|2021|The Trip
+0080057|1979|Zombie Flesh Eaters
+5774062|2020|Spontaneous
+5886046|2019|Escape Room
+8879928|2026|Cold Storage
+14537248|2023|Nefarious
+0104029|1993|Cronos
+0085701|1983|The Hunger
+0189998|2000|Shadow of the Vampire
+0099700|1990|Gremlins 2: The New Batch
+0120082|1997|Scream 2
+13405778|2023|Insidious: The Red Door
+9419056|2021|The Unholy
+10919380|2020|Freaky
+0082533|1981|The Howling
+0080923|1980|Inferno
+3387648|2014|The Taking of Deborah Logan
+3395184|2014|Spring
+9731534|2021|The Night House
+0263488|2001|Jeepers Creepers
+0089013|1985|Demons
+0303361|2003|May
+1588173|2013|Warm Bodies
+0105121|1991|The People Under the Stairs
+0454841|2006|The Hills Have Eyes
+3504048|2014|Housebound
+6738136|2017|Revenge
+30274401|2025|Five Nights at Freddy's 2
+0107953|1993|Return of the Living Dead III
+5442430|2017|Life
+1262416|2011|Scream 4
+3387520|2019|Scary Stories to Tell in the Dark
+0829150|2014|Dracula Untold
+0439815|2006|Slither
+0219699|2000|The Gift
+7557108|2020|Saint Maud
+10399608|2022|Piggy
+35521922|2025|Good Boy
+15289240|2022|The Curse of Bridge Hollow
+9844522|2021|Escape Room: Tournament of Champions
+0815245|2009|The Uninvited
+0422272|2005|Fragile
+0090887|1986|Critters
 #Erotic Thriller
 0103772|1992|Basic Instinct
 0082089|1981|Body Heat
@@ -4680,6 +5930,48 @@ const SR_DATA = `#Thriller
 16426418|2024|Challengers
 0107211|1993|Indecent Proposal
 14369780|2022|Lady Chatterley's Lover
+4016934|2016|The Handmaiden
+1937149|2012|The Body
+10886166|2020|365 Days
+0066993|1971|The Devils
+0808357|2007|Lust, Caution
+0180073|2000|Quills
+0913425|2009|Broken Embraces
+0098724|1989|sex, lies, and videotape
+0118819|1997|Live Flesh
+22375054|2024|Strange Darling
+32261958|2026|Verity
+2873282|2018|Red Sparrow
+9074574|2019|Dogs Don't Wear Pants
+13452544|2023|Graphic Desires
+0109665|1994|Dream Lover
+0082934|1981|The Postman Always Rings Twice
+0077132|1978|Empire of Passion
+0064990|1969|Mississippi Mermaid
+0330904|2003|A Snake of June
+0140384|1969|Blind Beast
+0453383|2005|Next Door
+0114134|1995|The Pillow Book
+0087100|1984|Crimes of Passion
+0079135|1979|Fascination
+32543884|2025|Fall for Me
+0218922|2001|Original Sin
+0409379|2014|In Secret
+0120782|1998|Palmetto
+0441782|2008|Restraint
+0099292|1990|The Comfort of Strangers
+31723358|2024|Tell Me What You Want
+0091635|1986|Nine 1/2 Weeks
+0085328|1983|The Key
+2226519|2013|Plush
+26783625|2025|Bone Lake
+0104265|1992|Final Analysis
+5198890|2023|Eileen
+0113451|1995|Jade
+0457433|2007|Perfect Stranger
+2180339|2022|Deep Water
+30057084|2024|Babygirl
+0108162|1993|Sliver
 #Drama
 0274558|2002|The Hours
 0054743|1961|The Children's Hour
@@ -4721,6 +6013,260 @@ const SR_DATA = `#Thriller
 11003218|2021|Pig
 0976051|2008|The Reader
 1700844|2011|The Deep Blue Sea
+0108052|1993|Schindler's List
+0050083|1957|12 Angry Men
+0253474|2002|The Pianist
+0095765|1988|Cinema Paradiso
+1853728|2012|Django Unchained
+2119532|2016|Hacksaw Ridge
+0119217|1997|Good Will Hunting
+1454029|2011|The Help
+0064116|1968|Once Upon a Time in the West
+0093058|1987|Full Metal Jacket
+10431500|2019|Miracle in Cell No. 7
+4846340|2016|Hidden Figures
+1205489|2008|Gran Torino
+3741834|2016|Lion
+0414387|2005|Pride & Prejudice
+0405159|2004|Million Dollar Baby
+0120338|1997|Titanic
+2674426|2016|Me Before You
+1255953|2010|Incendies
+2024544|2013|12 Years a Slave
+0118694|2000|In the Mood for Love
+0080678|1980|The Elephant Man
+0040522|1948|Bicycle Thieves
+8613070|2019|Portrait of a Lady on Fire
+0790636|2013|Dallas Buyers Club
+0454921|2006|The Pursuit of Happyness
+0112471|1995|Before Sunrise
+6598238|2020|Life in a Year
+0082096|1981|Das Boot
+0077416|1978|The Deer Hunter
+0072684|1975|Barry Lyndon
+2980516|2014|The Theory of Everything
+8267604|2018|Capernaum
+16277242|2023|Society of the Snow
+3281548|2019|Little Women
+1895587|2015|Spotlight
+1485796|2017|The Greatest Showman
+0075148|1976|Rocky
+0044741|1952|Ikiru
+0031381|1939|Gone with the Wind
+0914798|2008|The Boy in the Striped Pyjamas
+0056592|1962|To Kill a Mockingbird
+3460252|2015|The Hateful Eight
+6857376|2021|Palmer
+0363163|2004|Downfall
+1478839|2019|The Art of Racing in the Rain
+0388795|2005|Brokeback Mountain
+0053198|1959|The 400 Blows
+1010048|2008|Slumdog Millionaire
+1504320|2010|The King's Speech
+0050986|1957|Wild Strawberries
+0095953|1988|Rain Man
+0042192|1950|All About Eve
+4901306|2016|Perfect Strangers
+0381681|2004|Before Sunset
+0105323|1992|Scent of a Woman
+7121252|2018|On My Skin
+3153634|2013|Hope
+33100314|2026|Remarkably Bright Creatures
+1188996|2010|My Name Is Khan
+0107818|1993|Philadelphia
+0099077|1990|Awakenings
+0878804|2009|The Blind Side
+0050212|1957|The Bridge on the River Kwai
+0107207|1993|In the Name of the Father
+7533152|2019|The Boy Who Harnessed the Wind
+0986264|2007|Like Stars on Earth
+27503384|2023|Perfect Days
+0395169|2004|Hotel Rwanda
+0814314|2008|Seven Pounds
+4495098|2023|Gran Turismo
+0074958|1976|Network
+0140888|1998|Central Station
+0111495|1994|Three Colors: Red
+10288566|2020|Another Round
+0097216|1989|Do the Right Thing
+6155172|2018|Roma
+0049833|1956|The Ten Commandments
+2726560|2015|The Longest Ride
+0397535|2005|Memoirs of a Geisha
+0112579|1995|The Bridges of Madison County
+0104257|1992|A Few Good Men
+0810819|2015|The Danish Girl
+0335345|2004|The Passion of the Christ
+0088939|1985|The Color Purple
+0019254|1928|The Passion of Joan of Arc
+0166896|1999|The Straight Story
+0172493|1999|Girl, Interrupted
+0393162|2005|Coach Carter
+19770238|2022|Aftersun
+14961016|2024|I'm Still Here
+1125849|2008|The Wrestler
+0047528|1954|La Strada
+0038890|1945|Rome, Open City
+0055031|1961|Judgment at Nuremberg
+9620288|2021|King Richard
+0112384|1995|Apollo 13
+14905854|2025|Hamnet
+0079417|1979|Kramer vs. Kramer
+0101640|1991|Raise the Red Lantern
+0816442|2013|The Book Thief
+0050613|1957|Throne of Blood
+1285016|2010|The Social Network
+0060107|1966|Andrei Rublev
+3076658|2015|Creed
+5168192|2016|I, Daniel Blake
+0277027|2001|I Am Sam
+2370248|2013|Short Term 12
+1702014|2014|The Way He Looks
+0374546|2003|Spring, Summer, Fall, Winter... and Spring
+2358891|2013|The Great Beauty
+1683526|2011|Detachment
+0058946|1966|The Battle of Algiers
+0093389|1987|The Last Emperor
+1069238|2008|Departures
+3966404|2015|Mustang
+0032551|1940|The Grapes of Wrath
+1343092|2013|The Great Gatsby
+12530246|2022|Emancipation
+1563738|2011|One Day
+8404614|2019|The Two Popes
+3316960|2014|Still Alice
+1365050|2015|Beasts of No Nation
+0120863|1998|The Thin Red Line
+0083987|1982|Gandhi
+0203019|2000|Men of Honor
+1809398|2014|Unbroken
+0154420|1998|The Celebration
+1972779|2014|The Best of Me
+6135348|2017|BPM (Beats per Minute)
+0104797|1992|Malcolm X
+0964517|2010|The Fighter
+0092965|1987|Empire of the Sun
+9411972|2022|Where the Crawdads Sing
+9660502|2022|Close
+4244994|2021|The Last Duel
+0195685|2000|Erin Brockovich
+4555426|2017|Darkest Hour
+0044081|1951|A Streetcar Named Desire
+0018455|1927|Sunrise: A Song of Two Humans
+3513548|2019|Richard Jewell
+0020629|1930|All Quiet on the Western Front
+1797504|2012|I Want You
+1210166|2011|Moneyball
+3829920|2017|Only the Brave
+1403865|2010|True Grit
+0110322|1994|Legends of the Fall
+2024519|2012|The Broken Circle Breakdown
+1872194|2014|The Judge
+0048545|1955|Rebel Without a Cause
+1355630|2014|If I Stay
+0287467|2002|Talk to Her
+0097441|1989|Glory
+12680684|2021|The Hand of God
+0054997|1961|The Hustler
+0056111|1962|Ivan's Childhood
+6285944|2020|The Banker
+0079817|1979|Rocky II
+0455590|2006|The Last King of Scotland
+0057091|1963|The Leopard
+0015648|1925|Battleship Potemkin
+7083526|2019|Breakthrough
+0223897|2000|Pay It Forward
+1821549|2013|Nebraska
+0245574|2001|Y Tu Mamá También
+0059113|1965|Doctor Zhivago
+1023490|2008|Il Divo
+0061184|1966|Who's Afraid of Virginia Woolf?
+0412080|2005|The World's Fastest Indian
+21064584|2023|The Iron Claw
+0114388|1995|Sense and Sensibility
+1078588|2009|My Sister's Keeper
+1327773|2013|The Butler
+0052893|1959|Hiroshima Mon Amour
+2381111|2015|Brooklyn
+3263904|2016|Sully
+0338751|2004|The Aviator
+0174856|1999|The Hurricane
+8291806|2019|Pain and Glory
+4682786|2016|Collateral Beauty
+0369702|2004|The Sea Inside
+10633456|2020|Minari
+1606389|2012|The Vow
+14039582|2021|Drive My Car
+0097937|1989|My Left Foot: The Story of Christy Brown
+1650048|2012|Laurence Anyways
+27714581|2025|Sentimental Value
+0083946|1982|Fitzcarraldo
+0077405|1978|Days of Heaven
+0061735|1967|Guess Who's Coming to Dinner
+0318462|2004|The Motorcycle Diaries
+0107822|1993|The Piano
+0375679|2005|Crash
+16419074|2023|Air
+0115751|1996|Breaking the Waves
+2431286|2013|Philomena
+5001718|2017|Everything, Everything
+1057500|2009|Invictus
+0055032|1962|Jules and Jim
+0107943|1993|The Remains of the Day
+4276820|2016|The Founder
+1382725|2010|The Round Up
+2334649|2013|Fruitvale Station
+1327194|2012|The Lucky One
+0929632|2009|Precious: Based on the Novel 'Push' by Sapphire
+0103939|1992|Chaplin
+0117666|1996|Sling Blade
+4300480|2016|Italian Race
+7984766|2019|The King
+0431308|2007|P.S. I Love You
+1730768|2017|The Zookeeper's Wife
+0112818|1995|Dead Man Walking
+4005402|2016|Colonia
+1424797|2009|I Killed My Mother
+0309987|2003|The Dreamers
+2396589|2017|Mudbound
+0159097|2000|The Virgin Suicides
+1126591|2010|Burlesque
+0344510|2004|A Very Long Engagement
+0114887|1995|A Walk in the Clouds
+0805564|2007|Lars and the Real Girl
+1315981|2009|A Single Man
+0419887|2007|The Kite Runner
+29768334|2025|Train Dreams
+3499096|2016|Race
+2465578|2013|Human Capital
+0113627|1995|Leaving Las Vegas
+0097239|1989|Driving Miss Daisy
+0490215|2016|Silence
+0918927|2008|Doubt
+0086197|1983|The Right Stuff
+3797868|2016|The Choice
+0995868|2016|Pelé: Birth of a Legend
+1083452|2016|Eddie the Eagle
+2404425|2015|Woman in Gold
+1410063|2011|The Flowers of War
+4385888|2016|20th Century Women
+1667355|2013|3096 Days
+0870111|2008|Frost/Nixon
+0058450|1964|The Umbrellas of Cherbourg
+0110367|1994|Little Women
+4669788|2018|On the Basis of Sex
+1937264|2012|Now Is Good
+0061395|1967|Belle de Jour
+3077214|2015|Suffragette
+0127536|1998|Elizabeth
+4645368|2016|It's Only the End of the World
+1276419|2012|A Royal Affair
+0424205|2005|Joyeux Noel
+0116209|1996|The English Patient
+1229822|2011|Jane Eyre
+3203606|2015|Trumbo
+1164999|2010|Biutiful
+5247022|2016|Paterson
 #Comedy
 0080339|1980|Airplane!
 0118715|1998|The Big Lebowski
@@ -4760,6 +6306,265 @@ const SR_DATA = `#Thriller
 11813216|2022|The Banshees of Inisherin
 7322224|2022|Triangle of Sadness
 17009710|2023|Anatomy of a Fall
+0109830|1994|Forrest Gump
+0118799|1997|Life Is Beautiful
+0112870|1995|Dilwale Dulhania Le Jayenge
+1675434|2011|The Intouchables
+6966692|2018|Green Book
+0027977|1936|Modern Times
+0032553|1940|The Great Dictator
+0021749|1931|City Lights
+0045152|1952|Singin' in the Rain
+0053604|1960|The Apartment
+0211915|2001|Amélie
+3783958|2016|La La Land
+4481414|2017|Gifted
+0012349|1921|The Kid
+3553976|2016|Captain Fantastic
+0271383|2000|A Dog's Will
+1187043|2009|3 Idiots
+0053779|1960|La Dolce Vita
+0109424|1994|Chungking Express
+0072431|1974|Young Frankenstein
+0079470|1979|Life of Brian
+0135007|1997|Three Men and a Leg
+0046250|1953|Roman Holiday
+0093779|1987|The Princess Bride
+21800162|2023|There's Still Tomorrow
+10375624|2026|Voicemails for Isabelle
+7405458|2022|A Man Called Otto
+10172266|2023|Red, White & Royal Blue
+5078204|2016|Two Is a Family
+0060474|1966|Don't Look Now... We're Being Shot At!
+0017925|1926|The General
+0054698|1961|Breakfast at Tiffany's
+9784456|2020|The Kissing Booth 2
+8009428|2022|Hustle
+0079522|1979|Manhattan
+0119038|1998|The Dinner Game
+0099088|1990|Back to the Future Part III
+1605783|2011|Midnight in Paris
+0025316|1934|It Happened One Night
+0110877|1994|The Postman
+0100405|1990|Pretty Woman
+5580036|2017|I, Tonya
+0458352|2006|The Devil Wears Prada
+0033045|1940|The Shop Around the Corner
+0265666|2001|The Royal Tenenbaums
+0031679|1939|Mr. Smith Goes to Washington
+1596363|2015|The Big Short
+0185125|1999|All About My Mother
+9019352|2019|No manches, Frida 2: paraíso destruido
+0301357|2003|Good Bye, Lenin!
+0335266|2003|Lost in Translation
+0050783|1957|Nights of Cabiria
+0252985|2000|Ask Me If I'm Happy
+0056923|1963|Charade
+7401588|2018|Instant Family
+0362227|2004|The Terminal
+3169706|2014|Pride
+0098635|1989|When Harry Met Sally...
+0018773|1928|The Circus
+0101921|1991|Fried Green Tomatoes
+1655442|2011|The Artist
+0119822|1997|As Good as It Gets
+0109707|1994|Ed Wood
+0087814|1984|Nothing Left to Do But Cry
+2338151|2014|PK
+1022603|2009|(500) Days of Summer
+28014327|2026|Mayday
+0104952|1992|My Cousin Vinny
+0151804|1999|Office Space
+1570728|2011|Crazy, Stupid, Love.
+8655470|2019|The Specials
+10676012|2021|To All the Boys: Always and Forever
+4080728|2015|A Man Called Ove
+0035446|1942|To Be or Not to Be
+14142060|2025|Rental Family
+2378281|2013|Instructions Not Included
+10640346|2022|Babylon
+5259966|2016|No manches, Frida
+0102492|1991|My Girl
+0067355|1970|They Call Me Trinity
+0071486|1975|Fantozzi
+0441909|2006|Volver
+0109445|1994|Clerks
+5613484|2018|mid90s
+4513678|2021|Ghostbusters: Afterlife
+2140373|2013|Saving Mr. Banks
+0125439|1999|Notting Hill
+0067185|1971|Harold and Maude
+0129290|1998|Patch Adams
+0870154|2021|Jungle Cruise
+0078841|1979|Being There
+0421994|2006|Imagine Me & You
+4733624|2021|Fatherhood
+0102426|1991|Mediterraneo
+0047437|1954|Sabrina
+3438354|2014|I Can Quit Whenever I Want
+0093105|1987|Good Morning, Vietnam
+5462602|2017|The Big Sick
+2361509|2015|The Intern
+2205697|2013|Stuck in Love
+1045658|2012|Silver Linings Playbook
+0166556|1998|That's Life
+0109440|1994|Fear City: A Family-Style Comedy
+0086465|1983|Trading Places
+0420223|2006|Stranger Than Fiction
+1041829|2009|The Proposal
+1440292|2011|Submarine
+8637428|2019|The Farewell
+0102536|1991|Night on Earth
+0111507|1994|Three Colors: White
+0085959|1983|Monty Python's The Meaning of Life
+0032904|1940|The Philadelphia Story
+0029947|1938|Bringing Up Baby
+2347569|2013|Frances Ha
+0825232|2007|The Bucket List
+2452386|2016|The Fundamentals of Caring
+0094737|1988|Big
+3799232|2018|The Kissing Booth
+0091167|1986|Hannah and Her Sisters
+0120789|1998|Pleasantville
+2179121|2012|What's in a Name
+0111512|1994|The Legend of Drunken Master
+0093748|1987|Planes, Trains and Automobiles
+0097958|1989|National Lampoon's Christmas Vacation
+0286112|2001|Shaolin Soccer
+0071230|1974|Blazing Saddles
+0314331|2003|Love Actually
+1131729|2009|The Boat That Rocked
+0080179|1978|Drunken Master
+0427944|2005|Thank You for Smoking
+6412452|2018|The Ballad of Buster Scruggs
+0101889|1991|The Fisher King
+1692486|2011|Carnage
+0089853|1985|The Purple Rose of Cairo
+0073312|1975|Love and Death
+0457939|2006|The Holiday
+1638355|2015|The Man from U.N.C.L.E.
+11252248|2022|Dog
+0147612|1998|Happiness
+0125664|1999|Man on the Moon
+12003946|2022|Violent Night
+0078907|1979|French Fried Vacation 2
+0068154|1971|Trinity Is Still My Name
+8623904|2019|Last Christmas
+10268488|2022|The Greatest Beer Run Ever
+0101272|1991|The Addams Family
+0069697|1974|Watch Out, We're Mad
+0084805|1982|Tootsie
+0080801|1980|The Gods Must Be Crazy
+2883512|2014|Chef
+2980648|2014|The Hundred-Foot Journey
+9466114|2024|The Idea of You
+11286314|2021|Don't Look Up
+0086637|1983|Zelig
+0095675|1988|Women on the Verge of a Nervous Breakdown
+0364517|2003|Love Me If You Dare
+0069747|1973|The Mad Adventures of Rabbi Jacob
+3521126|2017|The Disaster Artist
+16431870|2023|The Family Plan
+0113118|1995|Friday
+0758752|2010|Love & Other Drugs
+0102164|1991|Johnny Stecchino
+0104694|1992|A League of Their Own
+0084555|1982|Santa Claus Is a Stinker
+0177789|1999|Galaxy Quest
+2170593|2014|St. Vincent
+6911608|2018|Mamma Mia! Here We Go Again
+5897292|2017|I Can Quit Whenever I Want 3: Ad Honorem
+0045810|1953|Gentlemen Prefer Blondes
+9172422|2019|La Belle Époque
+4621872|2016|Like Crazy
+0108500|1993|The Visitors
+0107507|1993|Manhattan Murder Mystery
+1727388|2013|The Way Way Back
+3104988|2018|Crazy Rich Asians
+0070215|1973|My Name Is Nobody
+8718158|2021|The Hating Game
+0375063|2004|Sideways
+0116695|1996|Jerry Maguire
+11909878|2022|Hocus Pocus 2
+0109045|1994|The Adventures of Priscilla, Queen of the Desert
+0118954|1997|Deconstructing Harry
+1839492|2012|Ruby Sparks
+0063415|1968|The Party
+0023969|1933|Duck Soup
+0333766|2004|Garden State
+0795421|2008|Mamma Mia!
+0085995|1983|National Lampoon's Vacation
+1178663|2009|Whatever Works
+14173636|2026|The Invite
+8847712|2021|The French Dispatch of the Liberty, Kansas Evening Sun
+0114924|1995|While You Were Sleeping
+0106611|1993|Cool Runnings
+0892318|2010|Letters to Juliet
+1440232|2010|Little White Lies
+21867434|2023|BlackBerry
+0162346|2001|Ghost World
+0241303|2000|Chocolat
+0088286|1984|Top Secret!
+33612209|2026|The Devil Wears Prada 2
+1987680|2019|The Upside
+0069704|1973|American Graffiti
+0074103|1976|The Wing or the Thigh?
+1684562|2024|The Fall Guy
+0283900|2002|The Spanish Apartment
+4686844|2017|The Death of Stalin
+6060156|2017|Toc Toc
+21830902|2024|Upgraded
+15153532|2023|Strays
+0425123|2005|Just Like Heaven
+0240890|2001|Serendipity
+0343660|2004|50 First Dates
+0263757|2003|Uptown Girls
+0115685|1996|The Birdcage
+5177120|2024|The Ministry of Ungentlemanly Warfare
+9214832|2020|Emma.
+0119164|1997|The Full Monty
+10196398|2020|Bye Bye Morons
+8954732|2018|The Princess Switch
+0120655|1999|Dogma
+5699154|2017|C'est la vie!
+8522006|2020|Happiest Season
+2987732|2013|Suck Me Shakespeer
+0832266|2008|Definitely, Maybe
+2234003|2014|Calvary
+0094898|1988|Coming to America
+9866072|2020|Holidate
+4034354|2016|Swiss Army Man
+0110074|1994|The Hudsucker Proxy
+2910904|2015|The Dressmaker
+1086772|2014|Blended
+0251127|2003|How to Lose a Guy in 10 Days
+0094012|1987|Spaceballs
+0179116|2000|But I'm a Cheerleader
+24950660|2025|Eternity
+33071426|2026|The Drama
+2935622|2022|The School for Good and Evil
+0460740|2007|Cashback
+5304992|2018|Set It Up
+0063462|1968|The Producers
+1055292|2010|Life As We Know It
+3312830|2015|Youth
+10287954|2020|Rose Island
+0077975|1978|Animal House
+0795368|2007|Death at a Funeral
+1213663|2013|The World's End
+0048605|1955|The Seven Year Itch
+1216492|2010|Leap Year
+1172049|2016|Demolition
+1412386|2012|The Best Exotic Marigold Hotel
+8526872|2019|Dolemite Is My Name
+10492998|2020|I Hate Summer
+9686708|2020|The King of Staten Island
+0412019|2005|Broken Flowers
+7476116|2018|Sink or Swim
+4741714|2016|Five
+10752004|2021|Love Hard
+1033575|2011|The Descendants
+0218967|2000|The Family Man
 #Teen
 0088847|1985|The Breakfast Club
 0091042|1986|Ferris Bueller's Day Off
@@ -4794,7 +6599,120 @@ const SR_DATA = `#Thriller
 8097030|2022|Turning Red
 9185206|2023|Are You There God? It's Me, Margaret.
 17527468|2023|Bottoms
-13327038|2022|Do Revenge`;
+13327038|2022|Do Revenge
+4799066|2018|Midnight Sun
+0281358|2002|A Walk to Remember
+0210945|2000|Remember the Titans
+2582496|2015|Me and Earl and the Dying Girl
+0077631|1978|Grease
+14463484|2022|Through My Window
+11847410|2021|The Fallout
+0106677|1993|Dazed and Confused
+8045906|2020|Words on Bathroom Walls
+4126476|2019|After
+5843876|2020|Chemical Hearts
+0247638|2001|The Princess Diaries
+9683478|2020|The Half of It
+1489887|2019|Booksmart
+10329134|2020|Your Name Engraved Herein
+1636826|2012|Project X
+1763303|2012|The First Time
+4858674|2020|Stargirl
+1800372|2012|Cool Kids Don't Cry
+15096128|2022|Crush
+0112792|1995|Dangerous Minds
+0804497|2010|It's Kind of a Funny Story
+16491324|2022|Honor Society
+16088568|2021|Anonymously Yours
+2318092|2014|Endless Love
+2179116|2013|The Kings of Summer
+0199725|2000|Love & Basketball
+0454945|2006|She's the Man
+0117509|1996|Romeo + Juliet
+22004344|2024|Snack Shack
+0150662|1998|Show Me Love
+1666801|2015|The DUFF
+5016946|2017|Handsome Devil
+0378793|2004|Speak
+0097722|1989|Lean On Me
+0091217|1986|Hoosiers
+0163651|1999|American Pie
+0490822|2006|Bring It On: All or Nothing
+0083929|1982|Fast Times at Ridgemont High
+0435679|2008|Keith
+0427327|2007|Hairspray
+8783532|2019|School Life
+2036416|2011|You Are the Apple of My Eye
+0390022|2004|Friday Night Lights
+5427194|2018|The Miracle Season
+0092718|1987|Can't Buy Me Love
+28105944|2024|Through My Window 3: Looking at You
+1024255|2008|Wild Child
+0094006|1987|Some Kind of Wonderful
+0356470|2004|A Cinderella Story
+1349482|2009|Bring It On: Fight to the Finish
+0430634|2006|Stick It
+31712800|2024|The Boy with Pink Pants
+0110922|1995|Good Old Daze
+0423977|2008|Charlie Bartlett
+1645131|2013|Romeo & Juliet
+0082100|1980|The Party
+0086200|1983|Risky Business
+0962726|2008|High School Musical 3: Senior Year
+5688996|2018|Alex Strangelove
+1645080|2011|The Art of Getting By
+0164114|1999|Drive Me Crazy
+1194616|2009|LOL (Laughing Out Loud)
+0088794|1985|Better Off Dead...
+3179568|2014|Men, Women & Children
+0091445|1986|Lucas
+4590256|2021|He's All That
+0396652|2005|Ice Princess
+1870425|2012|Mac & Devin Go to High School
+1498569|2011|Restless
+0175142|2000|Scary Movie
+0332375|2004|Saved!
+1135985|2008|Sex Drive
+0083686|1982|The Party 2
+19704542|2025|Sidelined: The QB and Me
+1814614|2011|A Cinderella Story: Once Upon a Song
+0089393|1985|Just One of the Guys
+0160862|1999|She's All That
+0099800|1990|House Party
+0094072|1987|Summer School
+0286788|2003|What a Girl Wants
+21284218|2024|Incoming
+2531344|2018|Blockers
+8949056|2020|Yes, God, Yes
+0127723|1998|Can't Hardly Wait
+9357050|2021|Dear Evan Hansen
+9252508|2019|Tall Girl
+0318761|2005|Thumbsucker
+0202521|1999|Passport to Paris
+1716772|2011|The Inbetweeners Movie
+6119504|2017|#realityhigh
+4007248|2016|Hurricane Bianca
+0380623|2005|The Perfect Man
+6744044|2018|Candy Jar
+1604171|2011|Prom
+0403702|2009|Youth in Revolt
+0363282|2004|New York Minute
+0368975|2004|Sleepover
+0151738|1999|Never Been Kissed
+1083456|2009|Fired Up!
+10161886|2020|The Prom
+2479800|2014|Palo Alto
+0273923|2002|Orange County
+3622592|2015|Paper Towns
+2429074|2014|G.B.F.
+0334965|2004|Bring It On Again
+1950235|2019|Let It Snow
+1032815|2009|I Love You, Beth Cooper
+0241760|2002|The New Guy
+0455967|2006|John Tucker Must Die
+11771594|2020|American Pie Presents: Girls' Rules
+1592873|2012|LOL
+7957694|2019|The Last Summer`;
 const SR_GENRES = [['Thriller', 'Thriller'], ['Psychological', 'Psychological'], ['Surreal', 'Surreal'], ['Noir Thriller', 'Noir'], ['Crime', 'Crime'],
   ['Erotic Thriller', 'Erotic'], ['Drama', 'Drama'], ['Horror', 'Horror'], ['Comedy', 'Comedy'], ['Teen', 'Teen'], ['Superhero', 'Superhero']];
 const SR = [];
@@ -4809,11 +6727,29 @@ const SR = [];
   });
 })();
 let srSel = new Set(store.get('jey.sr.genres', []));
-let srLast = null, srCount = 0, srHistory = [], srSeq = 0;
+let srLast = null, srHistory = [], srSeq = 0;
+// Dealt like a deck of cards: what has come up is set aside (kept between visits) until the category has run out.
+const SR_DEALT = 'atrium.sr.dealt';
+let srDealt = new Set([].concat(store.get(SR_DEALT, [])).filter(x => typeof x === 'string'));
+const srWatched = m => filmSeen(m.id) || !!(window.AtriumTL && window.AtriumTL.seenFilm(m.id));
+function srDraw(pool) {
+  const fresh = pool.filter(m => !srWatched(m)), from = fresh.length ? fresh : pool;
+  const lastId = srLast ? srLast.id : store.get('jey.sr.last', '');
+  let left = from.filter(m => !srDealt.has(m.id));
+  if (!left.length) {      // all of them have had their turn
+    pool.forEach(m => srDealt.delete(m.id));
+    left = from.filter(m => m.id !== lastId);
+    if (!left.length) left = from;
+  }
+  const pick = left[Math.floor(Math.random() * left.length)];
+  srDealt.add(pick.id);
+  store.set(SR_DEALT, Array.from(srDealt));
+  return pick;
+}
 function srPool() { return srSel.size ? SR.filter(m => srSel.has(m.genre)) : SR; }
 function srBar() {
   const t = $('#srTally');
-  if (t) t.textContent = srCount + ' / ' + srPool().length;
+  if (t) { const p = srPool(); t.textContent = p.filter(m => srDealt.has(m.id)).length + ' / ' + p.length; }
 }
 // Under the pick: more of the same genre from your list, what you pulled before, and a few others.
 function srRows(pick) {
@@ -4875,10 +6811,7 @@ async function srShow(pick) {
 function srRoll() {
   const p = srPool();
   if (!p.length) return;
-  const lastId = srLast ? srLast.id : store.get('jey.sr.last', '');
-  let pick;
-  do { pick = p[Math.floor(Math.random() * p.length)]; } while (p.length > 1 && pick.id === lastId);
-  srCount++;
+  const pick = srDraw(p);
   srShow(pick);
 }
 function renderSR() {
