@@ -11,6 +11,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         w.makeKeyAndVisible()
         window = w
         if let url = connectionOptions.urlContexts.first?.url { page.openLink(url) }
+        else if let url = EpisodeAlerts.pendingLink { EpisodeAlerts.pendingLink = nil; page.openLink(url) }
     }
 
     // A film tapped in a widget while Atrium is already running.

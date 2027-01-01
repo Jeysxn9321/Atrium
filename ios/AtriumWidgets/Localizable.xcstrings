@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Add shows to My list to see what is coming": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter des séries à Ma liste pour voir ce qui s’en vient"
+          }
+        }
+      }
+    },
+    "Coming soon": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À venir"
+          }
+        }
+      }
+    },
     "Continue watching": {
       "localizations": {
         "fr": {
@@ -21,12 +41,32 @@
         }
       }
     },
+    "In %d days": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans %d jours"
+          }
+        }
+      }
+    },
     "My list": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ma liste"
+          }
+        }
+      }
+    },
+    "New episodes of your shows.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les nouveaux épisodes des séries suivies."
           }
         }
       }
@@ -71,6 +111,16 @@
         }
       }
     },
+    "Out now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disponible"
+          }
+        }
+      }
+    },
     "Popular now": {
       "localizations": {
         "fr": {
@@ -97,6 +147,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trois films de Somnia, nouveaux chaque jour."
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui"
+          }
+        }
+      }
+    },
+    "Tomorrow": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demain"
           }
         }
       }

@@ -132,6 +132,15 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
     // The next episode: the page hands it over near the end, the offer shows in the last 10 seconds.
     var itemKey = ""                  // the page's id of what plays; empty with an older page: nothing is asked
+
+    // Intro, recap and credits, from the file's own chapter names.
+    var autoSkip = false
+    private let skipButton = UIButton(type: .system)
+    private var segments: [SkipSegment] = []
+    private var chaptersRead = false
+    private var skipping: SkipSegment?          // the intro or recap we are inside
+    private var skipSince = Date.distantPast
+    private var autoSkipped: [Double] = []      // once each: going back shows it again without jumping
     private var upcoming: NextEpisode?
     private var askedNext = false
     private var nextDismissed = false
@@ -240,6 +249,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         ])
         buildControls()
         buildNextBox()
+        buildSkipButton()
         buildTabletopControls()
         configureTabletopShortcut()
         installAutomaticTabletopDetection()
@@ -859,6 +869,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         if tabletopMode { return }
         controls.isUserInteractionEnabled = true
         UIView.animate(withDuration: 0.2) { self.controls.alpha = 1 }
+        updateSkip()
         hideWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self = self, self.player.isPlaying, !self.scrubbing else { return }
@@ -873,6 +884,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         UIView.animate(withDuration: 0.25) { self.controls.alpha = 0 } completion: { finished in
             if finished && self.controls.alpha < 0.5 { self.controls.isUserInteractionEnabled = false }
         }
+        updateSkip()
     }
 
     @objc private func doubleTapped(_ g: UITapGestureRecognizer) {
@@ -1100,6 +1112,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
     private func tick() {
         guard !closing else { return }
+        updateSkip()
         if airplayHost != nil { airplayTick(); return }
         if Date().timeIntervalSince(nowPlayingAt) > 5 { updateNowPlaying() }
         let len = lengthSeconds(), pos = positionSeconds()
@@ -1140,6 +1153,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             if rawSeconds() < resumeFloor - 15 && player.isPlaying && lastPos == resumeFloor { resumeAt = resumeFloor; goToResumePoint() }
         }
         if started && pos > 1 { lastPos = pos }
+        readChapters(length: len)
         tickNext(len: len, pos: pos)
         if started && (!pickedAudio || (!pickedSubs && !subtitleLanguages.isEmpty)) && Date().timeIntervalSince(startedAt) < 12 && Date().timeIntervalSince(startedAt) > 1 { pickLanguage(); pickSubtitles(); rebuildMenus() }
         if started && player.isPlaying && Date().timeIntervalSince(lastSent) > 20 { send(ended: false) }
@@ -1347,6 +1361,83 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     }
 }
 
+// MARK: - Skip intro and recap
+
+extension PlayerViewController {
+    private func buildSkipButton() {
+        var look = UIButton.Configuration.filled()
+        look.baseBackgroundColor = UIColor.black.withAlphaComponent(0.78)
+        look.baseForegroundColor = .white
+        look.cornerStyle = .medium
+        look.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 18, bottom: 10, trailing: 18)
+        skipButton.configuration = look
+        skipButton.translatesAutoresizingMaskIntoConstraints = false
+        skipButton.isHidden = true
+        skipButton.addTarget(self, action: #selector(skipTapped), for: .touchUpInside)
+        view.addSubview(skipButton)
+        let safe = view.safeAreaLayoutGuide
+        // above the slider; on a folded Duo, above the lower panel too
+        let low = skipButton.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -76)
+        low.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            low,
+            skipButton.bottomAnchor.constraint(lessThanOrEqualTo: videoView.bottomAnchor, constant: -12),
+            skipButton.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -16),
+            skipButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+    }
+
+    /// VLC knows the chapters a moment after the film starts; a file may have none.
+    private func readChapters(length: Double) {
+        guard !chaptersRead, started, length > 0 else { return }
+        if Date().timeIntervalSince(startedAt) > 15 { chaptersRead = true }
+        let list = player.chapterDescriptions(ofTitle: player.currentTitleIndex)   // -1: the current one
+        guard !list.isEmpty else { return }
+        chaptersRead = true
+        let chapters = list.enumerated().map { i, c -> ChapterSkips.Chapter in
+            let start = Double(c.timeOffset.intValue) / 1000
+            var end = start + Double(c.durationTime.intValue) / 1000
+            if end <= start { end = i + 1 < list.count ? Double(list[i + 1].timeOffset.intValue) / 1000 : length }
+            return (name: c.name ?? "", start: start, end: end)
+        }
+        segments = ChapterSkips.segments(chapters, length: length)
+    }
+
+    /// The button shows inside an intro or a recap: for 8 s by itself, then with the controls. Never with the
+    /// picture on a TV, nor beside the next-episode offer.
+    private func updateSkip() {
+        let here = airplayHost == nil && !onTV && started && !switching && !closing
+        let segment = here ? ChapterSkips.active(segments, at: positionSeconds()) : nil
+        if segment != skipping {
+            skipping = segment
+            if let segment {
+                skipSince = Date()
+                let word = tr(segment.kind == .recap ? "Skip recap" : "Skip intro")
+                skipButton.configuration?.title = word
+                skipButton.accessibilityLabel = word
+                if autoSkip && !autoSkipped.contains(segment.start) {
+                    autoSkipped.append(segment.start)
+                    skipTapped()
+                    return
+                }
+            }
+        }
+        let show = skipping != nil && nextBox.isHidden && (tabletopMode || controls.alpha > 0.5 || Date().timeIntervalSince(skipSince) < 8)
+        if skipButton.isHidden == show {
+            skipButton.isHidden = !show
+            if show { view.bringSubviewToFront(skipButton) }
+        }
+    }
+
+    @objc private func skipTapped() {
+        guard let segment = skipping, airplayHost == nil else { return }
+        player.time = VLCTime(int: Int32(min(segment.end, 2_000_000) * 1000))
+        lastPos = segment.end
+        skipButton.isHidden = true
+        pictureJumped()
+    }
+}
+
 // MARK: - The next episode
 
 extension PlayerViewController {
@@ -1423,15 +1514,18 @@ extension PlayerViewController {
     private func tickNext(len: Double, pos: Double) {
         guard started, !switching, !failed, len > 120, pos > 1, player.state != .stopping, player.state != .stopped else { return }
         let left = len - pos
-        if !askedNext && left > 0 && left <= 90 && !itemKey.isEmpty {
+        // credits that run to the end bring the offer to where they begin: the page is asked a minute before
+        let credits = ChapterSkips.creditsStart(segments, length: len)
+        let inCredits = credits.map { pos >= $0 } ?? false
+        if !askedNext && left > 0 && (left <= 90 || (credits.map { pos >= $0 - 60 } ?? false)) && !itemKey.isEmpty {
             askedNext = true
             onNextSoon?(itemKey)
         }
         if !nextBox.isHidden {
             // went back in the episode, or paused before its end: the offer goes away until the end is near again
-            if !nextAfterEnd && (left > 12 || player.state == .paused) { clearNext() }
-        } else if upcoming != nil && !nextDismissed && left > 0 && left <= 10 && player.state != .paused {
-            offerNext(seconds: max(1, Int(left.rounded(.up))), afterEnd: false)
+            if !nextAfterEnd && ((credits.map { pos < $0 - 2 } ?? (left > 12)) || player.state == .paused) { clearNext() }
+        } else if upcoming != nil && !nextDismissed && left > 0 && (left <= 10 || inCredits) && player.state != .paused {
+            offerNext(seconds: max(1, min(10, Int(left.rounded(.up)))), afterEnd: false)
         }
     }
 
@@ -1484,6 +1578,9 @@ extension PlayerViewController {
         upcoming = nil
         askedNext = false
         nextDismissed = false
+        segments = []
+        chaptersRead = false
+        autoSkipped = []
         swappedAt = Date()
         heldInBackground = false
         // away from the app: time to start the new player before iOS may pause a silent app

@@ -17,7 +17,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var widgetMessagesReceived = 0
     private var widgetLastCounts = [String: Int]()
     private var widgetLastSaveSucceeded = false
-    private var pendingFilm: String?
+    private var pendingLink: URL?
     private var startupAudioPlayed = false
     private var startupAudioEngine: AVAudioEngine?
     private var startupAudioNode: AVAudioPlayerNode?
@@ -51,7 +51,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         config.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 AtriumApp/1"
         config.userContentController.add(WeakHandler(self), name: "atrium")
         // tells the page what this version of the app can do, so that it offers nothing more
-        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads', 'webget'];",
+        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads', 'webget', 'skips', 'alerts'];",
                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // Read only visible catalogue titles from the trusted Atrium page.
         // No credentials, account tokens, or playback URLs are sent to widgets.
@@ -469,6 +469,14 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                             body: (body["body"] as? String) ?? "") { [weak self] answer in
                 self?.call("webgot", [id, answer])
             }
+        case "upcoming":
+            EpisodeAlerts.receive(EpisodeAlerts.items(from: (body["items"] as? [Any]) ?? []))
+        case "alerts":
+            // with "on", the setting was switched; without, the page only asks how things stand
+            let answer: (Bool, Bool) -> Void = { [weak self] on, denied in self?.call("alerts", [["on": on, "denied": denied]]) }
+            if let on = body["on"] as? Bool { EpisodeAlerts.set(on, done: answer) } else { EpisodeAlerts.status(answer) }
+        case "appsettings":
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         case "open":
             if let s = body["url"] as? String, let url = URL(string: s), Self.okSchemes.contains(url.scheme ?? "") { UIApplication.shared.open(url) }
         default:
@@ -486,6 +494,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         let subs = ((body["subs"] as? String) ?? "").split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }
         let p = PlayerViewController(url: url, title: title, start: start, audioLanguage: lang, subtitleLanguages: subs, airURL: air)
         p.itemKey = key
+        p.autoSkip = (body["skip"] as? Bool) ?? false
         p.onNextSoon = { [weak self] key in self?.tell("nextsoon", ["key": key]) }
         p.onSwitched = { [weak self] key, address, name in
             Downloads.shared.playing = address.isFileURL ? key : nil
@@ -559,32 +568,35 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     // MARK: links from the widgets
 
-    /// atrium://film/tt1392214 opens that film's page. Any app can open such a link, so only a plain IMDb id is accepted.
+    /// atrium://film/tt1392214 (or series/, anime/) opens that title's page. Any app can open such a link, so only a
+    /// plain IMDb or Kitsu id is accepted.
     func openLink(_ url: URL) {
-        guard url.scheme == "atrium", url.host == "film" else { return }
+        guard url.scheme == "atrium", ["film", "series", "anime"].contains(url.host ?? "") else { return }
         let id = url.lastPathComponent
-        guard id.range(of: #"\Att[0-9]{7,8}\z"#, options: .regularExpression) != nil else { return }
-        pendingFilm = id
-        showFilm(id, triesLeft: 60)
+        guard id.range(of: #"\A(tt[0-9]{7,8}|kitsu:[0-9]{1,9})\z"#, options: .regularExpression) != nil else { return }
+        pendingLink = url
+        show(url, triesLeft: 60)
     }
 
     /// The page may still be loading (the tap started Atrium): asks every half second until it is up.
-    private func showFilm(_ id: String, triesLeft: Int) {
-        guard pendingFilm == id, triesLeft > 0 else { return }
+    private func show(_ link: URL, triesLeft: Int) {
+        guard pendingLink == link, triesLeft > 0 else { return }
         let again = { [weak self] in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.showFilm(id, triesLeft: triesLeft - 1) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.show(link, triesLeft: triesLeft - 1) }
         }
         guard let web = web, web.url?.host == Self.host else { again(); return }
+        let id = link.lastPathComponent
+        let type = link.host == "film" ? "movie" : (link.host ?? "series")
         let js = """
         (function() {
           if (!window.atriumUp || typeof openDetail !== 'function') return false;
           var known = typeof SR !== 'undefined' && SR.find(function(m) { return m.id === '\(id)'; });
-          openDetail('movie', '\(id)', known || {});
+          openDetail('\(type)', '\(id)', known || {});
           return true;
         })();
         """
         web.evaluateJavaScript(js) { [weak self] result, _ in
-            if result as? Bool == true { if self?.pendingFilm == id { self?.pendingFilm = nil } } else { again() }
+            if result as? Bool == true { if self?.pendingLink == link { self?.pendingLink = nil } } else { again() }
         }
     }
 

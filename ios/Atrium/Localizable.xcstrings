@@ -11,6 +11,16 @@
         }
       }
     },
+    "%d new episodes are out today": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d nouveaux épisodes sortent aujourd’hui"
+          }
+        }
+      }
+    },
     "Activate Atrium tabletop mode": {
       "localizations": {
         "fr": {
@@ -331,12 +341,42 @@
         }
       }
     },
+    "S%d : E%d is out today": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S%d : E%d sort aujourd’hui"
+          }
+        }
+      }
+    },
     "Screen brightness": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Luminosité de l’écran"
+          }
+        }
+      }
+    },
+    "Skip intro": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer l’intro"
+          }
+        }
+      }
+    },
+    "Skip recap": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer le résumé"
           }
         }
       }
