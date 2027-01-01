@@ -257,9 +257,6 @@ img{display:block}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast .spin{width:1.3rem;height:1.3rem;border-radius:50%;border:.2rem solid #fff3;border-top-color:#fff;animation:sp .8s linear infinite;flex:none}
 #toast.plain .spin{display:none}
-#lbxOffer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 9.5rem);z-index:96;display:flex;align-items:center;gap:.8rem;white-space:nowrap;
-  background:#1f1f25f2;border:1px solid var(--line);border-radius:.8rem;padding:.8rem;box-shadow:0 1rem 3rem #000}
-#lbxOffer .x{font-size:2rem;width:3.4rem;height:3.4rem;color:var(--dim)}
 @keyframes sp{to{transform:rotate(1turn)}}
 
 /* ---------- categories ---------- */
@@ -984,8 +981,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   if (!fr) return;
   document.documentElement.lang = 'fr';
   Object.assign(FR, {
-    // Trakt and Letterboxd
-    'Trakt and Letterboxd': 'Trakt et Letterboxd',
+    // Trakt
     'Connect': 'Connecter',
     'Disconnect': 'Déconnecter',
     'Sync now': 'Synchroniser maintenant',
@@ -1006,27 +1002,6 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Trakt ended this connection. Connect again in Settings.': 'Trakt a mis fin à cette connexion. Reconnecter dans les réglages.',
     'Your Trakt account is full. Nothing more is added to it.': 'Le compte Trakt est plein. Plus rien n’y est ajouté.',
     'Atrium uses Trakt but is not endorsed or certified by Trakt.': 'Atrium utilise Trakt, sans être approuvé ni certifié par Trakt.',
-    'Letterboxd username': 'Nom d’utilisateur Letterboxd',
-    'That username does not look right.': 'Ce nom d’utilisateur ne semble pas valide.',
-    'Could not read this Letterboxd diary. Check the username.': 'Impossible de lire ce journal Letterboxd. Vérifier le nom d’utilisateur.',
-    'Offer to log films on Letterboxd': 'Proposer de noter les films vus sur Letterboxd',
-    'Log it on Letterboxd': 'Ajouter à Letterboxd',
-    'Your rating: {stars}': 'Ma note : {stars}',
-    'Only films since the last export': 'Seulement les films depuis la dernière exportation',
-    'Export for Letterboxd': 'Exporter pour Letterboxd',
-    'Open the Letterboxd import page': 'Ouvrir la page d’importation de Letterboxd',
-    'Nothing new to export.': 'Rien de nouveau à exporter.',
-    'Films exported: {n}': 'Films exportés : {n}',
-    'File {n}': 'Fichier {n}',
-    'Import my Letterboxd watchlist': 'Importer ma liste à voir de Letterboxd',
-    'The file watchlist.csv from your Letterboxd data export.': 'Le fichier watchlist.csv de l’exportation des données Letterboxd.',
-    'This is not a Letterboxd watchlist file.': 'Ce n’est pas un fichier de liste à voir Letterboxd.',
-    'Searching… {n} of {total}': 'Recherche… {n} sur {total}',
-    '{n} found, {m} not found': 'Titres trouvés : {n}, introuvables : {m}',
-    'Not found': 'Introuvables',
-    'Adding… {n}': 'Ajout… {n}',
-    '{n} added': 'Ajoutés : {n}',
-    '{n} added, {m} failed': 'Ajoutés : {n}, échecs : {m}',
     // top bar and sections
     'Home': 'Accueil', 'TV Shows': 'Séries', 'Movies': 'Films', 'Animes': 'Animés', 'Asian Dramas': 'Dramas asiatiques', 'My list': 'Ma liste',
     'Categories': 'Catégories', 'All categories': 'Toutes les catégories', 'Update': 'Mettre à jour', 'Settings': 'Réglages', 'Downloads': 'Téléchargements',
@@ -1152,7 +1127,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     FR[g + ' TV shows'] = 'Séries : ' + FR[g].toLowerCase();
   });
 
-  const UI_PARTS = '#top, #setup, #toast, #launch .st, #launch .btn, #openBar, #catMenu, #castMenu, #exitDlg, #exitHint, #vp .vmsg, #vp .vnote, #vp .vbar, #lbxOffer, ' +
+  const UI_PARTS = '#top, #setup, #toast, #launch .st, #launch .btn, #openBar, #catMenu, #castMenu, #exitDlg, #exitHint, #vp .vmsg, #vp .vnote, #vp .vbar, ' +
     '.btn, .chip, .chips, .sechead, .empty, .row > h2, .kicker, .metaline .tag, .kv dt, .lnk[data-genre], .links, .credit, .note';
   const ATTRS = ['title', 'aria-label', 'placeholder'];
   const text = n => {
@@ -1239,7 +1214,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Trakt and Letterboxd';
+  const BUILD = '2027-01-01 · Trakt';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -2350,8 +2325,8 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     }
   }
   window.AtriumLocal = (path, opt) => answer(path, opt || {});
-  // what the Trakt and Letterboxd script, further down, needs from here. Tests give their own Trakt id, on this machine only.
-  window.AtriumHost = { isApp, isTV, appCan, appSend, offline, imdbOf, saveIds, stremioKey, traktRedirect: TRAKT_REDIRECT,
+  // what the Trakt script, further down, needs from here. Tests give their own Trakt id, on this machine only.
+  window.AtriumHost = { isApp, isTV, appCan, appSend, offline, stremioKey, traktRedirect: TRAKT_REDIRECT,
     traktId: location.hostname === '127.0.0.1' && typeof window.__traktId === 'string' ? window.__traktId : TRAKT_ID };
 
   // ---------- settings ----------
@@ -3847,7 +3822,6 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
     const b = el('<button class="btn play">' + I.play + t(cont || ci ? 'Resume' : 'Play') + '</button>');
     b.onclick = () => play(type, id, info);
     btns.appendChild(b); btns.appendChild(downloadButton(type, info.vid || id, info));
-    if (window.AtriumTL && type === 'movie') window.AtriumTL.filmSheet(id, btns, $('.metaline', body));
     const sec = el('<div><div class="sechead"><h3>Versions</h3><button class="chip">Show versions</button></div><div class="vlist" hidden></div></div>');
     const box = $('.vlist', sec), tog = $('.chip', sec);
     tog.onclick = () => {
@@ -5911,10 +5885,8 @@ castDraw();
 boot();
 </script>
 <script>
-// Trakt and Letterboxd. Nothing here runs for someone who connects neither, apart from the group in Settings, the
-// button on a film's page and the local note of films finished in Atrium (for the export).
-// Trakt: its own API, signed in with a code (no secret exists). Letterboxd has no API for personal projects: only the
-// public RSS diary (through the app, Letterboxd sends no CORS headers) and files the user moves by hand.
+// Trakt: its own API, signed in with a code (no secret exists). Nothing here runs for someone who does not connect
+// it, apart from the group in Settings.
 (function () {
   'use strict';
   const H = window.AtriumHost;
@@ -5922,8 +5894,7 @@ boot();
   const SIX_HOURS = 6 * 3600 * 1000;
   const ID = H.traktId;
   const K = { tok: 'atrium.trakt.token', msg: 'atrium.trakt.msg', sync: 'atrium.trakt.sync', at: 'atrium.trakt.at', snap: 'atrium.trakt.snap',
-    ops: 'atrium.trakt.ops', queue: 'atrium.trakt.queue', watched: 'atrium.trakt.watched', eps: 'atrium.trakt.eps', played: 'atrium.trakt.played',
-    user: 'atrium.lbx.user', feed: 'atrium.lbx.feed', offer: 'atrium.lbx.offer', done: 'atrium.lbx.done', exported: 'atrium.lbx.exported' };
+    ops: 'atrium.trakt.ops', queue: 'atrium.trakt.queue', watched: 'atrium.trakt.watched', eps: 'atrium.trakt.eps', played: 'atrium.trakt.played' };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const drop = k => { try { localStorage.removeItem(k); } catch (e) {} };
@@ -6119,7 +6090,7 @@ boot();
     const usable = isTT(root) && (!episode || p.length === 3);
     const s = episode ? +p[1] : null, e = episode ? +p[2] : null;
     const quiet = tab === 'sr';      // nothing from Somnia goes to Trakt
-    let state = 'idle', pos = 0, dur = 0, turn = 0, over = false, offered = false;
+    let state = 'idle', pos = 0, dur = 0, turn = 0, over = false;
     const at = (a, b) => { if (+b > 0) { dur = +b; pos = Math.max(0, +a || 0); } };
     const percent = () => (dur > 0 ? Math.min(100, Math.round(pos / dur * 10000) / 100) : 0);
     const scrobble = (action, progress) => {
@@ -6152,27 +6123,11 @@ boot();
         if (ended && dur > 0) pos = dur;
         over = true;
         const pct = percent();
-        if (pct >= 90 && !episode && type === 'movie' && isTT(root)) { offered = true; finished(root, name); }
         if (state !== 'idle' && pct >= 1) scrobble('stop', pct);
       },
-      close(a, b, ended) { me.stop(a, b, ended); if (offered) { offered = false; offer(root); } }
+      close(a, b, ended) { me.stop(a, b, ended); }
     };
     return me;
-  }
-
-  // ---------- films finished in Atrium, for the Letterboxd export ----------
-  const doneList = () => { const l = read(K.done, []); return Array.isArray(l) ? l.filter(x => x && isTT(x.id)) : []; };
-  const today = () => { const d = new Date(), two = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); };
-  async function finished(id, name) {
-    const day = today(), before = doneList();
-    if (before.some(x => x.id === id && x.date === day)) return;
-    const row = { id: id, date: day, title: String(name || ''), year: '', again: before.some(x => x.id === id) };
-    keep(K.done, before.concat([row]).slice(-2000));
-    try {
-      const m = await getMeta('movie', id), y = /(19|20)\d\d/.exec(String((m && (m.releaseInfo || m.year)) || ''));
-      const l = doneList(), x = l.find(v => v.id === id && v.date === day);
-      if (x && m) { x.title = String(m.name || x.title); x.year = y ? y[0] : ''; keep(K.done, l); }
-    } catch (e) {}
   }
 
   // ---------- My list <-> Trakt watchlist ----------
@@ -6397,191 +6352,17 @@ boot();
     end('The code expired. Try again.');
   }
 
-  // ---------- Letterboxd: your diary, from its RSS feed ----------
-  const userName = () => { const n = String(read(K.user, '')); return /^[A-Za-z0-9_]{1,40}$/.test(n) ? n : ''; };
-  const feedData = () => { const f = read(K.feed, null); return f && f.user === userName() && f.films ? f : { user: userName(), films: {}, ids: {}, at: 0 }; };
-  let readingFeed = null;
-  function readFeed(force) {
-    const name = userName();
-    if (!name || !H.appCan('webget')) return Promise.resolve(false);
-    if (!force && Date.now() - feedData().at < SIX_HOURS) return Promise.resolve(true);
-    if (!readingFeed) readingFeed = (async () => {
-      const r = await net('GET', 'https://letterboxd.com/' + name + '/rss/', {}, '');
-      if (r.status !== 200) return false;
-      const doc = new DOMParser().parseFromString(r.text, 'application/xml');
-      if (doc.getElementsByTagName('parsererror').length || !doc.getElementsByTagName('channel').length) return false;
-      const data = feedData(), now = new Set();
-      for (const item of Array.from(doc.getElementsByTagName('item')).slice(0, 100)) {
-        const val = tag => { const n = item.getElementsByTagNameNS('*', tag)[0]; return n ? n.textContent.trim() : ''; };
-        const number = val('movieId');
-        if (!/^\d{1,10}$/.test(number)) continue;      // lists, and television
-        const tt = data.ids[number] || await H.imdbOf('movie', number);
-        if (!isTT(tt)) continue;
-        data.ids[number] = tt;
-        if (now.has(tt)) continue;      // newest first: an older entry does not replace it
-        now.add(tt);
-        const rating = +val('memberRating'), date = val('watchedDate'), old = data.films[tt] || {};
-        data.films[tt] = { r: rating >= 0.5 && rating <= 5 ? rating : old.r || 0, d: /^\d{4}-\d\d-\d\d$/.test(date) ? date : old.d || '' };
-      }
-      H.saveIds();
-      if (name !== userName()) return false;
-      data.at = Date.now();
-      keep(K.feed, data);
-      return true;
-    })().catch(() => false).then(v => { readingFeed = null; return v; });
-    return readingFeed;
-  }
-  function offer(id) {
-    if (H.isTV || !(userName() || read(K.offer, false) === true)) return;
-    const old = $('#lbxOffer');
-    if (old) old.remove();
-    const bar = el('<div id="lbxOffer"><button class="btn play">Log it on Letterboxd</button><button class="x" aria-label="Close">&times;</button></div>');
-    $('.btn', bar).onclick = () => { bar.remove(); openLink('https://letterboxd.com/imdb/' + id + '/'); };
-    $('.x', bar).onclick = () => bar.remove();
-    document.body.appendChild(bar);
-    setTimeout(() => bar.remove(), 20000);
-  }
-
-  // ---------- the film's page ----------
-  const seenFilm = id => (connected() && seenCache().m.indexOf(id) >= 0) || !!(userName() && feedData().films[id]);
+  // ---------- what shows as watched ----------
+  const seenFilm = id => connected() && seenCache().m.indexOf(id) >= 0;
   const seenEpisode = (id, s, n) => { if (!connected()) return false; const x = seenCache().s[id]; return !!x && !!x[s] && x[s].indexOf(n) >= 0; };
-  function filmSheet(id, btns, line) {
-    if (!isTT(id)) return;
-    const film = userName() ? feedData().films[id] : null;
-    if (film && film.r) {
-      const stars = '★'.repeat(Math.floor(film.r)) + (film.r % 1 ? '½' : '');
-      line.appendChild(el('<span class="tag">' + esc(t('Your rating: {stars}', { stars: stars })) + '</span>'));
-    }
-    if (H.isTV) return;
-    const b = el('<button class="btn more" data-lbx>Letterboxd</button>');
-    b.onclick = () => openLink('https://letterboxd.com/imdb/' + id + '/');
-    btns.appendChild(b);
-  }
-
-  // ---------- Letterboxd: export ----------
-  const filmRows = () => {
-    const rows = doneList().map(x => ({ id: x.id, title: x.title, year: x.year, date: x.date, again: x.again ? 'true' : '' }));
-    const have = new Set(rows.map(x => x.id));
-    // films Stremio holds as finished: the day is not truly known, so none is given
-    library.forEach(x => {
-      const s = x.state || {};
-      if (x.type !== 'movie' || !isTT(x._id) || have.has(x._id) || !(s.timesWatched > 0 || s.flaggedWatched > 0)) return;
-      rows.push({ id: x._id, title: String(x.name || ''), year: /^(19|20)\d\d$/.test(x.year) ? x.year : '', date: '', again: '' });
-    });
-    return rows;
-  };
-  const cell = v => { v = String(v == null ? '' : v); return /[",\r\n\\]/.test(v) ? '"' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"' : v; };
-  // one text per file: Letterboxd takes 1 MB at most, each with the header
-  function csvParts(rows, max) {
-    const head = 'imdbID,Title,Year,WatchedDate,Rewatch\n', size = s => new TextEncoder().encode(s).length;
-    const parts = [];
-    let text = head, bytes = size(head);
-    rows.forEach(x => {
-      const line = [x.id, x.title, x.year, x.date, x.again].map(cell).join(',') + '\n', n = size(line);
-      if (bytes + n > max && text !== head) { parts.push(text); text = head; bytes = size(head); }
-      text += line; bytes += n;
-    });
-    if (text !== head) parts.push(text);
-    return parts;
-  }
-  function giveFile(name, text) {
-    if (H.appCan('sharefile')) { H.appSend({ cmd: 'sharefile', name: name, text: text }); return; }
-    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  }
-
-  // ---------- Letterboxd: your watchlist, from their export ----------
-  function csvRead(text) {
-    const rows = [];
-    let row = [], field = '', quoted = false;
-    const s = String(text).replace(/^\uFEFF/, '');
-    for (let i = 0; i < s.length; i++) {
-      const c = s[i];
-      if (quoted) {
-        if (c === '"' && s[i + 1] === '"') { field += '"'; i++; }
-        else if (c === '"') quoted = false;
-        else field += c;
-      } else if (c === '"' && !field) quoted = true;
-      else if (c === ',') { row.push(field); field = ''; }
-      else if (c === '\n' || c === '\r') {
-        if (c === '\r' && s[i + 1] === '\n') i++;
-        row.push(field); rows.push(row); row = []; field = '';
-      } else field += c;
-    }
-    if (field || row.length) { row.push(field); rows.push(row); }
-    return rows;
-  }
-  const plain = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
-  // the one film with this very title within a year of it; none, or several, is "not found"
-  function pick(metas, title, year) {
-    const near = (metas || []).filter(m => m && isTT(m.id) && m.type !== 'series' && plain(m.name) === plain(title))
-      .map(m => ({ m: m, off: Math.abs(parseInt(m.releaseInfo || m.year, 10) - year) })).filter(x => x.off <= 1);
-    for (const off of [0, 1]) {
-      const best = near.filter(x => x.off === off);
-      if (best.length) return new Set(best.map(x => x.m.id)).size === 1 ? best[0].m : null;
-    }
-    return null;
-  }
-  async function findFilm(title, year) {
-    if (!plain(title) || !year) return null;
-    try {
-      const j = await getJSON(CM + '/catalog/movie/top/search=' + encodeURIComponent(title) + '.json');
-      const m = pick(j.metas, title, year);
-      if (m) return m;
-    } catch (e) {}
-    try { const j = await local('/api/tmdb/search?q=' + encodeURIComponent(title)); return pick(j && j.metas, title, year); } catch (e) { return null; }
-  }
-  async function importList(file, out, alive) {
-    out.textContent = '';
-    const say = text => { out.textContent = text; };
-    if (!file || file.size > 2e6) { say(t('This is not a Letterboxd watchlist file.')); return; }
-    const rows = csvRead(await file.text());
-    const head = (rows.shift() || []).map(x => x.trim().toLowerCase()), name = head.indexOf('name'), year = head.indexOf('year');
-    if (name < 0 || year < 0) { say(t('This is not a Letterboxd watchlist file.')); return; }
-    const list = rows.filter(r => r[name]).slice(0, 2000), found = [], missing = [];
-    for (let i = 0; i < list.length; i++) {
-      say(t('Searching… {n} of {total}', { n: i + 1, total: list.length }));
-      const m = await findFilm(list[i][name], parseInt(list[i][year], 10));
-      if (!alive()) return;
-      if (m) found.push({ id: m.id, type: 'movie', name: m.name, poster: m.poster || '' }); else missing.push(list[i][name] + ' (' + (list[i][year] || '?') + ')');
-      await sleep(150);      // gently: these are free services
-    }
-    say(t('{n} found, {m} not found', { n: found.length, m: missing.length }));
-    if (missing.length) {
-      const d = el('<details><summary>Not found</summary><p></p></details>');
-      $('p', d).textContent = missing.join(' · ');
-      out.appendChild(d);
-    }
-    if (!found.length) return;
-    const add = el('<button class="btn more" data-a="lbxadd">Add to My list</button>');
-    out.appendChild(add);
-    add.onclick = async () => {
-      add.disabled = true;
-      await loadLibrary();
-      if (!libraryOk || !H.stremioKey()) { add.disabled = false; toast(t('Could not update My list ({why}).', { why: 'Stremio' })); return; }
-      const added = [];
-      let failed = 0;
-      for (const m of found) {
-        if (inList(m.id)) continue;
-        try { await setInList(m, true); added.push(m); } catch (e) { failed++; }
-        add.textContent = t('Adding… {n}', { n: added.length });
-        await sleep(200);
-      }
-      listChanged(added, true);
-      listRedraw();
-      add.textContent = t(failed ? '{n} added, {m} failed' : '{n} added', { n: added.length, m: failed });
-    };
-  }
 
   // ---------- settings ----------
   let openBox = null;
-  const settingsHTML = () => '<details id="suTL"><summary>Trakt and Letterboxd</summary>' + (ID ? '<div id="suTrakt"></div>' : '') + (H.isTV ? '' : '<div id="suLbx"></div>') + '</details>';
+  const settingsHTML = () => (ID ? '<details id="suTL"><summary>Trakt</summary><div id="suTrakt"></div></details>' : '');
   function redraw() {
     const box = openBox && openBox.isConnected ? openBox.querySelector('#suTrakt') : null;
     if (!box) return;
-    box.innerHTML = '<h3>Trakt</h3>';
+    box.innerHTML = '';
     const x = token();
     const add = html => { const e = el(html); box.appendChild(e); return e; };
     if (x) {
@@ -6614,68 +6395,18 @@ boot();
     }
     add('<p class="ver">Atrium uses Trakt but is not endorsed or certified by Trakt.</p>');
   }
-  function drawLetterboxd(box) {
-    const at = box.querySelector('#suLbx');
-    if (!at) return;
-    at.innerHTML = '<h3>Letterboxd</h3>';
-    const add = html => { const e = el(html); at.appendChild(e); return e; };
-    if (H.appCan('webget')) {
-      const label = add('<label>Letterboxd username<input id="suLbxUser" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></label>');
-      const input = $('input', label);
-      input.value = userName();
-      const go = add('<button class="btn more" data-a="feed">Sync now</button>'), say = add('<div class="msg"></div>');
-      go.onclick = async () => {
-        const name = input.value.trim();
-        if (name && !/^[A-Za-z0-9_]{1,40}$/.test(name)) { say.textContent = t('That username does not look right.'); return; }
-        if (name !== userName()) { drop(K.feed); if (name) write(K.user, name); else drop(K.user); }
-        if (!name) { say.textContent = ''; return; }
-        go.disabled = true; say.textContent = t('Syncing…');
-        const good = await readFeed(true);
-        say.textContent = t(good ? 'Synced.' : 'Could not read this Letterboxd diary. Check the username.'); go.disabled = false;
-      };
-    }
-    const offerRow = add('<label class="check"><input type="checkbox" id="suLbxOffer"> <span>Offer to log films on Letterboxd</span></label>');
-    $('input', offerRow).checked = read(K.offer, false) === true;
-    $('input', offerRow).onchange = ev => write(K.offer, ev.target.checked);
-    if (!H.isApp || H.appCan('sharefile')) {
-      const exported = () => { const l = read(K.exported, []); return Array.isArray(l) ? l : []; };
-      const since = add('<label class="check"><input type="checkbox" id="suLbxSince"> <span>Only films since the last export</span></label>');
-      $('input', since).checked = exported().length > 0;
-      const go = add('<button class="btn more" data-a="export">Export for Letterboxd</button>'), files = add('<div></div>'), say = add('<div class="msg"></div>');
-      add('<button class="btn more" data-a="importpage">Open the Letterboxd import page</button>').onclick = () => openLink('https://letterboxd.com/import/');
-      go.onclick = async () => {
-        go.disabled = true;
-        if (!libraryOk) await loadLibrary();
-        const old = new Set(exported()), key = x => x.id + '|' + x.date;
-        const rows = filmRows().filter(x => !$('input', since).checked || !old.has(key(x)));
-        go.disabled = false;
-        files.innerHTML = '';
-        if (!rows.length) { say.textContent = t('Nothing new to export.'); return; }
-        const parts = csvParts(rows, 1000000), name = i => 'atrium-letterboxd-' + today() + (parts.length > 1 ? '-' + (i + 1) : '') + '.csv';
-        say.textContent = t('Films exported: {n}', { n: rows.length });
-        // several files are handed over one tap at a time in the app
-        if (parts.length > 1 && H.isApp) parts.forEach((text, i) => { const b = el('<button class="btn more"></button>'); b.textContent = t('File {n}', { n: i + 1 }); b.onclick = () => giveFile(name(i), text); files.appendChild(b); });
-        else parts.forEach((text, i) => giveFile(name(i), text));
-        keep(K.exported, Array.from(new Set(exported().concat(rows.map(key)))).slice(-5000));
-      };
-    }
-    const label = add('<label>Import my Letterboxd watchlist<input type="file" id="suLbxFile" accept=".csv,text/csv"></label>');
-    add('<p class="ver">The file watchlist.csv from your Letterboxd data export.</p>');
-    const out = add('<div class="msg"></div>');
-    $('input', label).onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importList(f, out, () => box.isConnected).catch(() => { out.textContent = t('This is not a Letterboxd watchlist file.'); }); };
-  }
   function bind(box) {
     openBox = box;
     flow = null;
     said = '';
     redraw();
-    drawLetterboxd(box);
   }
 
-  window.AtriumTL = { settingsHTML, bind, watch, listChanged, seenFilm, seenEpisode, filmSheet, csvParts, csvRead };
+  window.AtriumTL = { settingsHTML, bind, watch, listChanged, seenFilm, seenEpisode };
 
   // ---------- start ----------
-  const wake = () => { if (connected()) sync(false); if (userName()) readFeed(false); };
+  const wake = () => { if (connected()) sync(false); };
+  ['user', 'feed', 'offer', 'done', 'exported'].forEach(k => drop('atrium.lbx.' + k));      // left by a feature that is gone
   window.addEventListener('online', wake);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
   setTimeout(wake, 2000);
