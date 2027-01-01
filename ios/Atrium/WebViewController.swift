@@ -51,7 +51,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         config.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 AtriumApp/1"
         config.userContentController.add(WeakHandler(self), name: "atrium")
         // tells the page what this version of the app can do, so that it offers nothing more
-        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads', 'webget', 'sharefile'];",
+        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads', 'webget'];",
                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // Read only visible catalogue titles from the trusted Atrium page.
         // No credentials, account tokens, or playback URLs are sent to widgets.
@@ -469,12 +469,6 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                             body: (body["body"] as? String) ?? "") { [weak self] answer in
                 self?.call("webgot", [id, answer])
             }
-        case "sharefile":
-            guard presentedViewController == nil, let given = body["name"] as? String, let name = WebBridge.fileName(given),
-                  let text = body["text"] as? String, text.utf8.count <= WebBridge.maxFile else { return }
-            let out = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-            guard (try? text.write(to: out, atomically: true, encoding: .utf8)) != nil else { return }
-            CrashReports.offer(out, from: self, source: nil)
         case "open":
             if let s = body["url"] as? String, let url = URL(string: s), Self.okSchemes.contains(url.scheme ?? "") { UIApplication.shared.open(url) }
         default:

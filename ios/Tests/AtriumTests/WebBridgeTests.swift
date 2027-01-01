@@ -16,6 +16,7 @@ final class WebBridgeTests: XCTestCase {
         XCTAssertFalse(allowed("https://api.trakt.tv/sync/history", "PUT"))
         XCTAssertFalse(allowed("http://api.trakt.tv/sync/history"))
         XCTAssertFalse(allowed("https://trakt.tv/"))
+        XCTAssertFalse(allowed("https://letterboxd.com/some_one9/rss/"))
         XCTAssertFalse(allowed("https://api.trakt.tv.example.com/"))
         XCTAssertFalse(allowed("https://user@api.trakt.tv/"))
         XCTAssertFalse(allowed("https://user:word@api.trakt.tv/"))
@@ -24,42 +25,22 @@ final class WebBridgeTests: XCTestCase {
         XCTAssertFalse(allowed("file:///etc/hosts"))
     }
 
-    func testLetterboxdOnlyTheFeed() {
-        XCTAssertTrue(allowed("https://letterboxd.com/some_one9/rss/"))
-        XCTAssertFalse(allowed("https://letterboxd.com/some_one9/rss/", "POST"))
-        XCTAssertFalse(allowed("https://letterboxd.com/some_one9/"))
-        XCTAssertFalse(allowed("https://letterboxd.com/some_one9/rss"))
-        XCTAssertFalse(allowed("https://letterboxd.com/some_one9/films/rss/"))
-        XCTAssertFalse(allowed("https://letterboxd.com/%2E%2E/rss/"))
-        XCTAssertFalse(allowed("https://letterboxd.com/some_one9/rss/?x=1"))
-        XCTAssertFalse(allowed("https://www.letterboxd.com/some_one9/rss/"))
-        XCTAssertFalse(allowed("https://letterboxd.com/" + String(repeating: "a", count: 41) + "/rss/"))
-    }
-
     func testHeaders() {
         let given: [String: Any] = ["Content-Type": "application/json", "authorization": "Bearer x", "trakt-api-key": "k",
                                     "trakt-api-version": "2", "Cookie": "no", "Host": "no"]
         let trakt = WebBridge.headers(given, for: URL(string: "https://api.trakt.tv/")!)
         XCTAssertEqual(Set(trakt.keys), ["Content-Type", "Authorization", "trakt-api-key", "trakt-api-version"])
-        let other = WebBridge.headers(given, for: URL(string: "https://letterboxd.com/a/rss/")!)
+        let other = WebBridge.headers(given, for: URL(string: "https://example.com/")!)
         XCTAssertEqual(Set(other.keys), ["Content-Type"])
-    }
-
-    func testFileNames() {
-        XCTAssertEqual(WebBridge.fileName("atrium-letterboxd-2027-01-01.csv"), "atrium-letterboxd-2027-01-01.csv")
-        XCTAssertNil(WebBridge.fileName("../a.csv"))
-        XCTAssertNil(WebBridge.fileName("a/b.csv"))
-        XCTAssertNil(WebBridge.fileName(".hidden.csv"))
-        XCTAssertNil(WebBridge.fileName("a.txt"))
     }
 
     func testAnswersAndRefusals() {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [FeedStub.self]
         let answered = expectation(description: "answered")
-        WebBridge.fetch(URL(string: "https://letterboxd.com/some_one/rss/")!, method: "GET", headers: [:], body: "", configuration: config) { a in
+        WebBridge.fetch(URL(string: "https://api.trakt.tv/users/me")!, method: "GET", headers: [:], body: "", configuration: config) { a in
             XCTAssertEqual(a["status"] as? Int, 200)
-            XCTAssertEqual(a["text"] as? String, "<rss/>")
+            XCTAssertEqual(a["text"] as? String, "{}")
             XCTAssertEqual((a["headers"] as? [String: String])?["retry-after"], "3")
             answered.fulfill()
         }
@@ -78,7 +59,7 @@ private final class FeedStub: URLProtocol {
     override func startLoading() {
         let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Retry-After": "3"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data("<rss/>".utf8))
+        client?.urlProtocol(self, didLoad: Data("{}".utf8))
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}

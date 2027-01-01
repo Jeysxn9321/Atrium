@@ -1,19 +1,16 @@
 import Foundation
 
-/// What the page may fetch through the app: Trakt, and a Letterboxd diary feed (Letterboxd sends no CORS headers).
+/// What the page may fetch through the app: Trakt, and nothing else.
 /// A short list of addresses and headers, no cookies, and nothing is ever logged.
 final class WebBridge: NSObject, URLSessionDataDelegate {
     static let traktHosts: Set<String> = ["api.trakt.tv", "auth.trakt.tv"]
     static let maxBytes = 5 * 1024 * 1024
-    static let maxFile = 1024 * 1024
 
-    /// https only, no user, password or port; the exact hosts; on Letterboxd only a member's feed.
+    /// https only, no user, password or port; the exact hosts.
     static func allowed(_ url: URL, _ method: String) -> Bool {
         guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false), parts.scheme == "https",
               parts.user == nil, parts.password == nil, parts.port == nil, let host = parts.host else { return false }
-        if traktHosts.contains(host) { return ["GET", "POST", "DELETE"].contains(method) }
-        guard host == "letterboxd.com", method == "GET", parts.query == nil, parts.fragment == nil else { return false }
-        return parts.percentEncodedPath.range(of: #"\A/[A-Za-z0-9_]{1,40}/rss/\z"#, options: .regularExpression) != nil
+        return traktHosts.contains(host) && ["GET", "POST", "DELETE"].contains(method)
     }
 
     /// The headers that go along; the sign-in and Trakt's own only to Trakt.
@@ -29,12 +26,6 @@ final class WebBridge: NSObject, URLSessionDataDelegate {
             if let kept = names[name.lowercased()], let text = value as? String { out[kept] = text }
         }
         return out
-    }
-
-    /// A plain .csv name with no folders in it, or nil.
-    static func fileName(_ name: String) -> String? {
-        guard name.count <= 80, name.range(of: #"\A[A-Za-z0-9_\-][A-Za-z0-9_\-.]*\.csv\z"#, options: .regularExpression) != nil else { return nil }
-        return name
     }
 
     private let method: String
