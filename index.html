@@ -238,7 +238,12 @@ img{display:block}
 .ep.seen .th img{opacity:.45}
 .ep .th .tick{position:absolute;top:.5rem;right:.5rem;width:1.9rem;height:1.9rem;border-radius:50%;background:#fff;color:#000;display:flex;
   align-items:center;justify-content:center;box-shadow:0 .1rem .6rem #000a}
-.ep .th .tick svg{width:1.1rem;height:1.1rem}
+/* the tick that can be tapped: a 44 px target around the same small circle */
+.ep .th .mk{position:absolute;z-index:1;top:0;right:0;width:44px;height:44px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ep .th .mk i{width:1.9rem;height:1.9rem;border-radius:50%;border:2px solid #fffb;background:#0008;color:#fff9;display:flex;align-items:center;justify-content:center;box-shadow:0 .1rem .6rem #000a}
+.ep .th .mk i svg,.ep .th .tick svg{width:1.1rem;height:1.1rem}
+.ep.seen .th .mk i{background:#fff;border-color:#fff;color:#000}
+.ep .th .mk:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:50%}
 .vlist{margin-top:.6rem}
 .v{display:flex;gap:1rem;align-items:center;padding:.8rem 1rem;border-radius:.4rem;cursor:pointer;border-bottom:1px solid var(--line);outline:0}
 .v:hover,.v:focus-visible{background:var(--panel2)}
@@ -1067,6 +1072,10 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Download quality': 'Qualité des téléchargements', '1080p at most (smaller files)': '1080p au maximum (fichiers plus petits)', '4K when there is one (very large)': '4K si elle existe (très volumineux)',
     'Clear this list': 'Effacer cette liste', 'Cleared': 'Effacée', 'Player': 'Lecteur', 'Play videos in': 'Lire les vidéos dans', 'Sound language': 'Langue audio', 'English': 'Anglais', 'French': 'Français', 'Spanish': 'Espagnol',
     'Prefer': 'Privilégier', 'English + French sound': 'Son anglais et français', 'Best picture': 'Meilleure image', 'Play the next episode automatically': 'Lire automatiquement l’épisode suivant',
+    'Skip intros automatically': 'Passer les intros automatiquement', 'New episode alerts': 'Alertes de nouveaux épisodes',
+    'Notifications are off for Atrium. Allow them in iOS Settings.': 'Les notifications sont désactivées pour Atrium. Les autoriser dans les réglages d’iOS.', 'Open iOS Settings': 'Ouvrir les réglages d’iOS',
+    'Mark as watched': 'Marquer comme vu', 'Mark as unwatched': 'Marquer comme non vu', 'Mark season as watched': 'Marquer la saison comme vue',
+    'Mark season as unwatched': 'Marquer la saison comme non vue', 'Tap again to mark as unwatched': 'Toucher de nouveau pour marquer comme non vu', 'Could not save. Try again.': 'Enregistrement impossible. Réessayer.',
     'Language': 'Langue', 'Automatic': 'Automatique',
     'Crash reports': 'Rapports de plantage', 'Holds only technical details of crashes, nothing watched or listened to.': 'Contient seulement des détails techniques sur les plantages, rien de ce qui a été regardé ou écouté.', 'Send a report': 'Envoyer un rapport',
     'Videos play in the player built into this app: it plays every format, starts on the sound language above (when the version has it), and remembers where you stopped on every device. Choose VLC or Infuse above to use those apps instead.':
@@ -1214,7 +1223,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Trakt';
+  const BUILD = '2027-01-01 · Skip intro, alerts, watched';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -1288,6 +1297,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     const why = j && j.error && String(j.error.message || j.error);
     if (why && /session|auth|token|logged|expired/i.test(why)) {
       mem.set(K.stremio, '');
+      if (window.AtriumUpcomingClear) window.AtriumUpcomingClear();
       setTimeout(() => openSettings(true, t('Stremio ended this sign-in (it said: "{why}"). ', { why: why.slice(0, 80) }) + (/does not exist/i.test(why) ? t('If you just entered a key, check it was copied as text (a key read from a photo often has a wrong character). ') : '') + t('Sign in again, once.')), 0);
       return { result: [], nokey: true };
     }
@@ -1849,6 +1859,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     }
     const msg = { cmd: file ? 'playfile' : 'play', key: videoId, title: [name, sub].filter(Boolean).join(' · '), start: start, lang: lang, subs: subs };
     if (!file) { msg.url = url; msg.air = air || ''; }
+    if (appCan('skips')) msg.skip = mem.get('atrium.m.autoskip', '0') === '1';
     if (!appSend(msg)) { ownOpen = false; window.AtriumNative.on = null; }
   }
 
@@ -2301,6 +2312,11 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     switch (p) {
       case '/api/library': return getLibrary();
       case '/api/library/put': { let item = null; try { item = JSON.parse(opt.body || 'null'); } catch (e) {} return putLibrary(item); }
+      case '/api/library/get': {      // one title as the account has it now, before something is changed in it
+        const key = stremioKey(), id = q.get('id') || '';
+        if (!key || !id) return { error: 'no sign-in key' };
+        return (await timeout(stremio('datastoreGet', { authKey: key, collection: 'libraryItem', ids: [id], all: false }), 8000)) || { error: 'no answer' };
+      }
       case '/api/resume': return {};
       case '/api/dramas': return getDramaCatalogs(q.get('country') || '', q.get('search') || '');
       case '/api/dramas/meta': return getDramaMeta(q.get('type') || '', q.get('id') || '');
@@ -2510,6 +2526,9 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       '<h3>Player</h3><label>Play videos in<select id="suPlayer"><option value="auto">' + t('Automatic ({what})', { what: isTV ? t('Atrium\'s own player on a TV') : isApp ? t('Atrium\'s player in this app') : 'VLC' }) + '</option><option value="vlc">VLC</option>' + (isIOS && !isTV ? '<option value="infuse">Infuse</option>' : '') + '<option value="own">Atrium\'s own player</option></select></label>' + (isApp ? '<label>Sound language<select id="suLang"><option value="eng">English</option><option value="fre">French</option><option value="spa">Spanish</option><option value="jpn">Japanese</option></select></label>' : '') +
       (isApp ? '<label>Prefer<select id="suPrefer"><option value="both">English + French sound</option><option value="picture">Best picture</option></select></label>' : '') +
       (appCan('next') ? '<label>Play the next episode automatically<select id="suNext"><option value="1">On</option><option value="0">Off</option></select></label>' : '') +
+      (appCan('skips') && !isTV ? '<label>Skip intros automatically<select id="suSkip"><option value="1">On</option><option value="0">Off</option></select></label>' : '') +
+      (appCan('alerts') && !isTV ? '<label>New episode alerts<select id="suAlerts"><option value="1">On</option><option value="0">Off</option></select></label>' +
+        '<div id="suAlertsNo" hidden><p class="hint">Notifications are off for Atrium. Allow them in iOS Settings.</p><button class="btn more" id="suAlertsOpen">Open iOS Settings</button></div>' : '') +
       '<p>' + (isApp ? 'Videos play in the player built into this app: it plays every format, starts on the sound language above (when the version has it), and remembers where you stopped on every device. Choose VLC or Infuse above to use those apps instead.' : isTV ? 'Videos play in Atrium\'s own player, which remembers where you stopped on every device. If a version cannot play on this TV, ' + (isAndroid ? 'press OK to try it in VLC (install VLC on the TV for that), or Back to pick another.' : 'press Back to pick another.') + ' Remote: arrows to move, OK to choose, Back to close, Info (or the menu key) for the info page.' : 'Videos open in VLC (or Infuse if you choose it here). Install the player from the App Store first; set its audio and subtitle languages in its own settings. Infuse starts where Atrium last saw you stop; Atrium cannot see where you stop in either player.') + '</p>' +
       '<h3>Language</h3><label>Language<select id="suUi"><option value="auto">Automatic</option><option value="en" data-own>English</option><option value="fr">Français</option></select></label>' +
       (window.AtriumTL ? window.AtriumTL.settingsHTML() : '') +
@@ -2540,6 +2559,20 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     if ($('#suNext')) {
       $('#suNext').value = mem.get('atrium.m.autonext', '1') === '0' ? '0' : '1';
       $('#suNext').onchange = () => mem.set('atrium.m.autonext', $('#suNext').value);
+    }
+    if ($('#suSkip')) {
+      $('#suSkip').value = mem.get('atrium.m.autoskip', '0') === '1' ? '1' : '0';
+      $('#suSkip').onchange = () => mem.set('atrium.m.autoskip', $('#suSkip').value);
+    }
+    if ($('#suAlerts')) {
+      // the app holds the truth (it knows what iOS allows): asked each time, and it answers after a change
+      const pick = $('#suAlerts'), no = $('#suAlertsNo');
+      pick.value = mem.get('atrium.m.alerts', '0') === '1' ? '1' : '0';
+      window.AtriumNative = window.AtriumNative || {};
+      window.AtriumNative.alerts = a => { if (!a) return; mem.set('atrium.m.alerts', a.on ? '1' : '0'); pick.value = a.on ? '1' : '0'; no.hidden = !a.denied; };
+      pick.onchange = () => { no.hidden = true; appSend({ cmd: 'alerts', on: pick.value === '1' }); };
+      $('#suAlertsOpen').onclick = () => appSend({ cmd: 'appsettings' });
+      appSend({ cmd: 'alerts' });
     }
     if ($('#suDlWifi')) {
       $('#suDlWifi').value = mem.get('atrium.m.dlwifi', '1') === '0' ? '0' : '1';
@@ -2601,7 +2634,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     };
     $('#suReload').onclick = ev => { ev.preventDefault(); location.replace(location.pathname + '?r=' + Date.now()); };
     const out = $('#suOut');
-    if (out) out.onclick = () => { mem.set(K.stremio, ''); mem.set(K.tmdb, ''); reloadSoon(); };
+    if (out) out.onclick = () => { if (window.AtriumUpcomingClear) window.AtriumUpcomingClear(); mem.set(K.stremio, ''); mem.set(K.tmdb, ''); reloadSoon(); };
   }
   window.AtriumSettings = openSettings;
   window.AtriumR2 = { message: r2Message };
@@ -2837,6 +2870,7 @@ function tmdbSeasons(type, id, m) {
     vs.forEach(v => { const s = seasonOf(v); have[s] = Math.max(have[s] || 0, numberOf(v) || 0); });
     const last = Math.max.apply(null, Object.keys(have).map(Number));
     vs.forEach(v => { if (seasonOf(v) === last && v.released) lastDay = Math.max(lastDay, Date.parse(v.released) || 0); });
+    m.ownVideos = m.ownVideos || m.videos.length;
     const want = i.seasons.filter(s => s.n > last || (s.n === last && s.count > have[last])).slice(0, 4);
     for (const s of want) {
       let j = null;
@@ -3668,33 +3702,171 @@ function closeDetail() {
 // Stremio keeps one bit per episode: "<an episode id>:<its place in the list>:<the bits, zipped>".
 // The player sets the bit when you finish an episode, so the ticks here follow what you watch.
 let detailNow = null;      // what the open info sheet shows, so it can be redrawn when you come back from the player
-async function watchedIds(id, m) {
-  const out = new Set();
-  const w = String(((library.find(x => x._id === id) || {}).state || {}).watched || '');
+// Stremio's list of watched episodes: "anchorVideoId:anchorLength:base64(zlib(bits))", one bit per video in the
+// list's order, lowest bit first. The anchor lines the bits up again when videos were added since.
+async function unzlib(raw) {
+  if (window.DecompressionStream) return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  // without it, only the plain (uncompressed) blocks written below can be read
+  const out = [];
+  if (raw[0] !== 0x78) throw new Error('not zlib');
+  for (let i = 2; ;) {
+    const head = raw[i], n = raw[i + 1] | raw[i + 2] << 8;
+    if ((head & 6) || ((n ^ 0xffff) !== (raw[i + 3] | raw[i + 4] << 8)) || i + 5 + n > raw.length) throw new Error('cannot be read here');
+    for (let j = 0; j < n; j++) out.push(raw[i + 5 + j]);
+    i += 5 + n;
+    if (head & 1) return Uint8Array.from(out);
+  }
+}
+async function zlib(bytes) {
+  if (window.CompressionStream) return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const out = [0x78, 0x01];
+  for (let i = 0; ;) {
+    const n = Math.min(65535, bytes.length - i), last = i + n >= bytes.length;
+    out.push(last ? 1 : 0, n & 255, n >> 8, ~n & 255, (~n >> 8) & 255);
+    for (let j = 0; j < n; j++) out.push(bytes[i + j]);
+    i += n;
+    if (last) break;
+  }
+  let a = 1, b = 0;
+  bytes.forEach(x => { a = (a + x) % 65521; b = (b + a) % 65521; });
+  out.push(b >> 8, b & 255, a >> 8, a & 255);
+  return Uint8Array.from(out);
+}
+// The watched ids, out of the videos `ids`. strict: null unless every watched bit is accounted for, as is needed
+// before writing the list again (what cannot be placed would be lost).
+async function decodeWatched(w, ids, strict) {
+  const none = strict ? null : new Set();
+  if (!w) return new Set();
   const parts = w.split(':');
-  if (parts.length < 3) return out;
+  if (parts.length < 3) return none;
   const zipped = parts.pop(), place = +parts.pop(), anchor = parts.join(':');
-  const ids = (m.videos || []).map(v => v.id);
   const at = ids.indexOf(anchor);
-  if (at < 0 || !place) return out;
+  if (at < 0 || !place) return none;
   let bits;
-  try {
-    const raw = Uint8Array.from(atob(zipped), c => c.charCodeAt(0));
-    bits = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-  } catch (e) { return out; }
+  try { bits = await unzlib(Uint8Array.from(atob(zipped), c => c.charCodeAt(0))); } catch (e) { return none; }
   // if episodes were added to the list since, the bits are shifted so that the anchor still lines up
-  const shift = place - 1 - at;
-  ids.forEach((v, i) => { const j = i + shift; if (j >= 0 && (j >> 3) < bits.length && (bits[j >> 3] >> (j & 7)) & 1) out.add(v); });
+  const shift = place - 1 - at, out = new Set();
+  for (let j = 0; j < bits.length * 8; j++) {
+    if (!((bits[j >> 3] >> (j & 7)) & 1)) continue;
+    const i = j - shift;
+    if (i >= 0 && i < ids.length) out.add(ids[i]); else if (strict) return null;
+  }
   return out;
 }
+// own: how many of the ids the catalogue itself lists (seasons added from TMDB come after them). The anchor is
+// one of those, so that Stremio finds it.
+async function encodeWatched(set, ids, own) {
+  const bits = new Uint8Array(Math.ceil(ids.length / 8));
+  let last = 0;
+  ids.forEach((v, i) => { if (set.has(v)) { bits[i >> 3] |= 1 << (i & 7); if (i < own) last = i; } });
+  const raw = await zlib(bits);
+  let text = '';
+  raw.forEach(x => { text += String.fromCharCode(x); });
+  const out = ids[last] + ':' + (last + 1) + ':' + btoa(text);
+  // read back what was written: anything short of the same list is not sent
+  const back = await decodeWatched(out, ids, true);
+  if (!back || back.size !== set.size || Array.from(set).some(v => !back.has(v))) throw new Error('could not write the list');
+  return out;
+}
+// Stremio's own order for that list (stremio-core, LibraryItemState::watched_bitfield): by season with the specials (0)
+// first, then by episode, then by date; what has no number comes before everything. Seasons only TMDB knows go last.
+function watchedOrder(m) {
+  const all = m.videos || [], own = m.ownVideos || all.length, once = new Set();
+  const keys = v => { const n = v.episode, numbered = v.season != null && n != null; return [numbered ? +v.season : -Infinity, numbered ? +n : -Infinity, Date.parse(v.released || '') || -Infinity]; };
+  const sorted = list => list.filter(v => v.id && !once.has(v.id) && once.add(v.id)).map(v => ({ id: v.id, k: keys(v) }))
+    .sort((a, b) => { for (let i = 0; i < 3; i++) if (a.k[i] !== b.k[i]) return a.k[i] < b.k[i] ? -1 : 1; return 0; }).map(x => x.id);
+  const mine = sorted(all.slice(0, own));
+  return { ids: mine.concat(sorted(all.slice(own))), own: mine.length };
+}
+async function watchedIds(id, m) {
+  return decodeWatched(String(((library.find(x => x._id === id) || {}).state || {}).watched || ''), watchedOrder(m).ids, false);
+}
+// Changes to one title go one after the other, so that none is lost.
+const itemChains = new Map();
+function inItemOrder(id, job) {
+  const p = (itemChains.get(id) || Promise.resolve()).then(job);
+  itemChains.set(id, p.catch(() => {}));
+  return p;
+}
+const changedAt = x => Date.parse((x && x._mtime) || '') || 0;
+const canMark = (type, id) => /^(tt\d+|kitsu:\d+)$/.test(id) && /^(movie|series|anime)$/.test(type);
+// Marks a film (eps null) or episodes of a series as watched or not, written to Stremio the way Stremio does it.
+// Throws, having written nothing, whenever the result would be in doubt.
+async function writeWatched(type, id, m, eps, on) {
+  if (!libraryOk) throw new Error('library not loaded');
+  const got = await local('/api/library/get?id=' + encodeURIComponent(id));
+  if (!got || !Array.isArray(got.result)) throw new Error('no answer');
+  const theirs = got.result.find(x => x && x._id === id), mine = library.find(x => x._id === id);
+  const old = mine && (!theirs || changedAt(mine) > changedAt(theirs)) ? mine : theirs;
+  if (!old && !on) return;      // Stremio holds nothing about it
+  const now = new Date().toISOString();
+  const was = (old && old.state && typeof old.state === 'object') ? old.state : {};
+  // a title not in the library is made the way playing it does: kept, and not shown in My list
+  const base = old || { _id: id, name: m.name || id, type: type, poster: /^tt/.test(id) ? 'https://images.metahub.space/poster/small/' + id + '/img' : (m.poster || null),
+    posterShape: 'poster', removed: true, temp: true, _ctime: now, behaviorHints: { defaultVideoId: null, featuredVideoId: null, hasScheduledVideos: false } };
+  const st = Object.assign({ lastWatched: now, timeWatched: 0, timeOffset: 0, overallTimeWatched: 0, timesWatched: 0, flaggedWatched: 0, duration: 0, video_id: '', watched: '', noNotif: false }, was);
+  if (!eps) {
+    if (on) Object.assign(st, { timesWatched: Math.max(1, +was.timesWatched || 0), flaggedWatched: 1, timeOffset: 0, timeWatched: 0, lastWatched: now });
+    else Object.assign(st, { timesWatched: 0, flaggedWatched: 0 });
+  } else {
+    const order = watchedOrder(m), ids = order.ids;
+    if (m.viaTmdb || !ids.length || (m.videos || []).some(v => !v.id)) throw new Error('no episode list Stremio would know');
+    const set = await decodeWatched(String(was.watched || ''), ids, true);
+    if (!set) throw new Error('the watched list no longer matches');
+    const marked = new Set(eps.map(v => v.id));
+    if (eps.some(v => ids.indexOf(v.id) < 0)) throw new Error('unknown episode');
+    marked.forEach(v => { if (on) set.add(v); else set.delete(v); });
+    st.watched = await encodeWatched(set, ids, order.own);
+    // the one in progress is done: on to the next, as after it was played to the end
+    if (on && marked.has(st.video_id) && +was.timeOffset > 0) {
+      const order = episodesOf(m).slice().sort((a, b) => (seasonOf(a) === 0) - (seasonOf(b) === 0) || seasonOf(a) - seasonOf(b) || numberOf(a) - numberOf(b));
+      let last = -1;
+      order.forEach((v, i) => { if (marked.has(v.id)) last = i; });
+      const next = order.slice(last + 1).find(v => seasonOf(v) !== 0 && isOut(v));
+      Object.assign(st, { timeWatched: 0, duration: 0, lastWatched: now }, next ? { video_id: next.id, timeOffset: 1 } : { timeOffset: 0 });
+    }
+  }
+  const item = Object.assign({}, base, { _mtime: now, state: st });
+  const r = await local('/api/library/put', { method: 'POST', body: JSON.stringify(item) });
+  if (!r || !r.result || !r.result.success) throw new Error('Stremio refused it');
+  const i = library.findIndex(x => x._id === id);
+  if (i >= 0) library[i] = item; else library.push(item);
+}
+const isOut = v => !(v.released && Date.parse(v.released) > Date.now());
+// What was just tapped and is still being saved is shown at once.
+const marking = new Map();
+let markTurn = 0, detailMarks = null;
+const shownSeen = (key, actual) => (marking.has(key) ? marking.get(key).on : actual);
+async function markWatched(type, id, m, eps, on) {
+  const turn = ++markTurn, keys = eps ? eps.map(v => v.id) : [id];
+  keys.forEach(k => marking.set(id + '|' + k, { on: on, turn: turn }));
+  if (detailMarks) detailMarks();
+  try {
+    await inItemOrder(id, async () => {
+      await writeWatched(type, id, m, eps, on);
+      // Trakt only hears what Stremio took; anime known by Kitsu stay in Stremio
+      if (window.AtriumTL && isImdb(id)) window.AtriumTL.marked(eps ? eps.map(v => ({ id: id, s: seasonOf(v), e: numberOf(v) })) : [{ id: id, s: null, e: null }], on);
+    });
+  } catch (e) { toast(t('Could not save. Try again.')); }
+  keys.forEach(k => { const x = marking.get(id + '|' + k); if (x && x.turn === turn) marking.delete(id + '|' + k); });
+  contCache = await continueItems();
+  redrawContinue();
+  if (detailMarks) await detailMarks();
+}
 const filmSeen = id => { const s = (library.find(x => x._id === id) || {}).state; return !!s && (s.timesWatched > 0 || s.flaggedWatched > 0); };
-// A watched episode: dimmed picture, a tick on it, and "Watched" before its date.
+// A watched episode: dimmed picture, a tick on it, and "Watched" before its date. Can be set again.
 function tickRow(row, done) {
-  if (!done) return;
-  row.classList.add('seen');
-  $('.th', row).appendChild(el('<div class="tick" title="Watched">' + I.check + '</div>'));
+  row.classList.toggle('seen', !!done);
+  const mk = $('.mk', row);
+  if (mk) {
+    const label = t(done ? 'Mark as unwatched' : 'Mark as watched');
+    mk.title = label; mk.setAttribute('aria-label', label); mk.setAttribute('aria-pressed', String(!!done));
+  } else if (done) $('.th', row).appendChild(el('<div class="tick" title="Watched">' + I.check + '</div>'));
   const d = $('.tx b span', row);
-  if (d && !row.classList.contains('soon')) d.textContent = t('Watched') + (d.textContent ? ' · ' + d.textContent : '');
+  if (d && !row.classList.contains('soon')) {
+    if (d.dataset.d == null) d.dataset.d = d.textContent;
+    d.textContent = done ? t('Watched') + (d.dataset.d ? ' · ' + d.dataset.d : '') : d.dataset.d;
+  }
 }
 const seenMark = d => (d ? String(((library.find(x => x._id === d.id) || {}).state || {}).watched || '') : '');
 // Back from the player with an info sheet open: draw it again where it was, with the new ticks.
@@ -3757,7 +3929,7 @@ async function playTitle(type, id, m) {
   play(type, t.videoId, { name: meta.name || name, sub: t.sub + (t.v.name || t.v.title ? ' · ' + (t.v.name || t.v.title) : ''), back: backOf(meta) || backOf(m) });
 }
 async function openDetail(type, id, known, wantSeason, keep) { detailNow = { type, id, known, season: wantSeason };
-  const seq = ++detailSeq;
+  const seq = ++detailSeq; detailMarks = null;
   const veil = $('#veil'), sheet = $('#sheet');
   peekHide();
   if (!veil.classList.contains('on')) detailOpener = document.activeElement;
@@ -3776,7 +3948,7 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
     if (seq === detailSeq) $('.body', sheet).innerHTML = '<div class="empty" style="padding:2rem 0">' + (isOffline() ? t(OFFLINE_TEXT) : 'Could not load this title.') + '</div>';
     return;
   }
-  if (seq !== detailSeq || !m) return; const seen = await watchedIds(id, m); if (seq !== detailSeq) return;
+  if (seq !== detailSeq || !m) return; let seen = await watchedIds(id, m); if (seq !== detailSeq) return;
   if (imdb) { if (type === 'movie') tmdbTrailer(m, type, id); else await within(tmdbSeasons(type, id, m), 2500); if (seq !== detailSeq) return; }
 
   const back = m.background || back0; sheetTrailer(m);
@@ -3788,7 +3960,7 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
 
   // Where you are in this title: Stremio's own note when it is the more recent one (it also
   // points at the next episode), otherwise the most recent episode the player remembers.
-  const ci = contCache.find(x => x.id === id && x.lib) || null;
+  let ci = contCache.find(x => x.id === id && x.lib) || null;
   let cont = null;
   if (!ci) (resumeIndex[loose(m.name)] || []).forEach(e => { if ((e.type === 'movie') === !isSeries && (!cont || e.at > cont.at)) cont = e; });
   let season = wantSeason != null ? wantSeason : (ci && ci.season != null ? ci.season : (cont && cont.season != null ? cont.season : seasons[0]));
@@ -3817,11 +3989,27 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
   // With the keyboard, land on the main button so the arrows carry on from there.
   const land = b => { if (nav.keys && seq === detailSeq) b.focus({ preventScroll: true }); };
 
-  if (!isSeries) { if (filmSeen(id) || (window.AtriumTL && window.AtriumTL.seenFilm(id))) $('.metaline', body).appendChild(el('<span class="tag">Watched</span>'));
+  if (!isSeries) {
+    const filmNow = () => shownSeen(id + '|' + id, filmSeen(id) || !!(window.AtriumTL && window.AtriumTL.seenFilm(id)));
+    let tag = null, mk = null;
+    const showSeen = () => {
+      const done = filmNow();
+      if (done && !tag) { tag = el('<span class="tag">Watched</span>'); $('.metaline', body).appendChild(tag); }
+      else if (!done && tag) { tag.remove(); tag = null; }
+      if (mk) mk.textContent = t(done ? 'Mark as unwatched' : 'Mark as watched');
+    };
+    if (type === 'movie' && canMark(type, id)) {
+      mk = el('<button class="btn more mkf"></button>');
+      mk.style.order = 4;
+      mk.onclick = () => markWatched(type, id, m, null, !filmNow());
+      detailMarks = async () => { if (seq === detailSeq) showSeen(); };
+    }
+    showSeen();
     const info = { name: m.name, back: back, sub: String(m.releaseInfo || m.year || ''), start: ci ? ci.startAt : undefined };
     const b = el('<button class="btn play">' + I.play + t(cont || ci ? 'Resume' : 'Play') + '</button>');
     b.onclick = () => play(type, id, info);
     btns.appendChild(b); btns.appendChild(downloadButton(type, info.vid || id, info));
+    if (mk) btns.appendChild(mk);
     const sec = el('<div><div class="sechead"><h3>Versions</h3><button class="chip">Show versions</button></div><div class="vlist" hidden></div></div>');
     const box = $('.vlist', sec), tog = $('.chip', sec);
     tog.onclick = () => {
@@ -3839,14 +4027,40 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
 
   const chips = el('<div class="seasons"></div>');
   const list = el('<div class="eps"></div>');
-  body.appendChild(el('<div class="sechead"><h3>Episodes</h3></div>'));
+  const head = el('<div class="sechead"><h3>Episodes</h3></div>');
+  const markable = canMark(type, id) && !m.viaTmdb;
+  const all = markable ? el('<button class="chip mks"></button>') : null;
+  if (all) head.appendChild(all);
+  body.appendChild(head);
   body.appendChild(chips); body.appendChild(list);
 
+  let shown = season, armed = 0;
+  const inSeason = s => videos.filter(v => seasonOf(v) === s).sort((a, b) => numberOf(a) - numberOf(b));
+  const epSeen = v => {
+    const s = seasonOf(v), n = numberOf(v), p = progressFor(m.name, s, n, oneSeason);
+    return shownSeen(id + '|' + v.id, seen.has(vid(v)) || !!(p && p.dur && p.pos / p.dur > 0.93) || !!(window.AtriumTL && window.AtriumTL.seenEpisode(id, s, n)));
+  };
+  // the season button: only what has aired counts
+  const aired = () => inSeason(shown).filter(v => v.id && isOut(v));
+  const drawAll = () => {
+    if (!all) return;
+    const eps = aired();
+    all.hidden = !eps.length;
+    all.textContent = t(armed ? 'Tap again to mark as unwatched' : eps.every(epSeen) ? 'Mark season as unwatched' : 'Mark season as watched');
+  };
+  const disarm = () => { clearTimeout(armed); armed = 0; };
+  if (all) all.onclick = () => {
+    const eps = aired(), done = eps.every(epSeen);
+    if (done && !armed) { armed = setTimeout(() => { armed = 0; drawAll(); }, 4000); drawAll(); return; }
+    disarm();
+    markWatched(type, id, m, eps, !done);
+  };
   function drawSeason(s) {
+    shown = s; disarm();
     $$('.chip', chips).forEach(c => c.classList.toggle('on', +c.dataset.s === s));
     list.innerHTML = ''; if (detailNow && detailNow.id === id) detailNow.season = s;
     const now = Date.now();
-    videos.filter(v => seasonOf(v) === s).sort((a, b) => numberOf(a) - numberOf(b)).forEach(v => {
+    inSeason(s).forEach(v => {
       const n = numberOf(v);
       const p = progressFor(m.name, s, n, oneSeason);
       const soon = v.released && Date.parse(v.released) > now;
@@ -3860,6 +4074,12 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
         '<p>' + esc((v.overview || v.description || '').trim()) + '</p></div>' +
         (soon ? '' : '<div class="links"><button class="ver" tabindex="' + (document.documentElement.classList.contains('tv') ? '0' : '-1') + '" title="Other versions (V)">Other versions</button></div>') + '</div>');
       const im = $('img', row); if (im) im.onerror = () => im.remove();
+      row.dataset.v = vid(v);
+      if (!soon && markable && v.id) {
+        const mk = el('<button class="mk" tabindex="' + (document.documentElement.classList.contains('tv') ? '0' : '-1') + '"><i>' + I.check + '</i></button>');
+        mk.onclick = ev => { ev.stopPropagation(); disarm(); markWatched(type, id, m, [v], !epSeen(v)); };
+        $('.th', row).appendChild(mk);
+      }
       if (!soon) {
         const info = epInfo(v);
         if (ci && here) info.start = ci.startAt;
@@ -3873,8 +4093,9 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
           versions(type, vid(v), info, box);
         };
       }
-      tickRow(row, seen.has(vid(v)) || !!(p && p.dur && p.pos / p.dur > 0.93) || !!(window.AtriumTL && window.AtriumTL.seenEpisode(id, s, n))); list.appendChild(row);
+      tickRow(row, epSeen(v)); list.appendChild(row);
     });
+    drawAll();
   }
   seasons.forEach(s => {
     const c = el('<button class="chip">' + (s === 0 ? t('Specials') : t('Season {n}', { n: s })) + '</button>');
@@ -3886,6 +4107,8 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
   drawSeason(season);
 
   // Main button: carry on where you were, otherwise start the first episode.
+  let main = [];
+  const drawMain = () => {
   let target = null, label = t('Play'), start;
   if (ci) {
     target = videos.find(v => vid(v) === ci.videoId);
@@ -3905,9 +4128,32 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
     info.start = start;
     const b = el('<button class="btn play">' + I.play + esc(label) + '</button>');
     b.onclick = () => play(type, vid(target), info);
-    btns.appendChild(b); btns.appendChild(downloadButton(type, info.vid || id, info));
-    land(b);
+    const dl = downloadButton(type, info.vid || id, info);
+    main.forEach(x => x.remove());
+    main = [b, dl];
+    btns.appendChild(b); btns.appendChild(dl);
+    return b;
   }
+  };
+  const first = drawMain();
+  if (first) land(first);
+  // after marking: the rows and buttons are brought up to date where they are, so nothing jumps
+  detailMarks = async () => {
+    const now = await watchedIds(id, m);
+    if (seq !== detailSeq) return;
+    seen = now;
+    ci = contCache.find(x => x.id === id && x.lib) || null;
+    $$('.ep', list).forEach(row => {
+      const v = videos.find(x => vid(x) === row.dataset.v);
+      if (!v || row.classList.contains('soon')) return;
+      const done = epSeen(v), bar = $('.bar', row);
+      tickRow(row, done);
+      row.classList.toggle('cur', !!ci && ci.videoId === row.dataset.v);
+      if (done && bar) bar.remove();
+    });
+    drawAll();
+    drawMain();
+  };
   const like = el('<div></div>');
   body.appendChild(like);
   moreLike(type, m, like, seq);
@@ -4665,6 +4911,10 @@ function renderSR() {
 // The "My list" buttons: add a title to your Stremio library, or take it out again.
 const inList = id => library.some(x => x._id === id && !x.removed && !x.temp);
 async function setInList(m, on) {
+  await inItemOrder(m.id, () => writeInList(m, on));
+  upcomingSoon();
+}
+async function writeInList(m, on) {
   const now = new Date().toISOString();
   const old = library.find(x => x._id === m.id);
   // A title Stremio already knows keeps its watch history; a new one is written the way Stremio writes it.
@@ -4677,7 +4927,8 @@ async function setInList(m, on) {
   };
   const r = await local('/api/library/put', { method: 'POST', body: JSON.stringify(item) });
   if (!r || !r.result || !r.result.success) throw new Error((r && r.error && (r.error.message || r.error)) || 'Stremio refused it');
-  if (old) library[library.indexOf(old)] = item; else library.push(item);
+  const i = library.findIndex(x => x._id === item._id);      // the library may have been read again meanwhile
+  if (i >= 0) library[i] = item; else library.push(item);
 }
 // round = the small circle on a preview card; otherwise the labelled button.
 function listButton(m, last, round) {
@@ -5025,6 +5276,66 @@ $('#closeBtn').onclick = () => window.close();
   document.addEventListener('keydown', first, true);
 })();
 
+// ---------- what is coming (the app's alerts and widget) ----------
+// The app cannot look this up itself: it is handed the episodes of the next 60 days of the shows in My list and in progress.
+const UPCOMING = 'atrium.upcoming', DAY = 86400000;
+let upcomingTimer = 0, upcomingRun = null, upcomingHanded = false;
+const upcomingOn = () => { const H = window.AtriumHost; return !H.isTV && H.appCan('alerts'); };
+const upcomingSend = items => window.AtriumHost.appSend({ cmd: 'upcoming', items: items });
+// signed out: nothing is to be announced any more
+window.AtriumUpcomingClear = () => { try { localStorage.removeItem(UPCOMING); } catch (e) {} clearTimeout(upcomingTimer); if (upcomingOn()) upcomingSend([]); };
+function upcomingSoon() {
+  if (!upcomingOn()) return;
+  clearTimeout(upcomingTimer);
+  upcomingTimer = setTimeout(() => { upcomingRun = (upcomingRun || Promise.resolve()).then(upcoming).catch(() => {}); }, 3000);
+}
+async function upcoming() {
+  if (!libraryOk || !window.AtriumHost.stremioKey()) return;
+  const show = x => x.type === 'series' || x.type === 'anime';
+  const newest = (a, b) => changedAt(b) - changedAt(a);
+  const listed = library.filter(x => show(x) && !x.removed && !x.temp).sort(newest);
+  const going = library.filter(x => show(x) && x.state && x.state.video_id && +x.state.timeOffset > 0 && (!x.removed || x.temp) && listed.indexOf(x) < 0).sort(newest);
+  const shows = listed.concat(going).slice(0, 120);
+  const key = listed.map(x => x._id).sort().join(',');
+  const kept = store.get(UPCOMING, null);
+  if (kept && kept.key === key && Date.now() - kept.at < 12 * 3600000) {
+    if (!upcomingHanded) { upcomingHanded = true; upcomingSend(kept.items); }      // once per start
+    return;
+  }
+  const items = [], missed = new Set();
+  let next = 0, answered = 0;
+  const worker = async () => {
+    while (next < shows.length) {
+      const x = shows[next++], id = x._id;
+      try {
+        metaCache.delete(x.type + '/' + id);      // the list may have grown since it was last asked
+        const meta = await within(getMeta(x.type, id), 12000);
+        if (!meta) throw new Error('no answer');
+        if (isImdb(id)) await within(tmdbSeasons(x.type, id, meta), 5000);
+        answered++;
+        episodesOf(meta).forEach(v => {
+          const at = Date.parse(v.released || ''), s = seasonOf(v), n = numberOf(v);
+          // two days back too: they still read "Out now"
+          if (!at || !s || !n || at < Date.now() - 2 * DAY || at > Date.now() + 60 * DAY) return;
+          const art = isImdb(id) ? 'https://images.metahub.space/background/medium/' + id + '/img' : [meta.background, meta.poster, x.poster].find(u => /^https:\/\//.test(u || '')) || '';
+          items.push({ id: id, vid: v.id || id + ':' + s + ':' + n, type: x.type === 'anime' || !isImdb(id) ? 'anime' : 'series', show: String(meta.name || x.name || ''),
+            season: s, episode: n, name: String(v.name || v.title || ''), date: new Date(at).toISOString(), art: art });
+        });
+      } catch (e) { missed.add(id); }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  if (shows.length && !answered) return;      // nothing answered: what the app has stays
+  if (!window.AtriumHost.stremioKey()) return;
+  // a show that did not answer keeps what was known about it
+  ((kept && kept.items) || []).forEach(i => { if (missed.has(i.id)) items.push(i); });
+  items.sort((a, b) => a.date.localeCompare(b.date) || a.show.localeCompare(b.show) || a.season - b.season || a.episode - b.episode);
+  const out = items.slice(0, 60);
+  store.set(UPCOMING, { at: Date.now(), key: key, items: out });
+  upcomingHanded = true;
+  upcomingSend(out);
+}
+
 // ---------- start-up ----------
 let libraryOk = false;
 async function loadLibrary() {
@@ -5092,6 +5403,7 @@ async function boot() {
   if (window.AtriumDlNative) await offlineStart(); else { loadDownloads(); await loadLibrary(); }
   await refreshResume();
   if (!$('#q').value) render();
+  if (window.AtriumHost.stremioKey()) upcomingSoon(); else window.AtriumUpcomingClear();
   if (location.pathname === '/') local('/api/ok').catch(() => {});      // up and running: the server keeps a copy of this version
 
   // Back from the player: put the starting screen away and bring "Continue watching" up to date.
@@ -5109,6 +5421,7 @@ async function boot() {
     const open = $('#veil').classList.contains('on') ? detailNow : null, before = contMark() + seenMark(open);
     await loadLibrary();
     await refreshResume();
+    upcomingSoon();
     if (contMark() + seenMark(open) === before) return; if (open) reopen(open);
     const top = tab === 'home' && !$('#q').value && !$('#veil').classList.contains('on') && window.scrollY < 60;
     if (top) render(); else redrawContinue();
@@ -5948,6 +6261,7 @@ boot();
     generation++;
     [K.tok, K.at, K.snap, K.ops, K.queue, K.watched, K.eps, K.played].forEach(drop);
     seen = null;
+    hand = [];
     if (message) { write(K.msg, message); toast(t(message), { ms: 6000 }); } else drop(K.msg);
     redraw();
   }
@@ -6033,7 +6347,7 @@ boot();
   const sameItem = x => x.id + ':' + (x.s == null ? '' : x.s) + ':' + (x.e == null ? '' : x.e);
   function queueAdd(item) {
     if (!connected()) return;
-    keep(K.queue, queueList().filter(x => sameItem(x) !== sameItem(item)).concat([item]).slice(-200));
+    keep(K.queue, queueList().filter(x => sameItem(x) !== sameItem(item)).concat([item]).slice(-2000));
   }
   function historyBody(items) {
     const movies = [], shows = new Map();
@@ -6046,19 +6360,51 @@ boot();
     });
     return { movies: movies, shows: Array.from(shows, ([id, seasons]) => ({ ids: { imdb: id }, seasons: Array.from(seasons, ([number, episodes]) => ({ number: number, episodes: episodes })) })) };
   }
+  // off: to be taken out of the history
+  const sentAs = x => sameItem(x) + x.at + (x.off ? '-' : '');
   let flushingHistory = null;
   function flushHistory() {
     if (!flushingHistory) flushingHistory = (async () => {
-      const items = queueList();
-      if (!items.length || !connected() || full.history || H.offline()) return;
-      const r = await api('POST', '/sync/history', historyBody(items));
-      if (r.status === 420) { accountFull('history'); return; }
-      if (later(r)) return;
-      const sent = new Set(items.map(x => sameItem(x) + x.at));
-      const left = queueList().filter(x => !sent.has(sameItem(x) + x.at));
-      if (left.length) keep(K.queue, left); else drop(K.queue);
+      const tried = new Set();
+      for (;;) {
+        // what was queued while a request was on its way goes in the next round
+        const items = queueList().filter(x => !tried.has(sentAs(x)));
+        if (!items.length || !connected() || H.offline()) return;
+        const off = !!items[0].off, batch = items.filter(x => !!x.off === off);
+        batch.forEach(x => tried.add(sentAs(x)));
+        if (!off && full.history) continue;
+        const r = await api('POST', off ? '/sync/history/remove' : '/sync/history', historyBody(batch));
+        if (r.status === 420) { accountFull('history'); continue; }
+        if (later(r)) return;
+        const sent = new Set(batch.map(sentAs));
+        const left = queueList().filter(x => !sent.has(sentAs(x)));
+        if (left.length) keep(K.queue, left); else drop(K.queue);
+      }
     })().catch(() => {}).then(() => { flushingHistory = null; });
     return flushingHistory;
+  }
+  // Marked or unmarked by hand: shown at once, and sent (or kept until it can be). A later change replaces an earlier one.
+  let hand = [];      // this session's changes, so that an answer asked for before them cannot undo them
+  function apply(cache, x) {
+    if (x.e == null) { cache.m = cache.m.filter(id => id !== x.id); if (!x.off) cache.m.push(x.id); return; }
+    const show = cache.s[x.id] = cache.s[x.id] || {}, list = (show[x.s] || []).filter(n => n !== x.e);
+    if (!x.off) list.push(x.e);
+    show[x.s] = list;
+  }
+  function marked(items, on) {
+    if (!connected()) return;
+    const at = new Date().toISOString(), cache = seenCache();
+    items.filter(m => isTT(m.id)).forEach(m => {
+      const had = m.e == null ? cache.m.indexOf(m.id) >= 0 : ((cache.s[m.id] || {})[m.s] || []).indexOf(m.e) >= 0;
+      const x = { id: m.id, s: m.s, e: m.e, at: at, off: !on };
+      // already on Trakt: marking it again would only add a second play
+      if (!(on && had)) queueAdd(x);
+      apply(cache, x);
+      hand = hand.filter(y => sameItem(y) !== sameItem(x)).concat([Object.assign({ when: Date.now() }, x)]).slice(-2000);
+      if (!on) keep(K.played, playedList().filter(id => id !== m.id));
+    });
+    if (!write(K.watched, cache)) drop(K.watched);
+    flushHistory();
   }
 
   // ---------- watching ----------
@@ -6185,7 +6531,7 @@ boot();
   }
   // watched on Trakt (a film, or any episode of a show), waiting to be told so, or finished on this device
   const watchedAny = id => seenCache().m.indexOf(id) >= 0 || Object.values(seenCache().s[id] || {}).some(l => l.length) ||
-    queueList().some(x => x.id === id) || playedList().indexOf(id) >= 0;
+    queueList().some(x => x.id === id && !x.off) || playedList().indexOf(id) >= 0;
   // watchedKnown: the watched history was read in this round; without it nothing is removed
   async function syncList(watchedKnown) {
     const gen = generation;
@@ -6249,7 +6595,7 @@ boot();
   let seen = null;
   const seenCache = () => seen || (seen = read(K.watched, null) || { act: '', m: [], s: {} });
   async function pullWatched() {
-    const gen = generation;
+    const gen = generation, started = Date.now();
     const r = await api('GET', '/sync/last_activities'), a = r.status === 200 ? parse(r.text) : null;
     if (!a) return false;
     const act = String((a.movies || {}).watched_at) + '|' + String((a.episodes || {}).watched_at);
@@ -6276,6 +6622,8 @@ boot();
       (x.seasons || []).forEach(season => { (s[id] = s[id] || {})[+season.number] = (season.episodes || []).map(v => +v.number); });
     });
     seen = { act: act, m: m, s: s };
+    // what was changed by hand and Trakt may not know yet stays as chosen
+    queueList().concat(hand.filter(x => x.when >= started)).forEach(x => apply(seen, x));
     if (!write(K.watched, seen)) drop(K.watched);      // too big for this device: kept until the page is closed
     return true;
   }
@@ -6402,7 +6750,7 @@ boot();
     redraw();
   }
 
-  window.AtriumTL = { settingsHTML, bind, watch, listChanged, seenFilm, seenEpisode };
+  window.AtriumTL = { settingsHTML, bind, watch, listChanged, seenFilm, seenEpisode, marked };
 
   // ---------- start ----------
   const wake = () => { if (connected()) sync(false); };
