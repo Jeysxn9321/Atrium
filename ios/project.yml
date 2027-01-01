@@ -4,6 +4,7 @@ options:
   deploymentTarget:
     iOS: "15.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -22,6 +23,8 @@ targets:
       path: Atrium/Info.plist
       properties:
         CFBundleDisplayName: Atrium
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, fr]
         CFBundleURLTypes:
           - CFBundleURLSchemes:
               - atrium
@@ -80,6 +83,8 @@ targets:
       path: AtriumWidgets/Info.plist
       properties:
         CFBundleDisplayName: Atrium Widgets
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, fr]
         CFBundleShortVersionString: "1.1"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:

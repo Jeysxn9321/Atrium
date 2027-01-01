@@ -72,12 +72,12 @@ extension VLCMediaPlayer {
     private static func label(_ t: VLCMediaPlayer.Track) -> String {
         // VLC writes some languages twice, "[Spanish; Castilian]": the first is enough
         let name = t.trackName.replacingOccurrences(of: ";[^\\]]*(?=\\]$)", with: "", options: .regularExpression)
-        guard let lang = t.language, !lang.isEmpty, !name.contains("[") else { return name.isEmpty ? "Track" : name }
+        guard let lang = t.language, !lang.isEmpty, !name.contains("[") else { return name.isEmpty ? tr("Track") : name }
         return name.isEmpty ? "[\(lang)]" : "\(name) [\(lang)]"
     }
     private static func numbers(_ count: Int) -> [NSNumber] { [-1] + (0..<count).map { NSNumber(value: $0) } }
 
-    var audioTrackNames: [String] { ["Off"] + audioTracks.map(Self.label) }
+    var audioTrackNames: [String] { [tr("Off")] + audioTracks.map(Self.label) }
     var audioTrackIndexes: [NSNumber] { Self.numbers(audioTracks.count) }
     var currentAudioTrackIndex: Int32 {
         get { Int32(audioTracks.firstIndex { $0.isSelected } ?? -1) }
@@ -87,7 +87,7 @@ extension VLCMediaPlayer {
         }
     }
 
-    var videoSubTitlesNames: [String] { ["Off"] + textTracks.map(Self.label) }
+    var videoSubTitlesNames: [String] { [tr("Off")] + textTracks.map(Self.label) }
     var videoSubTitlesIndexes: [NSNumber] { Self.numbers(textTracks.count) }
     var currentVideoSubTitleIndex: Int32 {
         get { Int32(textTracks.firstIndex { $0.isSelected } ?? -1) }

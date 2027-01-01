@@ -2,6 +2,7 @@ import UIKit
 import WebKit
 import AVFoundation
 import WidgetKit
+import Network
 
 /// The Atrium page, full screen. The page is the one hosted on GitHub, so every update to it arrives by itself.
 /// What the page cannot do, this app does: play a video with VLC's engine (any format, any sound track), and
@@ -21,6 +22,17 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var startupAudioEngine: AVAudioEngine?
     private var startupAudioNode: AVAudioPlayerNode?
     private var preparedStartupBuffer: AVAudioPCMBuffer?
+    // Without the network, or with the site down, the copy of the page that came with the app is shown.
+    private var showingCopy = false
+    private var copyNavigation: WKNavigation?
+    private var answerTimeout: DispatchWorkItem?
+    private let offlineBanner = UIStackView()
+    private let failedScreen = UIView()
+    private var retryButtons: [UIButton] = []
+    private let network = NWPathMonitor()
+    private var networkWasDown = false
+    private var returnWanted = false     // the network is back, and the online page waits for a quiet moment
+    private var probing = false
     private let startupAudioQueue = DispatchQueue(label: "atrium.intro.audio", qos: .userInitiated)
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
@@ -35,6 +47,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         config.mediaTypesRequiringUserActionForPlayback = []
         config.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 AtriumApp/1"
         config.userContentController.add(WeakHandler(self), name: "atrium")
+        // tells the page what this version of the app can do, so that it offers nothing more
+        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report'];",
+                                                                injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // Read only visible catalogue titles from the trusted Atrium page.
         // No credentials, account tokens, or playback URLs are sent to widgets.
         let widgetSync = """
@@ -64,8 +79,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             }
             function byTitle(name) {
               return rows.find(function(row) {
+                // data-k keeps the English name when the page is in French
                 var heading = row.querySelector('h2,h3,.rowtitle,.row-title');
-                return heading && heading.textContent.trim().toLowerCase().startsWith(name);
+                var text = row.dataset.k || (heading && heading.textContent.trim().toLowerCase()) || '';
+                return text.startsWith(name);
               });
             }
             var snapshot = {
@@ -125,8 +142,186 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             web.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
+        buildOfflineViews()
+        watchNetwork()
         prepareStartupAudio()
+        loadOnline()
+    }
+
+    // MARK: the online page, and the copy for when it cannot be reached
+
+    private func loadOnline() {
+        answerTimeout?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.web.stopLoading()
+            self?.loadFailed()
+        }
+        answerTimeout = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: work)
         web.load(URLRequest(url: WebViewController.home))
+    }
+
+    /// The copy is loaded with the site's own address as its base: the same origin, so the sign-in and everything else
+    /// kept in localStorage is there, and messages come from the same host as always (the check is unchanged).
+    private func loadFailed() {
+        answerTimeout?.cancel()
+        if let file = Bundle.main.url(forResource: "index", withExtension: "html"),
+           let html = try? String(contentsOf: file, encoding: .utf8) {
+            showingCopy = true
+            copyNavigation = web.loadHTMLString(html, baseURL: WebViewController.home)
+            failedScreen.isHidden = true
+            offlineBanner.isHidden = false
+            view.bringSubviewToFront(offlineBanner)
+        } else {
+            showingCopy = false
+            offlineBanner.isHidden = true
+            failedScreen.isHidden = false
+            view.bringSubviewToFront(failedScreen)
+        }
+    }
+
+    private var needsRetry: Bool { showingCopy || !failedScreen.isHidden }
+
+    private func retryButton() -> UIButton {
+        var look = UIButton.Configuration.filled()
+        look.title = tr("Retry")
+        look.baseBackgroundColor = UIColor(red: 0.898, green: 0.035, blue: 0.078, alpha: 1)
+        look.baseForegroundColor = .white
+        look.cornerStyle = .capsule
+        let button = UIButton(type: .system)
+        button.configuration = look
+        button.addTarget(self, action: #selector(retryTapped), for: .touchUpInside)
+        retryButtons.append(button)
+        return button
+    }
+
+    private func buildOfflineViews() {
+        let word = UILabel()
+        word.text = tr("Offline copy")
+        word.textColor = .white
+        word.font = .systemFont(ofSize: 14, weight: .semibold)
+        offlineBanner.addArrangedSubview(word)
+        offlineBanner.addArrangedSubview(retryButton())
+        offlineBanner.axis = .horizontal
+        offlineBanner.spacing = 12
+        offlineBanner.alignment = .center
+        offlineBanner.isLayoutMarginsRelativeArrangement = true
+        offlineBanner.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 6)
+        offlineBanner.backgroundColor = UIColor(white: 0.12, alpha: 0.96)
+        offlineBanner.layer.cornerRadius = 24
+        offlineBanner.translatesAutoresizingMaskIntoConstraints = false
+        offlineBanner.isHidden = true
+        view.addSubview(offlineBanner)
+
+        let title = UILabel()
+        title.text = tr("Atrium can't be reached")
+        title.textColor = .white
+        title.font = .systemFont(ofSize: 20, weight: .bold)
+        let hint = UILabel()
+        hint.text = tr("Check the connection and try again.")
+        hint.textColor = UIColor.white.withAlphaComponent(0.7)
+        hint.font = .systemFont(ofSize: 15)
+        for label in [title, hint] { label.numberOfLines = 0; label.textAlignment = .center }
+        let stack = UIStackView(arrangedSubviews: [title, hint, retryButton()])
+        stack.axis = .vertical
+        stack.spacing = 14
+        stack.alignment = .center
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        failedScreen.backgroundColor = view.backgroundColor
+        failedScreen.translatesAutoresizingMaskIntoConstraints = false
+        failedScreen.isHidden = true
+        failedScreen.addSubview(stack)
+        view.addSubview(failedScreen)
+        NSLayoutConstraint.activate([
+            failedScreen.topAnchor.constraint(equalTo: view.topAnchor), failedScreen.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            failedScreen.leadingAnchor.constraint(equalTo: view.leadingAnchor), failedScreen.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            stack.centerYAnchor.constraint(equalTo: failedScreen.centerYAnchor),
+            stack.leadingAnchor.constraint(equalTo: failedScreen.leadingAnchor, constant: 32),
+            stack.trailingAnchor.constraint(equalTo: failedScreen.trailingAnchor, constant: -32),
+            // above the page's tab bar
+            offlineBanner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            offlineBanner.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -64),
+        ])
+    }
+
+    private func watchNetwork() {
+        network.pathUpdateHandler = { [weak self] path in
+            let up = path.status == .satisfied
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if !up {
+                    self.networkWasDown = true
+                } else if self.networkWasDown {
+                    self.networkWasDown = false
+                    if self.needsRetry {
+                        self.returnWanted = true   // a moment later: names do not resolve the instant the network is back
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.returnWhenQuiet() }
+                    }
+                }
+            }
+        }
+        network.start(queue: DispatchQueue(label: "atrium.network"))
+    }
+
+    /// By itself only when nothing is playing and no sheet is open; otherwise it looks again a little later.
+    private func returnWhenQuiet() {
+        guard returnWanted, needsRetry else { returnWanted = false; return }
+        let later = { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { self?.returnWhenQuiet() }
+        }
+        guard player == nil, presentedViewController == nil else { later(); return }
+        if !failedScreen.isHidden { retry(); returnWanted = false; return }
+        // the page's info sheet, settings (not the first sign-in), its own player, the starting screen, any playing video
+        let busy = "!!(document.querySelector('#veil.on, #setup:not([data-first]), #vp, #launch.on') || " +
+            "Array.from(document.querySelectorAll('video')).some(function (v) { return !v.paused; }))"
+        web.evaluateJavaScript(busy) { [weak self] result, _ in
+            guard let self, self.returnWanted else { return }
+            if result as? Bool == true || self.player != nil { later(); return }
+            self.returnWanted = false
+            self.retry()
+        }
+    }
+
+    @objc private func retryTapped() { retry() }
+
+    /// Asks the site first, so that the copy stays on screen when it still cannot be reached.
+    private func retry() {
+        guard !probing else { return }
+        probing = true
+        retryButtons.forEach { $0.isEnabled = false }
+        var ask = URLRequest(url: WebViewController.home, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
+        ask.httpMethod = "HEAD"
+        URLSession.shared.dataTask(with: ask) { [weak self] _, response, _ in
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.probing = false
+                self.retryButtons.forEach { $0.isEnabled = true }
+                guard (200..<400).contains(status), self.player == nil else { return }
+                self.showingCopy = false
+                self.offlineBanner.isHidden = true
+                self.failedScreen.isHidden = true
+                self.loadOnline()
+            }
+        }.resume()
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        let e = error as NSError
+        // cancelled: another load took its place; 102: a navigation this app turned down
+        if e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled { return }
+        if e.domain == "WebKitErrorDomain" && e.code == 102 { return }
+        loadFailed()
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if navigationResponse.isForMainFrame, let http = navigationResponse.response as? HTTPURLResponse,
+           http.url?.host == WebViewController.host, http.statusCode >= 500 || http.statusCode == 404 {
+            decisionHandler(.cancel)
+            loadFailed()
+            return
+        }
+        decisionHandler(.allow)
     }
 
     // MARK: messages from the page
@@ -213,19 +408,17 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             let title = (body["title"] as? String) ?? ""
             let start = (body["start"] as? Double) ?? 0
             let lang = (body["lang"] as? String) ?? "eng"
-            let store = UserDefaults(suiteName: AppGroup.id)
-            var snapshot = store?.data(forKey: "snapshot").flatMap {
-                (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any]
-            } ?? [:]
-            snapshot["nowPlaying"] = ["id": url.absoluteString, "title": title, "subtitle": "Playing in Atrium"]
-            if let data = try? JSONSerialization.data(withJSONObject: snapshot) {
-                store?.set(data, forKey: "snapshot")
-                WidgetCenter.shared.reloadAllTimelines()
-            }
+            showNowPlaying(url: url, title: title)
             let subs = ((body["subs"] as? String) ?? "").split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }
             var air: URL? = nil   // an MP4 of the same title, for AirPlay
             if let a = body["air"] as? String, let u = URL(string: a), u.scheme == "https" { air = u }
             let p = PlayerViewController(url: url, title: title, start: start, audioLanguage: lang, subtitleLanguages: subs, airURL: air)
+            p.itemKey = (body["key"] as? String) ?? ""
+            p.onNextSoon = { [weak self] key in self?.tell("nextsoon", ["key": key]) }
+            p.onSwitched = { [weak self] key, address, name in
+                self?.showNowPlaying(url: address, title: name)
+                self?.tell("switched", ["key": key])
+            }
             p.onProgress = { [weak self] pos, dur, ended in
                 self?.tell("progress", ["pos": pos, "dur": dur, "ended": ended])
             }
@@ -245,10 +438,33 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             player = p
             web.pauseAllMediaPlayback { }
             present(p, animated: true)
+        case "next":
+            guard let player, let key = body["key"] as? String, let after = body["after"] as? String,
+                  let s = body["url"] as? String, let url = URL(string: s), url.scheme == "https" else { return }
+            let subs = ((body["subs"] as? String) ?? "").split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }
+            var air: URL? = nil
+            if let a = body["air"] as? String, let u = URL(string: a), u.scheme == "https" { air = u }
+            player.setNext(NextEpisode(key: key, url: url, title: (body["title"] as? String) ?? "",
+                                       start: (body["start"] as? Double) ?? 0, language: (body["lang"] as? String) ?? "eng",
+                                       subtitles: subs, air: air, auto: (body["auto"] as? Bool) ?? true), after: after)
+        case "report":
+            if presentedViewController == nil { CrashReports.share(from: self, source: nil) }
         case "open":
             if let s = body["url"] as? String, let url = URL(string: s), Self.okSchemes.contains(url.scheme ?? "") { UIApplication.shared.open(url) }
         default:
             break
+        }
+    }
+
+    private func showNowPlaying(url: URL, title: String) {
+        let store = UserDefaults(suiteName: AppGroup.id)
+        var snapshot = store?.data(forKey: "snapshot").flatMap {
+            (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any]
+        } ?? [:]
+        snapshot["nowPlaying"] = ["id": url.absoluteString, "title": title, "subtitle": tr("Playing in Atrium")]
+        if let data = try? JSONSerialization.data(withJSONObject: snapshot) {
+            store?.set(data, forKey: "snapshot")
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
@@ -294,6 +510,12 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     // This original sonic logo is synthesized locally: there is no audio file
     // in the Web app. Native playback avoids WebKit's autoplay restrictions.
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        answerTimeout?.cancel()   // the site (or the copy) answered
+        // any other page than the copy comes from the site: the page reloading itself can bring it back too
+        if showingCopy && navigation !== copyNavigation {
+            showingCopy = false
+            offlineBanner.isHidden = true
+        }
         guard !startupAudioPlayed,
               webView.url?.host == Self.host else { return }
         startupAudioPlayed = true

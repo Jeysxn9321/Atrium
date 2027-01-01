@@ -1,0 +1,136 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Continue watching": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre la lecture"
+          }
+        }
+      }
+    },
+    "Discover": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Découvrir"
+          }
+        }
+      }
+    },
+    "My list": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ma liste"
+          }
+        }
+      }
+    },
+    "Nothing is playing right now.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune lecture en cours."
+          }
+        }
+      }
+    },
+    "Now playing": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lecture"
+          }
+        }
+      }
+    },
+    "Open Atrium once to get your Somnia films.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Atrium une fois pour obtenir les films Somnia."
+          }
+        }
+      }
+    },
+    "Open Atrium to see what is popular.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Atrium pour voir les titres populaires."
+          }
+        }
+      }
+    },
+    "Popular now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Populaires"
+          }
+        }
+      }
+    },
+    "Somnia · 3 for today": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somnia · 3 pour aujourd’hui"
+          }
+        }
+      }
+    },
+    "Three films from Somnia, new every day.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trois films de Somnia, nouveaux chaque jour."
+          }
+        }
+      }
+    },
+    "What you are watching shows up here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les titres en cours de visionnement s’affichent ici."
+          }
+        }
+      }
+    },
+    "Your Atrium titles, at a glance.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les titres d’Atrium, en un coup d’œil."
+          }
+        }
+      }
+    },
+    "Your saved titles show up here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les titres enregistrés s’affichent ici."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

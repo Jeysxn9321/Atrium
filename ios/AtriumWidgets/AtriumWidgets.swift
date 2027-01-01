@@ -101,18 +101,18 @@ enum AtriumKind: String, CaseIterable {
     case nowPlaying = "atrium.now"
     var title: String {
         switch self {
-        case .continueWatching: return "Continue watching"
-        case .discover: return "Popular now"
-        case .library: return "My list"
-        case .nowPlaying: return "Now playing"
+        case .continueWatching: return NSLocalizedString("Continue watching", comment: "")
+        case .discover: return NSLocalizedString("Popular now", comment: "")
+        case .library: return NSLocalizedString("My list", comment: "")
+        case .nowPlaying: return NSLocalizedString("Now playing", comment: "")
         }
     }
     var gallery: String {
         switch self {
-        case .continueWatching: return "Continue watching"
-        case .discover: return "Discover"
-        case .library: return "My list"
-        case .nowPlaying: return "Now playing"
+        case .continueWatching: return NSLocalizedString("Continue watching", comment: "")
+        case .discover: return NSLocalizedString("Discover", comment: "")
+        case .library: return NSLocalizedString("My list", comment: "")
+        case .nowPlaying: return NSLocalizedString("Now playing", comment: "")
         }
     }
     func items(in data: AtriumSnapshot) -> [AtriumItem] {
@@ -278,10 +278,10 @@ struct AtriumWidgetView: View {
 
     private var emptyMessage: String {
         switch kind {
-        case .continueWatching: return "What you are watching shows up here."
-        case .discover: return "Open Atrium to see what is popular."
-        case .library: return "Your saved titles show up here."
-        case .nowPlaying: return "Nothing is playing right now."
+        case .continueWatching: return NSLocalizedString("What you are watching shows up here.", comment: "")
+        case .discover: return NSLocalizedString("Open Atrium to see what is popular.", comment: "")
+        case .library: return NSLocalizedString("Your saved titles show up here.", comment: "")
+        case .nowPlaying: return NSLocalizedString("Nothing is playing right now.", comment: "")
         }
     }
 }

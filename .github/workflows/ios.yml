@@ -44,6 +44,14 @@ jobs:
         run: |
           set -o pipefail
           ios/fetch-vlc.sh 2>&1 | tee logs/vlc.log
+      # The page as it is online today goes inside the app, for when the phone has no network or the site is down.
+      # Without it the app still builds, and shows a Retry screen instead. It must be there before xcodegen runs.
+      - name: Copy of the page for offline use
+        run: |
+          mkdir -p ios/Atrium/Offline
+          curl -sSfL --retry 3 --max-time 60 -o ios/Atrium/Offline/index.html https://jeysxn9321.github.io/Atrium/index.html \
+            && grep -q '<title>Atrium</title>' ios/Atrium/Offline/index.html \
+            || { echo "::warning::no offline copy of the page in this build"; rm -f ios/Atrium/Offline/index.html; }
       - name: Generate the project
         run: |
           set -o pipefail
@@ -116,3 +124,12 @@ jobs:
           git add logs
           git commit -q -m "build log for ${{ github.sha }}"
           git push -f origin HEAD:ci-logs
+      # What turns the addresses of a crash report into function names. Kept 90 days.
+      - name: Keep the crash report symbols
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-${{ github.run_number }}
+          path: ios/build/Atrium.xcarchive/dSYMs/Atrium*.dSYM
+          if-no-files-found: ignore

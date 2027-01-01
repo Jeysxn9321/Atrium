@@ -10,18 +10,21 @@ import VLCKit
 final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGestureRecognizerDelegate {
     var onProgress: ((Double, Double, Bool) -> Void)?   // position and length in seconds, and whether it ended
     var onClose: (() -> Void)?
+    var onNextSoon: ((String) -> Void)?                // about 90 s are left of the episode with this key
+    var onSwitched: ((String, URL, String) -> Void)?   // now playing the next one: its key, address and title
 
-    private let url: URL
-    private let titleText: String
+    // these change when the next episode takes over this screen
+    private var url: URL
+    private var titleText: String
     private let startAt: Double
-    private let language: String
+    private var language: String
 
     private var player = VLCEngine.makePlayer()   // a fresh one each time the picture moves to or from a TV
     private let videoView = UIView()
     private let renderView = FilmPictureView()       // what VLC draws into: in videoView, or on the TV's own window
 
     // Play on TV
-    private let airURL: URL?                // an MP4 of the same title, for AirPlay. Never logged.
+    private var airURL: URL?                // an MP4 of the same title, for AirPlay. Never logged.
     private let tvButton = UIButton(type: .system)
     private let tableTVButton = UIButton(type: .system)
     private var discoverers: [VLCRendererDiscoverer] = []
@@ -126,6 +129,21 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private var subtitleLanguages: [String] = []
     private var pickedSubs = false
 
+    // The next episode: the page hands it over near the end, the offer shows in the last 10 seconds.
+    var itemKey = ""                  // the page's id of what plays; empty with an older page: nothing is asked
+    private var upcoming: NextEpisode?
+    private var askedNext = false
+    private var nextDismissed = false
+    private var nextAfterEnd = false  // the episode is over and the offer is what is left
+    private var nextLeft = 0
+    private var nextTimer: Timer?
+    private var swappedAt = Date.distantPast
+    private let nextBox = UIView()
+    private let nextRing = CountdownRing()
+    private let nextCount = UILabel()
+    private let nextName = UILabel()
+    private let tableTitle = UILabel()
+
     init(url: URL, title: String, start: Double, audioLanguage: String, subtitleLanguages: [String] = [], airURL: URL? = nil) {
         self.airURL = airURL
         self.subtitleLanguages = subtitleLanguages.map { $0.lowercased() }.filter { !$0.isEmpty }
@@ -220,6 +238,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             controls.leadingAnchor.constraint(equalTo: view.leadingAnchor), controls.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         buildControls()
+        buildNextBox()
         buildTabletopControls()
         configureTabletopShortcut()
         installAutomaticTabletopDetection()
@@ -286,30 +305,30 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         pipButton.translatesAutoresizingMaskIntoConstraints = false
         pipButton.tintColor = .white
         pipButton.setImage(AVPictureInPictureController.pictureInPictureButtonStartImage, for: .normal)
-        pipButton.accessibilityLabel = "Picture in Picture"
+        pipButton.accessibilityLabel = tr("Picture in Picture")
         pipButton.isHidden = true
         pipButton.addTarget(self, action: #selector(pipTapped), for: .touchUpInside)
         controls.addSubview(pipButton)
         closeButton.setImage(symbol("xmark"), for: .normal)
-        closeButton.accessibilityLabel = "Close"
+        closeButton.accessibilityLabel = tr("Close")
         closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
         tvButton.setImage(symbol("tv"), for: .normal)
-        tvButton.accessibilityLabel = "Play on TV"
+        tvButton.accessibilityLabel = tr("Play on TV")
         tvButton.addTarget(self, action: #selector(tvTapped(_:)), for: .touchUpInside)
         audioButton.setImage(symbol("waveform"), for: .normal)
         audioButton.showsMenuAsPrimaryAction = true
         subtitleButton.setImage(symbol("captions.bubble"), for: .normal)
         subtitleButton.showsMenuAsPrimaryAction = true
         fitButton.setImage(symbol("arrow.up.left.and.arrow.down.right"), for: .normal)
-        fitButton.accessibilityLabel = "Toggle full screen video crop"
-        fitButton.accessibilityHint = "Switch between filling the screen and showing the whole picture"
+        fitButton.accessibilityLabel = tr("Toggle full screen video crop")
+        fitButton.accessibilityHint = tr("Switch between filling the screen and showing the whole picture")
         fitButton.addTarget(self, action: #selector(fitTapped), for: .touchUpInside)
         speedButton.setTitle("1×", for: .normal)
         speedButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .bold)
-        speedButton.accessibilityLabel = "Playback speed"
+        speedButton.accessibilityLabel = tr("Playback speed")
         speedButton.addTarget(self, action: #selector(speedTapped), for: .touchUpInside)
         tableModeButton.setImage(symbol("rectangle.split.2x1"), for: .normal)
-        tableModeButton.accessibilityLabel = "Tabletop mode"
+        tableModeButton.accessibilityLabel = tr("Tabletop mode")
         tableModeButton.addTarget(self, action: #selector(toggleTabletop), for: .touchUpInside)
         playButton.setImage(symbol("pause.fill", 40), for: .normal)
         playButton.addTarget(self, action: #selector(playTapped), for: .touchUpInside)
@@ -330,7 +349,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         messageLabel.font = .systemFont(ofSize: 18, weight: .semibold)
         messageLabel.textAlignment = .center
         messageLabel.numberOfLines = 0
-        messageLabel.text = "Loading…"
+        messageLabel.text = tr("Loading…")
         view.addSubview(messageLabel)
         gestureHint.translatesAutoresizingMaskIntoConstraints = false
         gestureHint.textColor = .white
@@ -419,7 +438,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         tableModeButton.layer.cornerRadius = 22
         tableModeButton.layer.borderColor = UIColor.white.withAlphaComponent(0.28).cgColor
         tableModeButton.layer.borderWidth = 1
-        tableModeButton.accessibilityLabel = "Activate Atrium tabletop mode"
+        tableModeButton.accessibilityLabel = tr("Activate Atrium tabletop mode")
         let safe = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
             tableModeButton.topAnchor.constraint(equalTo: safe.topAnchor, constant: 66),
@@ -555,29 +574,29 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             return stack
         }
 
-        let close = tile("xmark", "Close video", #selector(closeTapped))
-        let back = tile("gobackward.10", "Back 10 seconds", #selector(backTapped))
-        let forward = tile("goforward.10", "Forward 10 seconds", #selector(forwardTapped))
-        configureTile(tablePlay, "Play or pause")
+        let close = tile("xmark", tr("Close video"), #selector(closeTapped))
+        let back = tile("gobackward.10", tr("Back 10 seconds"), #selector(backTapped))
+        let forward = tile("goforward.10", tr("Forward 10 seconds"), #selector(forwardTapped))
+        configureTile(tablePlay, tr("Play or pause"))
         tablePlay.backgroundColor = UIColor(red: 0.21, green: 0.24, blue: 0.31, alpha: 1)
         tablePlay.setImage(symbol("pause.fill", 29), for: .normal)
         tablePlay.addTarget(self, action: #selector(playTapped), for: .touchUpInside)
-        configureTile(tableAudioButton, "Audio tracks")
+        configureTile(tableAudioButton, tr("Audio tracks"))
         tableAudioButton.setImage(symbol("waveform", 20), for: .normal)
         tableAudioButton.showsMenuAsPrimaryAction = true
-        configureTile(tableSubtitleButton, "Subtitles")
+        configureTile(tableSubtitleButton, tr("Subtitles"))
         tableSubtitleButton.setImage(symbol("captions.bubble", 20), for: .normal)
         tableSubtitleButton.showsMenuAsPrimaryAction = true
-        configureTile(tableSpeedButton, "Playback speed")
+        configureTile(tableSpeedButton, tr("Playback speed"))
         tableSpeedButton.setTitle("1×", for: .normal)
         tableSpeedButton.setTitleColor(.white, for: .normal)
         tableSpeedButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         tableSpeedButton.addTarget(self, action: #selector(speedTapped), for: .touchUpInside)
-        configureTile(tableFitButton, "Fit or fill video")
+        configureTile(tableFitButton, tr("Fit or fill video"))
         tableFitButton.setImage(symbol("arrow.up.left.and.arrow.down.right", 20), for: .normal)
         tableFitButton.addTarget(self, action: #selector(fitTapped), for: .touchUpInside)
 
-        configureTile(tableTVButton, "Play on TV")
+        configureTile(tableTVButton, tr("Play on TV"))
         tableTVButton.setImage(symbol("tv", 20), for: .normal)
         tableTVButton.addTarget(self, action: #selector(tvTapped(_:)), for: .touchUpInside)
 
@@ -596,7 +615,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         brand.text = "ATRIUM"
         brand.textColor = UIColor(red: 0.94, green: 0.14, blue: 0.20, alpha: 1)
         brand.font = .systemFont(ofSize: 10, weight: .heavy)
-        let name = UILabel()
+        let name = tableTitle
         name.text = titleText
         name.textColor = UIColor.white.withAlphaComponent(0.88)
         name.font = .systemFont(ofSize: 12, weight: .medium)
@@ -623,7 +642,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         tableProgress.minimumTrackTintColor = UIColor(red: 0.94, green: 0.15, blue: 0.20, alpha: 1)
         tableProgress.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.22)
         tableProgress.transform = CGAffineTransform(scaleX: 1, y: 0.72)
-        tableProgress.accessibilityLabel = "Playback progress"
+        tableProgress.accessibilityLabel = tr("Playback progress")
         tableProgress.addTarget(self, action: #selector(tableScrubStarted), for: .touchDown)
         tableProgress.addTarget(self, action: #selector(tableScrubMoved), for: .valueChanged)
         tableProgress.addTarget(self, action: #selector(tableScrubEnded), for: [.touchUpInside, .touchUpOutside, .touchCancel])
@@ -647,12 +666,12 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         tableBrightness.minimumTrackTintColor = .white
         tableBrightness.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.25)
         tableBrightness.transform = CGAffineTransform(scaleX: 1, y: 0.80)
-        tableBrightness.accessibilityLabel = "Screen brightness"
+        tableBrightness.accessibilityLabel = tr("Screen brightness")
         tableBrightness.addTarget(self, action: #selector(tableBrightnessChanged), for: .valueChanged)
         tableVolume.showsVolumeSlider = true
         tableVolume.showsRouteButton = false
         tableVolume.tintColor = .white
-        tableVolume.accessibilityLabel = "System volume"
+        tableVolume.accessibilityLabel = tr("System volume")
         // MPVolumeView uses a private system slider: match its track/thumb appearance
         // only where UIKit exposes the underlying UISlider, without replacing volume APIs.
         for child in tableVolume.subviews {
@@ -820,12 +839,12 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     }
 
     @objc private func showSystemVolume() {
-        showGestureHint("Use iPhone volume buttons")
+        showGestureHint(tr("Use iPhone volume buttons"))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.gestureHint.isHidden = true }
     }
 
     @objc private func showBrightnessHint() {
-        showGestureHint("Swipe up/down on video left side")
+        showGestureHint(tr("Swipe up/down on video left side"))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.gestureHint.isHidden = true }
     }
 
@@ -886,7 +905,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             if abs(velocity.y) > abs(velocity.x), point.x < width * 0.5 {
                 let newValue = max(0.05, min(1, brightnessAtPanStart - velocity.y / height))
                 (view.window?.screen ?? UIScreen.main).brightness = newValue
-                showGestureHint("Brightness \(Int(newValue * 100))%")
+                showGestureHint(String(format: tr("Brightness %d%%"), Int(newValue * 100)))
             } else if abs(velocity.x) > abs(velocity.y), abs(velocity.x) > 20 {
                 let seconds = Int((velocity.x / width * 90).rounded())
                 showGestureHint(seconds >= 0 ? "+\(seconds)s" : "\(seconds)s")
@@ -918,7 +937,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         let speedLabel = rate == 1 ? "1×" : String(format: "%.2g×", rate)
         speedButton.setTitle(speedLabel, for: .normal)
         tableSpeedButton.setTitle(speedLabel, for: .normal)
-        speedButton.accessibilityValue = "\(rate) times"
+        speedButton.accessibilityValue = String(format: tr("%@ times"), "\(rate)")
         showControls()
     }
 
@@ -927,6 +946,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     @objc private func closeTapped() { finish(ended: false) }
     @objc private func playTapped() {
         if switching && renderer != nil { return }   // still connecting
+        if nextAfterEnd { playNext(); return }
         if player.isPlaying { player.pause() } else { player.play() }
         updatePlayIcon(); showControls()
     }
@@ -990,9 +1010,9 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         let f = fill
         shownFill = f
         fitButton.setImage(symbol(f ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right"), for: .normal)
-        fitButton.accessibilityValue = f ? "Fill screen" : "Fit full image"
+        fitButton.accessibilityValue = f ? tr("Fill screen") : tr("Fit full image")
         tableFitButton.setImage(symbol(f ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", 20), for: .normal)
-        tableFitButton.accessibilityValue = f ? "Fill screen" : "Fit full image"
+        tableFitButton.accessibilityValue = f ? tr("Fill screen") : tr("Fit full image")
     }
 
     // MARK: Control Center, lock screen, headphones and CarPlay buttons
@@ -1023,6 +1043,8 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private func remotePlay(_ play: Bool) {
         if let av = airplayHost?.player {
             if play { av.play() } else { av.pause() }
+        } else if play && nextAfterEnd {
+            playNext()
         } else if !switching || renderer == nil {
             if play { player.play() } else { player.pause() }
         }
@@ -1117,6 +1139,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             if rawSeconds() < resumeFloor - 15 && player.isPlaying && lastPos == resumeFloor { resumeAt = resumeFloor; goToResumePoint() }
         }
         if started && pos > 1 { lastPos = pos }
+        tickNext(len: len, pos: pos)
         if started && (!pickedAudio || (!pickedSubs && !subtitleLanguages.isEmpty)) && Date().timeIntervalSince(startedAt) < 12 && Date().timeIntervalSince(startedAt) > 1 { pickLanguage(); pickSubtitles(); rebuildMenus() }
         if started && player.isPlaying && Date().timeIntervalSince(lastSent) > 20 { send(ended: false) }
     }
@@ -1191,7 +1214,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
                 })
             }
         }
-        audioButton.menu = UIMenu(title: "Sound", children: audio)
+        audioButton.menu = UIMenu(title: tr("Sound"), children: audio)
         audioButton.isHidden = audio.count < 2
 
         var subs: [UIAction] = []
@@ -1205,7 +1228,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
                 })
             }
         }
-        subtitleButton.menu = UIMenu(title: "Subtitles", children: subs)
+        subtitleButton.menu = UIMenu(title: tr("Subtitles"), children: subs)
         subtitleButton.isHidden = subs.count < 2
         updateTabletopMediaMenus()
     }
@@ -1259,11 +1282,22 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         case .paused:
             send(ended: false)
         case .stopped:
-            if failed { break }   // the error is on screen
+            if failed || nextAfterEnd { break }   // the error, or the offer after the end, is on screen
             if started {
                 let len = lengthSeconds()
                 let real = len > 0 && lastPos > len - 120
-                if renderer != nil && !real { castFailed() } else { finish(ended: real) }
+                if renderer != nil && !real {
+                    castFailed()
+                } else if real, let next = upcoming, !nextDismissed {
+                    // away from the app nobody sees a countdown, and iOS could put a silent app to sleep: at once
+                    if next.auto && (!nextBox.isHidden || UIApplication.shared.applicationState != .active) {
+                        playNext()
+                    } else {
+                        offerNext(seconds: 10, afterEnd: true)
+                    }
+                } else {
+                    finish(ended: real)
+                }
             } else {
                 showPlayError()
             }
@@ -1280,12 +1314,14 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private func finish(ended: Bool) {
         guard !closing else { return }
         closing = true
+        let over = ended || nextAfterEnd   // closed from the offer: the episode was over
+        clearNext()
         ticker?.invalidate()
         hideWork?.cancel()
         hingeRecheck?.cancel()
         if everStarted {
             let pos = positionSeconds()
-            onProgress?(pos > 1 ? pos : lastPos, lengthSeconds(), ended)
+            onProgress?(pos > 1 ? pos : lastPos, lengthSeconds(), over)
         }
         clearAirplay()
         sheetRefresh?.cancel()
@@ -1299,6 +1335,225 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         UIApplication.shared.isIdleTimerDisabled = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         (presentingViewController ?? self).dismiss(animated: true) { [weak self] in self?.onClose?() }
+    }
+}
+
+// MARK: - The next episode
+
+extension PlayerViewController {
+    /// What the page found for the end of the episode `after`.
+    func setNext(_ next: NextEpisode, after: String) {
+        guard !closing, !itemKey.isEmpty, after == itemKey else { return }
+        upcoming = next
+    }
+
+    private func buildNextBox() {
+        nextBox.translatesAutoresizingMaskIntoConstraints = false
+        nextBox.backgroundColor = UIColor.black.withAlphaComponent(0.78)
+        nextBox.layer.cornerRadius = 12
+        nextBox.isHidden = true
+        nextRing.translatesAutoresizingMaskIntoConstraints = false
+        nextCount.translatesAutoresizingMaskIntoConstraints = false
+        nextCount.font = .monospacedDigitSystemFont(ofSize: 15, weight: .semibold)
+        nextCount.textColor = .white
+        nextCount.textAlignment = .center
+        nextRing.addSubview(nextCount)
+
+        let heading = UILabel()
+        heading.text = tr("Next episode")
+        heading.font = .systemFont(ofSize: 14, weight: .semibold)
+        heading.textColor = .white
+        nextName.font = .systemFont(ofSize: 12)
+        nextName.textColor = UIColor.white.withAlphaComponent(0.75)
+        nextName.lineBreakMode = .byTruncatingTail
+        nextName.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)   // the title gives way, not the buttons
+        let words = UIStackView(arrangedSubviews: [heading, nextName])
+        words.axis = .vertical
+        words.spacing = 2
+
+        var go = UIButton.Configuration.filled()
+        go.title = tr("Play now")
+        go.baseBackgroundColor = UIColor(red: 0.898, green: 0.035, blue: 0.078, alpha: 1)
+        go.baseForegroundColor = .white
+        go.cornerStyle = .small
+        let now = UIButton(type: .system)
+        now.configuration = go
+        now.addTarget(self, action: #selector(nextTapped), for: .touchUpInside)
+        var stop = UIButton.Configuration.plain()
+        stop.title = tr("Cancel")
+        stop.baseForegroundColor = .white
+        let cancel = UIButton(type: .system)
+        cancel.configuration = stop
+        cancel.addTarget(self, action: #selector(nextCancelTapped), for: .touchUpInside)
+
+        let row = UIStackView(arrangedSubviews: [nextRing, words, now, cancel])
+        row.translatesAutoresizingMaskIntoConstraints = false
+        row.axis = .horizontal
+        row.spacing = 10
+        row.alignment = .center
+        nextBox.addSubview(row)
+        view.addSubview(nextBox)
+        let safe = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            nextRing.widthAnchor.constraint(equalToConstant: 40),
+            nextRing.heightAnchor.constraint(equalToConstant: 40),
+            nextCount.centerXAnchor.constraint(equalTo: nextRing.centerXAnchor),
+            nextCount.centerYAnchor.constraint(equalTo: nextRing.centerYAnchor),
+            words.widthAnchor.constraint(lessThanOrEqualToConstant: 240),
+            row.leadingAnchor.constraint(equalTo: nextBox.leadingAnchor, constant: 12),
+            row.trailingAnchor.constraint(equalTo: nextBox.trailingAnchor, constant: -8),
+            row.topAnchor.constraint(equalTo: nextBox.topAnchor, constant: 8),
+            row.bottomAnchor.constraint(equalTo: nextBox.bottomAnchor, constant: -8),
+            nextBox.leadingAnchor.constraint(greaterThanOrEqualTo: safe.leadingAnchor, constant: 8),
+            nextBox.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -16),
+            nextBox.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -76),
+        ])
+    }
+
+    /// Asks for the next episode 90 s before the end, and offers it in the last 10 s.
+    private func tickNext(len: Double, pos: Double) {
+        guard started, !switching, !failed, len > 120, pos > 1, player.state != .stopping, player.state != .stopped else { return }
+        let left = len - pos
+        if !askedNext && left > 0 && left <= 90 && !itemKey.isEmpty {
+            askedNext = true
+            onNextSoon?(itemKey)
+        }
+        if !nextBox.isHidden {
+            // went back in the episode, or paused before its end: the offer goes away until the end is near again
+            if !nextAfterEnd && (left > 12 || player.state == .paused) { clearNext() }
+        } else if upcoming != nil && !nextDismissed && left > 0 && left <= 10 && player.state != .paused {
+            offerNext(seconds: max(1, Int(left.rounded(.up))), afterEnd: false)
+        }
+    }
+
+    private func offerNext(seconds: Int, afterEnd: Bool) {
+        guard let next = upcoming else { return }
+        nextAfterEnd = afterEnd
+        nextLeft = seconds
+        nextName.text = next.title
+        nextCount.text = "\(seconds)"
+        nextRing.isHidden = !next.auto   // automatic play off: the offer waits for a tap
+        nextBox.isHidden = false
+        view.bringSubviewToFront(nextBox)
+        nextTimer?.invalidate()
+        nextTimer = nil
+        guard next.auto else { return }
+        nextRing.run(seconds: Double(seconds))
+        nextTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.nextTick() }
+    }
+
+    private func nextTick() {
+        guard !closing, !nextBox.isHidden else { return }
+        nextLeft -= 1
+        nextCount.text = "\(max(0, nextLeft))"
+        if nextLeft <= 0 { playNext() }
+    }
+
+    private func clearNext() {
+        nextTimer?.invalidate()
+        nextTimer = nil
+        nextAfterEnd = false
+        nextBox.isHidden = true
+        nextRing.stop()
+    }
+
+    @objc private func nextTapped() { playNext() }
+
+    /// Cancel: no more offer for this episode. If it had already ended, the player closes.
+    @objc private func nextCancelTapped() {
+        let ended = nextAfterEnd
+        nextDismissed = true
+        clearNext()
+        if ended { finish(ended: true) } else { showControls() }
+    }
+
+    /// The next episode on this same screen, with a fresh player. The one that ends is reported as seen first.
+    private func playNext() {
+        guard !closing, airplayHost == nil, let next = upcoming else { return }
+        if everStarted { onProgress?(lastPos, knownLength, true) }
+        clearNext()
+        upcoming = nil
+        askedNext = false
+        nextDismissed = false
+        swappedAt = Date()
+        heldInBackground = false
+        // away from the app: time to start the new player before iOS may pause a silent app
+        let task = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { UIApplication.shared.endBackgroundTask(task) }
+
+        url = next.url
+        titleText = next.title
+        language = next.language.lowercased()
+        subtitleLanguages = next.subtitles.map { $0.lowercased() }.filter { !$0.isEmpty }
+        airURL = next.air
+        itemKey = next.key
+        titleLabel.text = titleText
+        tableTitle.text = titleText
+        started = false
+        everStarted = false
+        knownLength = 0
+        lastPos = max(0, next.start)
+        slider.value = 0
+        onSwitched?(next.key, next.url, next.title)
+        switchPlayback(to: renderer)
+        showControls()
+    }
+}
+
+/// The episode that follows the playing one, as the page found it.
+struct NextEpisode {
+    let key: String
+    let url: URL          // never logged
+    let title: String
+    let start: Double
+    let language: String
+    let subtitles: [String]
+    let air: URL?
+    let auto: Bool        // starts by itself after the countdown
+}
+
+/// A ring that empties over a number of seconds (the "Next episode" countdown).
+final class CountdownRing: UIView {
+    private let track = CAShapeLayer()
+    private let arc = CAShapeLayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        for shape in [track, arc] {
+            shape.fillColor = UIColor.clear.cgColor
+            shape.lineWidth = 3
+            layer.addSublayer(shape)
+        }
+        track.strokeColor = UIColor.white.withAlphaComponent(0.25).cgColor
+        arc.strokeColor = UIColor(red: 0.898, green: 0.035, blue: 0.078, alpha: 1).cgColor
+        arc.lineCap = .round
+        arc.strokeEnd = 0
+    }
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let radius: CGFloat = max(1, min(bounds.width, bounds.height) / 2 - 2)
+        let path = UIBezierPath(arcCenter: CGPoint(x: bounds.midX, y: bounds.midY), radius: radius,
+                                startAngle: -CGFloat.pi / 2, endAngle: CGFloat.pi * 1.5, clockwise: true)
+        track.path = path.cgPath
+        arc.path = path.cgPath
+    }
+
+    /// Fills the ring from empty to full over `seconds`.
+    func run(seconds: Double) {
+        arc.removeAllAnimations()
+        arc.strokeEnd = 1
+        let fill = CABasicAnimation(keyPath: "strokeEnd")
+        fill.fromValue = 0
+        fill.toValue = 1
+        fill.duration = seconds
+        arc.add(fill, forKey: "fill")
+    }
+
+    func stop() {
+        arc.removeAllAnimations()
+        arc.strokeEnd = 0
     }
 }
 
@@ -1341,6 +1596,7 @@ extension PlayerViewController {
         // Closed with its X, away from the app: stop playing. (Its other button brings the app back, which is soon in front.)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
             guard let self, !self.closing, !self.floating, self.renderer == nil,
+                  Date().timeIntervalSince(self.swappedAt) > 3,   // closed by the move to the next episode, not by a person
                   UIApplication.shared.applicationState == .background else { return }
             self.heldInBackground = true
             self.player.pause()
@@ -1429,6 +1685,8 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
     /// Carries on from the same place on a Chromecast, or (nil) on the phone.
     private func switchPlayback(to item: VLCRendererItem?) {
         guard !closing, airplayHost == nil else { return }
+        if nextAfterEnd { renderer = item; playNext(); return }   // the episode is over: the next one is what moves
+        clearNext()
         rememberPosition()
         resumeFloor = lastPos
         renderer = item
@@ -1442,6 +1700,7 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
         pickedSubs = false
         detachPlayer { [weak self] in
             guard let self, !self.closing, generation == self.switchGeneration else { return }
+            try? AVAudioSession.sharedInstance().setActive(true)   // VLC switches it off when it stops
             self.startPlayer()
         }
         updateExternalScreen()
@@ -1491,13 +1750,13 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
 
     private func castFailed() {
         guard !closing, let item = renderer else { return }
-        notice = "Could not play on \(item.name)."
+        notice = String(format: tr("Could not play on %@."), item.name)
         noticeUntil = Date().addingTimeInterval(6)
         switchPlayback(to: nil)
     }
 
     private func showPlayError() {
-        messageLabel.text = "This version could not be played.\nClose and pick another version."
+        messageLabel.text = tr("This version could not be played.\nClose and pick another version.")
         showControls()
     }
 
@@ -1505,13 +1764,13 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
         if Date() < noticeUntil {
             messageLabel.text = notice
         } else if let item = renderer {
-            messageLabel.text = switching ? "Connecting to \(item.name)…" : "Playing on \(item.name)"
+            messageLabel.text = String(format: switching ? tr("Connecting to %@…") : tr("Playing on %@"), item.name)
         } else if !started {
-            messageLabel.text = "Loading…"
+            messageLabel.text = tr("Loading…")
         } else {
             // VLC says "playing" a little before the first picture
             let waiting = Date().timeIntervalSince(startedAt) < 15 && !player.hasVideoOut
-            messageLabel.text = waiting ? "Loading…" : (externalWindow != nil ? "Playing on the TV" : "")
+            messageLabel.text = waiting ? tr("Loading…") : (externalWindow != nil ? tr("Playing on the TV") : "")
         }
     }
 
@@ -1593,10 +1852,10 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
         guard !closing, presentedViewController == nil else { return }
         let searching = renderers.isEmpty && renderer == nil
         // what interrupted the last AirPlay, if anything did: a screenshot of it tells what to repair
-        let report = AirplayKeeper.lastReport.map { "Last AirPlay, interrupted after\n" + $0 }
-        let sheet = UIAlertController(title: "Play on TV", message: searching && report == nil ? "Looking for devices…" : report, preferredStyle: .actionSheet)
+        let report = AirplayKeeper.lastReport.map { tr("Last AirPlay, interrupted after") + "\n" + $0 }
+        let sheet = UIAlertController(title: tr("Play on TV"), message: searching && report == nil ? tr("Looking for devices…") : report, preferredStyle: .actionSheet)
         if let current = renderer {
-            sheet.addAction(UIAlertAction(title: "Stop casting to \(current.name)", style: .destructive) { [weak self] _ in
+            sheet.addAction(UIAlertAction(title: String(format: tr("Stop casting to %@"), current.name), style: .destructive) { [weak self] _ in
                 self?.tvSheet = nil
                 self?.noticeUntil = Date.distantPast
                 self?.switchPlayback(to: nil)
@@ -1613,7 +1872,7 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
             self?.tvSheet = nil
             self?.airplayTapped()
         })
-        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel) { [weak self] _ in
+        sheet.addAction(UIAlertAction(title: tr("Cancel"), style: .cancel) { [weak self] _ in
             self?.tvSheet = nil
             self?.showControls()
         })
@@ -1669,8 +1928,8 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
 
     private func showMirroringHelp() {
         guard !closing else { return }
-        let alert = UIAlertController(title: "Use Screen Mirroring",
-                                      message: "This version can't be sent by AirPlay directly. Open Control Center, tap Screen Mirroring and pick your TV. The film fills the TV and the controls stay here.",
+        let alert = UIAlertController(title: tr("Use Screen Mirroring"),
+                                      message: tr("This version can't be sent by AirPlay directly. Open Control Center, tap Screen Mirroring and pick your TV. The film fills the TV and the controls stay here."),
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
@@ -1679,6 +1938,7 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
     private func startAirplay(_ target: URL) {
         rememberPosition()
         let resumeAt = lastPos
+        clearNext()
         hideWork?.cancel()
         renderer = nil
         switching = false
@@ -1772,7 +2032,7 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
             let played = self.airplayKeeper?.everPlayed ?? false
             self.endAirplay()
             if !played { self.showMirroringHelp(); return }
-            let alert = UIAlertController(title: "AirPlay stopped", message: "The stream could not be reopened after several tries.\n(\(why))", preferredStyle: .alert)
+            let alert = UIAlertController(title: tr("AirPlay stopped"), message: String(format: tr("The stream could not be reopened after several tries.\n(%@)"), why), preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "OK", style: .default))
             self.present(alert, animated: true)
         }

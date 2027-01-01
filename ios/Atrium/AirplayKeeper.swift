@@ -139,7 +139,7 @@ final class AirplayKeeper: NSObject {
             playingSince = nil
             if waitingSince == nil { waitingSince = Date() }
             let limit: Double = !everPlayed ? 40 : (live ? 12 : 25)
-            if wantsPlay, let w = waitingSince, Date().timeIntervalSince(w) > limit { recover("the stream stopped arriving") }
+            if wantsPlay, let w = waitingSince, Date().timeIntervalSince(w) > limit { recover(tr("the stream stopped arriving")) }
         default:
             playingSince = nil
             waitingSince = nil
@@ -178,7 +178,7 @@ final class AirplayKeeper: NSObject {
         let item = n.object as? AVPlayerItem
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.stopped, item === self.player.currentItem, item != nil else { return }
-            if self.live { self.recover("the channel's stream ended"); return }
+            if self.live { self.recover(tr("the channel's stream ended")); return }
             self.ended?()
         }
     }
@@ -221,7 +221,7 @@ final class AirplayKeeper: NSObject {
     /// The error's kind and number only: its text can hold the address.
     private static func describe(_ error: Error?, _ item: AVPlayerItem?) -> String {
         let log = item?.errorLog()?.events.last.map { ", log \($0.errorDomain) \($0.errorStatusCode)" } ?? ""
-        guard let e = error as NSError? else { return "unknown error" + log }
+        guard let e = error as NSError? else { return tr("unknown error") + log }
         let under = (e.userInfo[NSUnderlyingErrorKey] as? NSError).map { ", \($0.domain) \($0.code)" } ?? ""
         return "\(e.domain) \(e.code)\(under)\(log)"
     }
