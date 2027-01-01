@@ -1,0 +1,33 @@
+name: tests
+# Generated data only. On its own, so that a slow simulator never holds up a release.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-app]
+    paths: ['ios/**', '.github/workflows/tests.yml']
+concurrency:
+  group: atrium-ios-tests-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: ios/Vendor
+          key: vlckit-${{ hashFiles('ios/fetch-vlc.sh') }}
+      - name: Tests
+        timeout-minutes: 20
+        run: |
+          ios/fetch-vlc.sh | tail -2
+          brew install xcodegen 2>&1 | tail -1
+          cd ios && xcodegen generate | tail -1
+          UDID=$(xcrun simctl list devices available | grep -m1 -E "iPhone" | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project Atrium.xcodeproj -scheme Atrium -destination "id=$UDID" -parallel-testing-enabled NO \
+            -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=1 > /tmp/test.log 2>&1 && R=0 || R=1
+          grep -E "error:|Test Case .*(failed|passed)|Executed|TEST (SUCC|FAIL)|Reason|Description =" /tmp/test.log | grep -v libvlc | tail -80
+          exit $R

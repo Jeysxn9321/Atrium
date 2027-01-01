@@ -97,3 +97,24 @@ targets:
         CODE_SIGN_ENTITLEMENTS: AtriumWidgets/AtriumWidgets.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES
         SKIP_INSTALL: YES
+
+  AtriumTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/AtriumTests
+    dependencies:
+      - target: Atrium
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Atrium.app/Atrium
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  Atrium:
+    build:
+      targets:
+        Atrium: all
+        AtriumTests: [test]
+    test:
+      targets: [AtriumTests]

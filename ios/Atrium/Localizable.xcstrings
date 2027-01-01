@@ -421,6 +421,26 @@
         }
       }
     },
+    "This download can't be sent by AirPlay directly. Open Control Center, tap Screen Mirroring and pick your TV. The film fills the TV and the controls stay here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce téléchargement ne peut pas être envoyé directement par AirPlay. Ouvrir le centre de contrôle, toucher Recopie de l’écran et choisir le téléviseur. Le film remplit le téléviseur et les commandes restent ici."
+          }
+        }
+      }
+    },
+    "This download could not be played.\nClose, delete it and download it again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire ce téléchargement.\nFermer, le supprimer et le télécharger de nouveau."
+          }
+        }
+      }
+    },
     "This version can't be sent by AirPlay directly. Open Control Center, tap Screen Mirroring and pick your TV. The film fills the TV and the controls stay here.": {
       "localizations": {
         "fr": {

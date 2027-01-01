@@ -75,7 +75,7 @@ final class AirplayKeeper: NSObject {
         opening += 1
         let mine = opening
         finding = true
-        let wantDirect = tries % 2 == 0
+        let wantDirect = tries % 2 == 0 && !url.isFileURL   // a download: nothing to ask anyone
         Task { @MainActor [weak self, url, live] in
             let found = wantDirect ? await Self.realAddress(of: url, live: live) : nil
             guard let self, !self.stopped, mine == self.opening else { return }

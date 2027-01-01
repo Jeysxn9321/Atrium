@@ -1756,7 +1756,9 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
     }
 
     private func showPlayError() {
-        messageLabel.text = tr("This version could not be played.\nClose and pick another version.")
+        messageLabel.text = url.isFileURL
+            ? tr("This download could not be played.\nClose, delete it and download it again.")
+            : tr("This version could not be played.\nClose and pick another version.")
         showControls()
     }
 
@@ -1928,8 +1930,11 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
 
     private func showMirroringHelp() {
         guard !closing else { return }
+        let why = url.isFileURL
+            ? tr("This download can't be sent by AirPlay directly. Open Control Center, tap Screen Mirroring and pick your TV. The film fills the TV and the controls stay here.")
+            : tr("This version can't be sent by AirPlay directly. Open Control Center, tap Screen Mirroring and pick your TV. The film fills the TV and the controls stay here.")
         let alert = UIAlertController(title: tr("Use Screen Mirroring"),
-                                      message: tr("This version can't be sent by AirPlay directly. Open Control Center, tap Screen Mirroring and pick your TV. The film fills the TV and the controls stay here."),
+                                      message: why,
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)

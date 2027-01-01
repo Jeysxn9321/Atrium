@@ -33,6 +33,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var networkWasDown = false
     private var returnWanted = false     // the network is back, and the online page waits for a quiet moment
     private var probing = false
+    private var firstPath = true         // the first word from the network monitor: is there a network at launch?
+    private var answered = false         // a page is on the screen
+    private var sentArt: Set<String> = []   // download pictures this page has already
     private let startupAudioQueue = DispatchQueue(label: "atrium.intro.audio", qos: .userInitiated)
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
@@ -48,7 +51,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         config.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 AtriumApp/1"
         config.userContentController.add(WeakHandler(self), name: "atrium")
         // tells the page what this version of the app can do, so that it offers nothing more
-        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report'];",
+        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads'];",
                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // Read only visible catalogue titles from the trusted Atrium page.
         // No credentials, account tokens, or playback URLs are sent to widgets.
@@ -145,6 +148,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         buildOfflineViews()
         watchNetwork()
         prepareStartupAudio()
+        Downloads.shared.onChange = { [weak self] in self?.pushDownloads() }
+        Downloads.shared.onArt = { [weak self] key in self?.sentArt.remove(key); self?.sendArt(key) }
         loadOnline()
     }
 
@@ -249,6 +254,14 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             let up = path.status == .satisfied
             DispatchQueue.main.async {
                 guard let self else { return }
+                if self.firstPath {
+                    self.firstPath = false
+                    // launched with no network: the copy at once, without waiting for the site
+                    if !up && !self.answered && !self.needsRetry {
+                        self.web.stopLoading()
+                        self.loadFailed()
+                    }
+                }
                 if !up {
                     self.networkWasDown = true
                 } else if self.networkWasDown {
@@ -405,42 +418,42 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             WidgetCenter.shared.reloadTimelines(ofKind: "atrium.somnia")
         case "play":
             guard player == nil, let s = body["url"] as? String, let url = URL(string: s), url.scheme == "https" else { return }
-            let title = (body["title"] as? String) ?? ""
-            let start = (body["start"] as? Double) ?? 0
-            let lang = (body["lang"] as? String) ?? "eng"
-            showNowPlaying(url: url, title: title)
-            let subs = ((body["subs"] as? String) ?? "").split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }
             var air: URL? = nil   // an MP4 of the same title, for AirPlay
             if let a = body["air"] as? String, let u = URL(string: a), u.scheme == "https" { air = u }
-            let p = PlayerViewController(url: url, title: title, start: start, audioLanguage: lang, subtitleLanguages: subs, airURL: air)
-            p.itemKey = (body["key"] as? String) ?? ""
-            p.onNextSoon = { [weak self] key in self?.tell("nextsoon", ["key": key]) }
-            p.onSwitched = { [weak self] key, address, name in
-                self?.showNowPlaying(url: address, title: name)
-                self?.tell("switched", ["key": key])
-            }
-            p.onProgress = { [weak self] pos, dur, ended in
-                self?.tell("progress", ["pos": pos, "dur": dur, "ended": ended])
-            }
-            p.onClose = { [weak self] in
-                self?.tell("closed", [:])
-                if let store = UserDefaults(suiteName: AppGroup.id),
-                   let data = store.data(forKey: "snapshot"),
-                   var snapshot = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
-                    snapshot.removeValue(forKey: "nowPlaying")
-                    if let updated = try? JSONSerialization.data(withJSONObject: snapshot) {
-                        store.set(updated, forKey: "snapshot")
-                        WidgetCenter.shared.reloadAllTimelines()
-                    }
-                }
-            }
-            p.modalPresentationStyle = .fullScreen
-            player = p
-            web.pauseAllMediaPlayback { }
-            present(p, animated: true)
+            openPlayer(url: url, body: body, air: air)
+        case "playfile":
+            // the page names a download; where its file is comes from this app's own index
+            guard player == nil, let key = body["key"] as? String else { return }
+            guard let file = Downloads.shared.fileURL(key) else { tell("playfailed", ["key": key]); return }
+            Downloads.shared.playing = key
+            openPlayer(url: file, body: body, air: nil)
+        case "dl":
+            guard let key = body["key"] as? String, let s = body["url"] as? String, let url = URL(string: s), url.scheme == "https" else { return }
+            let text = { (name: String, length: Int) -> String in String(((body[name] as? String) ?? "").prefix(length)) }
+            var item = DownloadItem(key: key)
+            item.type = text("type", 10)
+            item.root = text("root", 80)
+            item.title = text("title", 150)
+            item.sub = text("sub", 150)
+            item.q = text("q", 60)
+            item.lang = text("lang", 8)
+            item.subs = text("subs", 20)
+            item.season = (body["season"] as? Int) ?? 0
+            item.episode = (body["episode"] as? Int) ?? 0
+            item.cell = (body["cell"] as? Bool) ?? false
+            if !Downloads.shared.add(item, from: url, art: URL(string: text("art", 500))) { pushDownloads() }
+        case "dlremove":
+            guard let key = body["key"] as? String else { return }
+            if Downloads.shared.remove(key) { sentArt.remove(key) } else { pushDownloads() }
+        case "dllist":
+            pushDownloads()
         case "next":
-            guard let player, let key = body["key"] as? String, let after = body["after"] as? String,
-                  let s = body["url"] as? String, let url = URL(string: s), url.scheme == "https" else { return }
+            guard let player, let key = body["key"] as? String, let after = body["after"] as? String else { return }
+            // a downloaded next episode is named, not addressed
+            var next: URL? = nil
+            if let f = body["file"] as? String { next = Downloads.shared.fileURL(f) }
+            else if let s = body["url"] as? String, let u = URL(string: s), u.scheme == "https" { next = u }
+            guard let url = next else { return }
             let subs = ((body["subs"] as? String) ?? "").split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }
             var air: URL? = nil
             if let a = body["air"] as? String, let u = URL(string: a), u.scheme == "https" { air = u }
@@ -456,12 +469,73 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         }
     }
 
-    private func showNowPlaying(url: URL, title: String) {
+    /// The player, for a stream or for a downloaded file.
+    private func openPlayer(url: URL, body: [String: Any], air: URL?) {
+        let title = (body["title"] as? String) ?? ""
+        let start = (body["start"] as? Double) ?? 0
+        let lang = (body["lang"] as? String) ?? "eng"
+        let key = (body["key"] as? String) ?? ""
+        showNowPlaying(key: key, title: title)
+        let subs = ((body["subs"] as? String) ?? "").split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }
+        let p = PlayerViewController(url: url, title: title, start: start, audioLanguage: lang, subtitleLanguages: subs, airURL: air)
+        p.itemKey = key
+        p.onNextSoon = { [weak self] key in self?.tell("nextsoon", ["key": key]) }
+        p.onSwitched = { [weak self] key, address, name in
+            Downloads.shared.playing = address.isFileURL ? key : nil
+            self?.showNowPlaying(key: key, title: name)
+            self?.tell("switched", ["key": key])
+        }
+        p.onProgress = { [weak self, weak p] pos, dur, ended in
+            if let key = p?.itemKey { Downloads.shared.setPosition(key, pos: pos, dur: dur, ended: ended) }
+            self?.tell("progress", ["pos": pos, "dur": dur, "ended": ended])
+        }
+        p.onClose = { [weak self] in
+            Downloads.shared.playing = nil
+            self?.tell("closed", [:])
+            if let store = UserDefaults(suiteName: AppGroup.id),
+               let data = store.data(forKey: "snapshot"),
+               var snapshot = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+                snapshot.removeValue(forKey: "nowPlaying")
+                if let updated = try? JSONSerialization.data(withJSONObject: snapshot) {
+                    store.set(updated, forKey: "snapshot")
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
+            }
+        }
+        p.modalPresentationStyle = .fullScreen
+        player = p
+        web.pauseAllMediaPlayback { }
+        present(p, animated: true)
+    }
+
+    // MARK: downloads
+
+    /// window.AtriumNative.downloads(items, free): its own function, because `on` belongs to the player while one is open.
+    private func pushDownloads() {
+        call("downloads", [Downloads.shared.list(), Downloads.shared.freeSpace ?? 0])
+        for key in Downloads.shared.items.keys { sendArt(key) }
+    }
+
+    /// A download's picture, once per page: window.AtriumNative.dlart(key, dataAddress)
+    private func sendArt(_ key: String) {
+        guard !sentArt.contains(key), let data = Downloads.shared.art(key) else { return }
+        sentArt.insert(key)
+        call("dlart", [key, "data:image/jpeg;base64," + data.base64EncodedString()])
+    }
+
+    private func call(_ function: String, _ arguments: [Any]) {
+        guard JSONSerialization.isValidJSONObject(arguments), let json = try? JSONSerialization.data(withJSONObject: arguments),
+              let text = String(data: json, encoding: .utf8) else { return }
+        let js = "window.AtriumNative && window.AtriumNative.\(function) && window.AtriumNative.\(function).apply(null, \(text));"
+        DispatchQueue.main.async { self.web.evaluateJavaScript(js, completionHandler: nil) }
+    }
+
+    private func showNowPlaying(key: String, title: String) {
         let store = UserDefaults(suiteName: AppGroup.id)
         var snapshot = store?.data(forKey: "snapshot").flatMap {
             (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any]
         } ?? [:]
-        snapshot["nowPlaying"] = ["id": url.absoluteString, "title": title, "subtitle": tr("Playing in Atrium")]
+        snapshot["nowPlaying"] = ["id": key.isEmpty ? title : key, "title": title, "subtitle": tr("Playing in Atrium")]
         if let data = try? JSONSerialization.data(withJSONObject: snapshot) {
             store?.set(data, forKey: "snapshot")
             WidgetCenter.shared.reloadAllTimelines()
@@ -511,6 +585,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     // in the Web app. Native playback avoids WebKit's autoplay restrictions.
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         answerTimeout?.cancel()   // the site (or the copy) answered
+        answered = true
+        sentArt.removeAll()       // a new page has none of the pictures
         // any other page than the copy comes from the site: the page reloading itself can bring it back too
         if showingCopy && navigation !== copyNavigation {
             showingCopy = false
