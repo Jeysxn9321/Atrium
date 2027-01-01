@@ -948,6 +948,155 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
 <div id="toast"><div class="spin"></div><span></span></div>
 
 <script>
+// French. The page is written in English; in French, exact English strings of the interface are swapped for French
+// ones: t() for strings built with variables, and a watcher for the rest. Film names and descriptions are never
+// touched (the watcher only looks inside UI_PARTS). In English none of this runs and every string stays as written.
+(function () {
+  'use strict';
+  let pref = 'auto';
+  try { pref = localStorage.getItem('atrium.m.ui') || 'auto'; } catch (e) {}
+  const device = String((navigator.languages && navigator.languages[0]) || navigator.language || '');
+  const fr = pref === 'fr' || (pref !== 'en' && /^fr\b/i.test(device));
+  // dates follow the device, unless French was chosen on a device in another language
+  window.AtriumLocale = fr && !/^fr\b/i.test(device) ? 'fr-CA' : undefined;
+  const FR = Object.create(null);
+  window.t = (s, vars) => {
+    const x = fr && FR[s] || s;
+    return vars ? x.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : x;
+  };
+  if (!fr) return;
+  document.documentElement.lang = 'fr';
+  Object.assign(FR, {
+    // top bar and sections
+    'Home': 'Accueil', 'TV Shows': 'Séries', 'Movies': 'Films', 'Animes': 'Animés', 'Asian Dramas': 'Dramas asiatiques', 'My list': 'Ma liste',
+    'Categories': 'Catégories', 'All categories': 'Toutes les catégories', 'Update': 'Mettre à jour', 'Settings': 'Réglages', 'Downloads': 'Téléchargements',
+    'Play on a TV': 'Lire sur un téléviseur', 'Full screen (F)': 'Plein écran (F)', 'Leave full screen (F)': 'Quitter le plein écran (F)', 'Close Atrium': 'Fermer Atrium',
+    'Search movies and TV shows': 'Rechercher des films et des séries', 'Search animes': 'Rechercher des animés', 'Search Asian dramas': 'Rechercher des dramas asiatiques', 'Open search': 'Ouvrir la recherche',
+    // rows
+    'Continue watching': 'Reprendre la lecture', 'Top 10 trending': 'Top 10 du moment', 'Top 10 trending movies': 'Top 10 des films du moment', 'Top 10 trending TV shows': 'Top 10 des séries du moment',
+    'Top 10 trending Asian dramas': 'Top 10 des dramas asiatiques du moment', 'Popular TV shows': 'Séries populaires', 'Popular movies': 'Films populaires', 'New movies': 'Nouveaux films',
+    'Top rated TV shows': 'Séries les mieux notées', 'Top rated movies': 'Films les mieux notés', 'Top rated': 'Les mieux notés', 'New this year': 'Nouveautés de l’année',
+    'My animes': 'Mes animés', 'Trending now': 'Tendances', 'Airing this season': 'En diffusion cette saison', 'Most popular': 'Les plus populaires', 'Highest rated': 'Les mieux notés', 'Latest': 'Les plus récents',
+    'Popular Asian dramas': 'Dramas asiatiques populaires', 'Korean Dramas': 'Dramas coréens', 'Japanese Dramas': 'Dramas japonais', 'Korean': 'Coréens', 'Japanese': 'Japonais',
+    'Recently pulled': 'Tirés récemment', 'Also in the pool': 'Aussi dans la sélection', 'shuffled': 'en ordre aléatoire', 'More like this': 'Titres semblables',
+    'Some trailers and titles come from TMDB. Atrium uses the TMDB API but is not endorsed or certified by TMDB.': 'Certaines bandes-annonces et certains titres viennent de TMDB. Atrium utilise l’API de TMDB, sans être approuvé ni certifié par TMDB.',
+    // buttons and info pages
+    'Play': 'Lire', 'Resume': 'Reprendre', 'More info': 'Plus d’infos', 'Next episode': 'Épisode suivant', 'In my list': 'Dans ma liste', 'Add to My list': 'Ajouter à ma liste', 'Remove from My list': 'Retirer de ma liste',
+    'Download': 'Télécharger', 'Downloaded': 'Téléchargé', 'Retry download': 'Réessayer le téléchargement', 'Download this version': 'Télécharger cette version', 'Download this episode (D)': 'Télécharger cet épisode (D)',
+    'Versions': 'Versions', 'Show versions': 'Voir les versions', 'Hide versions': 'Masquer les versions', 'Other versions': 'Autres versions', 'Other versions (V)': 'Autres versions (V)',
+    'Episodes': 'Épisodes', 'Specials': 'Hors-série', 'Watched': 'Vu', 'Cast:': 'Distribution\u00a0:', 'Genres:': 'Genres\u00a0:', 'Creators:': 'Création\u00a0:', 'Director:': 'Réalisation\u00a0:',
+    'Loading…': 'Chargement…', 'Could not load this title.': 'Impossible de charger ce titre.', 'Looking for streams…': 'Recherche des versions…', 'No stream found.': 'Aucune version trouvée.',
+    'The home server did not answer.': 'Le serveur n’a pas répondu.', 'Close (Esc)': 'Fermer (Échap)', 'Close': 'Fermer', 'Back': 'Retour', 'Cancel': 'Annuler', 'Remove': 'Retirer',
+    'Remove from Continue watching (Delete)': 'Retirer de Reprendre la lecture (Suppr)', 'Episodes and info (I)': 'Épisodes et infos (I)', 'Episodes and info': 'Épisodes et infos',
+    'Sound off (M)': 'Couper le son (M)', 'Sound on (M)': 'Activer le son (M)',
+    // starting and messages
+    'Starting the player…': 'Démarrage du lecteur…', 'Finding the first episode…': 'Recherche du premier épisode…', 'Finding the best version…': 'Recherche de la meilleure version…', 'Opening…': 'Ouverture…',
+    'No Torrentio add-on was found in your Stremio account.': 'Aucun module Torrentio trouvé dans le compte Stremio.', 'No stream found for this one.': 'Aucune version trouvée pour ce titre.',
+    'No answer. Check the connection and try again.': 'Aucune réponse. Vérifier la connexion et réessayer.', 'Added to My list.': 'Ajouté à ma liste.', 'Removed from My list.': 'Retiré de ma liste.',
+    'Removed from Continue watching.': 'Retiré de Reprendre la lecture.', 'Trailer sound on': 'Son des bandes-annonces activé', 'Trailer sound off': 'Son des bandes-annonces coupé',
+    'Trailers on': 'Bandes-annonces activées', 'Trailers off (Shift+T turns them back on)': 'Bandes-annonces désactivées (Maj+T pour les réactiver)',
+    'Trailers were too heavy for this device and are now off. Settings turns them back on.': 'Les bandes-annonces étaient trop lourdes pour cet appareil et sont désactivées. Les Réglages permettent de les réactiver.',
+    'Preparing the download…': 'Préparation du téléchargement…', 'No version of this one is ready to download yet.': 'Aucune version n’est encore prête à télécharger.',
+    'Only a 4K version is ready. Choose it from the list of versions, or allow 4K in Settings.': 'Seule une version 4K est prête. La choisir dans la liste des versions, ou permettre la 4K dans les Réglages.',
+    // empty pages
+    'Your Stremio library is empty, or this device is not signed in (the gear at the top).': 'La bibliothèque Stremio est vide, ou cet appareil n’est pas connecté (l’engrenage en haut).',
+    'Nothing found.': 'Aucun résultat.', 'Nothing in this category.': 'Rien dans cette catégorie.', 'Add your TMDB key in Settings to browse Asian dramas by category.': 'Ajouter une clé TMDB dans les Réglages pour parcourir les dramas asiatiques par catégorie.',
+    'This needs the TMDB key (the gear at the top).': 'La clé TMDB est nécessaire (l’engrenage en haut).', 'Sign in to your Stremio account under Settings.': 'Se connecter au compte Stremio dans les Réglages.',
+    'Could not read this Stremio catalogue. Check your add-ons or connection.': 'Impossible de lire ce catalogue Stremio. Vérifier les modules ou la connexion.',
+    'This add-on did not return a browser-accessible catalogue.': 'Ce module n’a pas fourni de catalogue lisible par le navigateur.', 'No titles returned by the matching add-ons.': 'Les modules correspondants n’ont renvoyé aucun titre.',
+    'No matching catalogue installed. Streaming-only add-ons do not list titles.': 'Aucun catalogue correspondant installé. Les modules de diffusion seulement ne listent pas de titres.',
+    // downloads list
+    'My downloads': 'Mes téléchargements', 'Safari shows the progress (the arrow in its address bar); finished files are in Files, Downloads': 'Safari affiche la progression (la flèche dans la barre d’adresse); les fichiers terminés sont dans Fichiers, Téléchargements',
+    'Open VLC': 'Ouvrir VLC', 'Open Files': 'Ouvrir Fichiers', 'Open VLC to see the progress': 'Ouvrir VLC pour voir la progression', 'Open the Files app': 'Ouvrir l’app Fichiers',
+    'Download again': 'Télécharger de nouveau', 'Download this one again, for example when the file was deleted': 'Télécharger de nouveau, par exemple si le fichier a été supprimé',
+    'Remove from this list (the file itself stays where it was saved)': 'Retirer de cette liste (le fichier reste où il a été enregistré)',
+    'Nothing downloaded yet. Open a movie or an episode and press Download.': 'Aucun téléchargement. Ouvrir un film ou un épisode et appuyer sur Télécharger.',
+    // Somnia
+    'Roll again': 'Tirer de nouveau', 'Nothing below IMDb 5.0 · press R to roll': 'Rien sous 5,0 sur IMDb · appuyer sur R pour tirer', 'All': 'Tout', '· Somnia': '· Somnia',
+    // genres
+    'Action': 'Action', 'Adventure': 'Aventure', 'Animation': 'Animation', 'Biography': 'Biographie', 'Comedy': 'Comédie', 'Crime': 'Policier', 'Documentary': 'Documentaire', 'Drama': 'Drame', 'Family': 'Famille',
+    'Fantasy': 'Fantastique', 'History': 'Histoire', 'Historical': 'Historique', 'Horror': 'Horreur', 'Mystery': 'Mystère', 'Romance': 'Romance', 'Sci-Fi': 'Science-fiction', 'Sport': 'Sport', 'Sports': 'Sports', 'Thriller': 'Suspense',
+    'War': 'Guerre', 'Western': 'Western', 'Reality-TV': 'Téléréalité', 'Talk-Show': 'Talk-show', 'Game-Show': 'Jeux télévisés', 'Supernatural': 'Surnaturel', 'Psychological': 'Psychologique', 'Slice of Life': 'Tranche de vie',
+    'Demons': 'Démons', 'Game': 'Jeux', 'Kids': 'Jeunesse', 'Magic': 'Magie', 'Martial Arts': 'Arts martiaux', 'Mecha': 'Mecha', 'Military': 'Militaire', 'Music': 'Musique', 'Parody': 'Parodie', 'Police': 'Police',
+    'Racing': 'Course', 'Samurai': 'Samouraï', 'School': 'Scolaire', 'Space': 'Espace', 'Super Power': 'Super-pouvoirs', 'Vampire': 'Vampires', 'Action & Adventure': 'Action et aventure',
+    'Surreal': 'Surréaliste', 'Noir': 'Noir', 'Noir Thriller': 'Suspense noir', 'Erotic': 'Érotique', 'Erotic Thriller': 'Suspense érotique', 'Teen': 'Ados', 'Superhero': 'Super-héros',
+    // settings
+    'Welcome to Atrium': 'Bienvenue dans Atrium', 'Scan this with your phone and approve.': 'Balayer ce code avec le téléphone et approuver.', 'Sign in once with your Stremio account.': 'Se connecter une fois avec le compte Stremio.',
+    'Sign in with Stremio': 'Se connecter avec Stremio', 'Other ways to sign in': 'Autres façons de se connecter', 'Stremio account': 'Compte Stremio', 'signed in': 'connecté', 'Sign in': 'Se connecter', 'Sign out': 'Se déconnecter',
+    'Sign in with another account': 'Se connecter avec un autre compte', 'Sign-in key': 'Clé de connexion', 'Use this key': 'Utiliser cette clé', 'Your own TMDB key': 'Clé TMDB personnelle', 'Key': 'Clé', 'saved': 'enregistrée', 'built in': 'intégrée',
+    'Sign in a TV': 'Connecter un téléviseur', 'type the code the TV shows, and this phone signs it in': 'taper le code affiché par le téléviseur, et ce téléphone le connecte', 'Code on the TV': 'Code affiché au téléviseur', 'Send sign-in to the TV': 'Envoyer la connexion au téléviseur',
+    'Sign in from Atrium on your phone': 'Se connecter à partir d’Atrium sur le téléphone', 'Waiting for your phone…': 'En attente du téléphone…',
+    'Picture': 'Image', 'Sharpest version to play': 'Qualité maximale à lire', '4K when there is one': '4K si elle existe', '1080p at most': '1080p au maximum',
+    'Trailers behind the banner': 'Bandes-annonces derrière la bannière', 'On': 'Activé', 'Off': 'Désactivé', 'Off (lighter, steadier on a phone or TV)': 'Désactivé (plus léger et stable)',
+    'Samsung player test': 'Test du lecteur Samsung', 'Save downloads to': 'Enregistrer les téléchargements dans', 'Files (Safari downloads them: Files, Downloads)': 'Fichiers (Safari les télécharge : Fichiers, Téléchargements)', 'VLC (its own library)': 'VLC (sa propre bibliothèque)',
+    'Download quality': 'Qualité des téléchargements', '1080p at most (smaller files)': '1080p au maximum (fichiers plus petits)', '4K when there is one (very large)': '4K si elle existe (très volumineux)',
+    'Clear this list': 'Effacer cette liste', 'Cleared': 'Effacée', 'Player': 'Lecteur', 'Play videos in': 'Lire les vidéos dans', 'Sound language': 'Langue audio', 'English': 'Anglais', 'French': 'Français', 'Spanish': 'Espagnol',
+    'Prefer': 'Privilégier', 'English + French sound': 'Son anglais et français', 'Best picture': 'Meilleure image', 'Play the next episode automatically': 'Lire automatiquement l’épisode suivant',
+    'Language': 'Langue', 'Automatic': 'Automatique',
+    'Crash reports': 'Rapports de plantage', 'Holds only technical details of crashes, nothing watched or listened to.': 'Contient seulement des détails techniques sur les plantages, rien de ce qui a été regardé ou écouté.', 'Send a report': 'Envoyer un rapport',
+    'Videos play in the player built into this app: it plays every format, starts on the sound language above (when the version has it), and remembers where you stopped on every device. Choose VLC or Infuse above to use those apps instead.':
+      'Les vidéos jouent dans le lecteur intégré à l’app : il lit tous les formats, démarre dans la langue audio choisie ci-dessus (si la version l’offre) et retient la position sur tous les appareils. Choisir VLC ou Infuse ci-dessus pour utiliser ces apps à la place.',
+    'Videos open in VLC (or Infuse if you choose it here). Install the player from the App Store first; set its audio and subtitle languages in its own settings. Infuse starts where Atrium last saw you stop; Atrium cannot see where you stop in either player.':
+      'Les vidéos s’ouvrent dans VLC (ou Infuse, au choix ici). Installer d’abord le lecteur à partir de l’App Store et régler les langues audio et de sous-titres dans ses réglages. Infuse reprend à la dernière position connue par Atrium, qui ne voit pas la position atteinte dans ces lecteurs.',
+    'Videos play in Atrium\'s own player, which remembers where you stopped on every device. If a version cannot play on this TV, press OK to try it in VLC (install VLC on the TV for that), or Back to pick another. Remote: arrows to move, OK to choose, Back to close, Info (or the menu key) for the info page.':
+      'Les vidéos jouent dans le lecteur d’Atrium, qui retient la position sur tous les appareils. Si une version ne joue pas sur ce téléviseur, appuyer sur OK pour l’essayer dans VLC (à installer sur le téléviseur), ou sur Retour pour en choisir une autre. Télécommande : flèches pour naviguer, OK pour choisir, Retour pour fermer, Info (ou la touche menu) pour la fiche.',
+    'Videos play in Atrium\'s own player, which remembers where you stopped on every device. If a version cannot play on this TV, press Back to pick another. Remote: arrows to move, OK to choose, Back to close, Info (or the menu key) for the info page.':
+      'Les vidéos jouent dans le lecteur d’Atrium, qui retient la position sur tous les appareils. Si une version ne joue pas sur ce téléviseur, appuyer sur Retour pour en choisir une autre. Télécommande : flèches pour naviguer, OK pour choisir, Retour pour fermer, Info (ou la touche menu) pour la fiche.',
+    'On iPhone, first tap Share, then': 'Sur iPhone, toucher d’abord Partager, puis', 'Add to Home Screen': 'Sur l’écran d’accueil', ', then open Atrium from the Home Screen and sign in there. Safari and the Home Screen app keep their sign-ins apart, so signing in inside the Home Screen app is the one that lasts.': ', ouvrir Atrium à partir de l’écran d’accueil et s’y connecter. Safari et l’app de l’écran d’accueil gardent des connexions distinctes : celle faite dans l’app est celle qui dure.',
+    'You are in Safari. For a sign-in that lasts, install Atrium: tap Share, then': 'Ceci est Safari. Pour une connexion qui dure, installer Atrium : toucher Partager, puis', ', and sign in in the Home Screen app.': ', et se connecter dans l’app de l’écran d’accueil.',
+    'On your phone, open Atrium, tap the gear, find': 'Sur le téléphone, ouvrir Atrium, toucher l’engrenage, trouver', 'and type this code:': 'et taper ce code :',
+    'load the latest': 'charger la dernière', 'Save': 'Enregistrer', 'Sending…': 'Envoi…', 'That TMDB key does not look right.': 'Cette clé TMDB ne semble pas valide.', 'That Stremio key does not look right.': 'Cette clé Stremio ne semble pas valide.',
+    'That is not a TV code: it has 8 letters and numbers, shown as ABCD-EFGH (no 0, O, 1 or I).': 'Ce n’est pas un code de téléviseur : il compte 8 lettres et chiffres, affichés sous la forme ABCD-EFGH (sans 0, O, 1 ni I).', 'This phone is not signed in.': 'Ce téléphone n’est pas connecté.',
+    'Sent. The TV signs in within a few seconds. If it does not, check the code on the TV.': 'Envoyé. Le téléviseur se connecte en quelques secondes. Sinon, vérifier le code affiché.', 'Could not reach the relay. Check the connection and try again.': 'Relais injoignable. Vérifier la connexion et réessayer.',
+    'Signed in. Opening Atrium…': 'Connecté. Ouverture d’Atrium…', 'Stremio did not answer. Trying again…': 'Stremio ne répond pas. Nouvel essai…', 'Approve on the Stremio page, then come back here.': 'Approuver sur la page de Stremio, puis revenir ici.',
+    // players in the page, open-in bar, television
+    'Fill screen': 'Remplir', 'Fit screen': 'Ajuster', 'Stretch': 'Étirer', 'Fit: the whole picture': 'Ajuster : image entière', 'Fill: no bars, edges cropped': 'Remplir : sans bandes, bords coupés', 'Stretch: no bars, picture stretched': 'Étirer : sans bandes, image étirée', 'Change picture fit': 'Changer l’ajustement de l’image',
+    'No sound: this version\'s audio format cannot be played here. Press OK to open it in VLC, or Back to pick another version.': 'Aucun son : ce format audio ne peut pas être lu ici. Appuyer sur OK pour ouvrir dans VLC, ou sur Retour pour choisir une autre version.',
+    'No sound: this version\'s audio format cannot be played here. Press Back, then pick another version.': 'Aucun son : ce format audio ne peut pas être lu ici. Appuyer sur Retour, puis choisir une autre version.',
+    'Press OK to open this in VLC, or Back to pick another version.': 'Appuyer sur OK pour ouvrir dans VLC, ou sur Retour pour choisir une autre version.',
+    'This TV could not play this version (its picture or sound format is not supported). Press OK to open it in VLC, or Back to pick another version.': 'Ce téléviseur ne peut pas lire cette version (format non pris en charge). Appuyer sur OK pour ouvrir dans VLC, ou sur Retour pour choisir une autre version.',
+    'This TV could not play this version (its picture or sound format is not supported). Press Back, then pick another version from the info page.': 'Ce téléviseur ne peut pas lire cette version (format non pris en charge). Appuyer sur Retour, puis choisir une autre version sur la fiche.',
+    'Open in Infuse': 'Ouvrir dans Infuse', 'Open in VLC': 'Ouvrir dans VLC', 'Copy link': 'Copier le lien', 'Copied': 'Copié', 'Could not copy': 'Copie impossible',
+    'Exit Atrium?': 'Quitter Atrium?', 'Choose Exit, or Cancel to stay.': 'Choisir Quitter, ou Annuler pour rester.', 'Exit': 'Quitter', 'Press Back again to exit': 'Appuyer encore sur Retour pour quitter',
+    'This app cannot close itself here: press the Home button on your remote to leave.': 'Cette app ne peut pas se fermer ici : appuyer sur le bouton Accueil de la télécommande.', 'Press the Back button once more to leave Atrium.': 'Appuyer encore sur Retour pour quitter Atrium.',
+    // built with variables
+    '{n} season': '{n} saison', '{n} seasons': '{n} saisons', 'Season {n}': 'Saison {n}', 'Episode {n}': 'Épisode {n}', 'Coming {date}': 'À venir le {date}', '{n} min left': 'Encore {n} min', 'Movie': 'Film',
+    'Results for “{q}”': 'Résultats pour «\u00a0{q}\u00a0»', '{n} titles from your Stremio library': '{n} titres de la bibliothèque Stremio', 'Movies and TV shows by {name}': 'Films et séries de {name}', 'Movies and TV shows with {name}': 'Films et séries avec {name}', 'Nothing found for {name}.': 'Aucun résultat pour {name}.',
+    'More {genre} from your list': 'Autres titres de la liste : {genre}', 'directed by {name}': 'réalisation : {name}', 'not ready': 'pas prête',
+    'No answer: {why}.': 'Aucune réponse : {why}.', 'check the connection and try again': 'vérifier la connexion et réessayer', 'Could not start the player ({why}).': 'Impossible de démarrer le lecteur ({why}).', 'Could not load this title.': 'Impossible de charger ce titre.',
+    'Could not update My list ({why}).': 'Impossible de mettre à jour Ma liste ({why}).', 'Could not start the download ({why}).': 'Impossible de démarrer le téléchargement ({why}).',
+    'Sent to VLC ({q}). It downloads there: open VLC to follow it and to watch it offline.': 'Envoyé à VLC ({q}). Le téléchargement se fait là : ouvrir VLC pour le suivre et le regarder hors ligne.',
+    'Download started ({q}). If Safari asks, tap Download; it saves to Files, Downloads.': 'Téléchargement commencé ({q}). Si Safari le demande, toucher Télécharger; le fichier va dans Fichiers, Téléchargements.',
+    'Sent to VLC {when}': 'Envoyé à VLC {when}', 'Started {when}': 'Commencé {when}', 'today {time}': 'aujourd’hui {time}', '{n} started from this device (the list under My list)': '{n} lancés à partir de cet appareil (la liste sous Ma liste)',
+    'Version': 'Version', 'Atrium\'s own player on a TV': 'le lecteur d’Atrium sur un téléviseur', 'Atrium\'s player in this app': 'le lecteur d’Atrium dans l’app', 'Automatic ({what})': 'Automatique ({what})', 'Atrium\'s own player': 'Lecteur d’Atrium',
+    'Stremio ended this sign-in (it said: "{why}"). ': 'Stremio a mis fin à cette connexion (message : «\u00a0{why}\u00a0»). ', 'If you just entered a key, check it was copied as text (a key read from a photo often has a wrong character). ': 'Si une clé vient d’être saisie, vérifier qu’elle a été copiée comme texte (une clé lue sur une photo contient souvent une erreur). ', 'Sign in again, once.': 'Se reconnecter une fois.'
+  });
+  // the rows named after a genre
+  ['Action', 'Comedy', 'Drama', 'Sci-Fi', 'Crime', 'Animation'].forEach(g => {
+    FR[g + ' movies'] = 'Films : ' + FR[g].toLowerCase();
+    FR[g + ' TV shows'] = 'Séries : ' + FR[g].toLowerCase();
+  });
+
+  const UI_PARTS = '#top, #setup, #toast, #launch .st, #launch .btn, #openBar, #catMenu, #castMenu, #exitDlg, #exitHint, #vp .vmsg, #vp .vnote, #vp .vbar, ' +
+    '.btn, .chip, .chips, .sechead, .empty, .row > h2, .kicker, .metaline .tag, .kv dt, .lnk[data-genre], .links, .credit, .note';
+  const ATTRS = ['title', 'aria-label', 'placeholder'];
+  const text = n => {
+    const s = n.nodeValue, k = s.trim(), f = k && FR[k];      // the lookup first: only a known string costs more
+    if (f && f !== k && n.parentElement && !n.parentElement.hasAttribute('data-own') && n.parentElement.closest(UI_PARTS)) n.nodeValue = s.replace(k, () => f);
+  };
+  const attrs = e => ATTRS.forEach(a => { const v = e.getAttribute(a), f = v && FR[v]; if (f && f !== v) e.setAttribute(a, f); });
+  const pass = root => {
+    if (root.nodeType === 3) { text(root); return; }
+    if (root.nodeType !== 1 || /^(SCRIPT|STYLE|svg)$/.test(root.nodeName)) return;
+    attrs(root);
+    for (let n = root.firstChild; n; n = n.nextSibling) pass(n);
+  };
+  pass(document.body);
+  new MutationObserver(list => list.forEach(m => { if (m.type === 'attributes') attrs(m.target); else m.addedNodes.forEach(pass); }))
+    .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ATTRS });
+})();
+</script>
+<script>
 // Atrium, off the PC.
 // The home screen page asks everything it cannot do itself through one function, local(). On the
 // PC that function talks to the home server. Here it is answered by this file, in the browser:
@@ -1015,7 +1164,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2026-12-31 · English and French sound first';
+  const BUILD = '2027-01-01 · Next episode, offline copy, French';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -1042,6 +1191,8 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // inside the Atrium iPhone app (a web view with a player built in): it says so in its browser name
   const isApp = /AtriumApp/.test(ua) && !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.atrium);
   const appSend = m => { try { window.webkit.messageHandlers.atrium.postMessage(m); return true; } catch (e) { return false; } };
+  // what this version of the app can do (it says so before the page loads); an older app says nothing
+  const appCan = what => isApp && Array.isArray(window.AtriumFeatures) && window.AtriumFeatures.indexOf(what) >= 0;
   // a television: known by its browser name, or told once with ?tv=1 (the Android TV app opens the address that way); ?tv=0 undoes it
   const isTV = (() => {
     try { const q = new URLSearchParams(location.search).get('tv'); if (q === '1' || q === '0') mem.set('atrium.m.tv', q); } catch (e) {}
@@ -1083,7 +1234,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     const why = j && j.error && String(j.error.message || j.error);
     if (why && /session|auth|token|logged|expired/i.test(why)) {
       mem.set(K.stremio, '');
-      setTimeout(() => openSettings(true, 'Stremio ended this sign-in (it said: "' + why.slice(0, 80) + '"). ' + (/does not exist/i.test(why) ? 'If you just entered a key, check it was copied as text (a key read from a photo often has a wrong character). ' : '') + 'Sign in again, once.'), 0);
+      setTimeout(() => openSettings(true, t('Stremio ended this sign-in (it said: "{why}"). ', { why: why.slice(0, 80) }) + (/does not exist/i.test(why) ? t('If you just entered a key, check it was copied as text (a key read from a photo often has a wrong character). ') : '') + t('Sign in again, once.')), 0);
       return { result: [], nokey: true };
     }
     return j;
@@ -1557,34 +1708,56 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       item = got && Array.isArray(got.result) ? (got.result.find(x => x && x._id === root) || null) : null;
     } catch (e) {}
     if (item && item.state && +item.state.timeOffset > 5000 && (item.state.video_id === videoId || (type === 'movie' && (!item.state.video_id || item.state.video_id === root)))) start = item.state.timeOffset / 1000;
-    let lastTick = Date.now(), busy = false;
-    const save = async (pos, dur, ended) => {
-      if (busy || (!ended && pos < 3)) return;
-      busy = true;
-      try {
+    let lastTick = Date.now(), writing = 0, queue = Promise.resolve(), closed = false;
+    let current = videoId, upcoming = null;      // the episode on the screen, and the one the app was handed to play after it
+    // fresh: the app has just moved on to this episode; Stremio marks "start this one" with an offset of 1 ms
+    const write = async (vid, pos, dur, ended, fresh) => {
         const now = new Date().toISOString(), done = ended || (dur > 0 && pos >= dur * 0.92);
         const played = Math.max(0, Math.min(60000, Date.now() - lastTick)); lastTick = Date.now();
         const old = item && item.state && typeof item.state === 'object' ? item.state : {};
         const base = item || { _id: root, name: name || root, type: type, poster: /^tt/.test(root) ? 'https://images.metahub.space/poster/small/' + root + '/img' : null, posterShape: 'poster',
           removed: true, temp: true, _ctime: now, behaviorHints: { defaultVideoId: null, featuredVideoId: null, hasScheduledVideos: false } };
         const st = Object.assign({ timeWatched: 0, overallTimeWatched: 0, timesWatched: 0, flaggedWatched: 0, watched: '', noNotif: false }, old, {
-          video_id: videoId, lastWatched: now, timeOffset: done ? 0 : Math.round(pos * 1000), duration: Math.round(dur * 1000) || old.duration || 0,
+          video_id: vid, lastWatched: now, timeOffset: done ? 0 : fresh ? 1 : Math.round(pos * 1000), duration: Math.round(dur * 1000) || old.duration || 0,
           timeWatched: (+old.timeWatched || 0) + played, overallTimeWatched: (+old.overallTimeWatched || 0) + played });
         if (done) { st.timesWatched = (+old.timesWatched || 0) + 1; if (type === 'movie') st.flaggedWatched = 1; }
         const next = Object.assign({}, base, { _mtime: now, state: st });
         try { const r = await putLibrary(next); if (!r || !r.error) item = next; } catch (e) {}
-      } finally { busy = false; }
     };
+    // One write at a time, in order. A periodic report is dropped while one is on its way; the end of an episode never is.
+    const save = (pos, dur, ended, fresh) => {
+      if (!ended && !fresh && (writing || pos < 3)) return;
+      const vid = current;
+      writing++;
+      queue = queue.then(() => write(vid, pos, dur, ended, fresh)).catch(() => {}).then(() => { writing--; });
+    };
+    // About 90 s before the end the app asks: the next episode, with the same choice of version and language as Play.
+    const offerNext = async () => {
+      const after = current;
+      let nv = null;
+      try { nv = await window.AtriumNext(type, after); } catch (e) {}
+      if (!nv || closed || current !== after) return;
+      const key = type + '/' + nv.videoId, urls = streamUrls.get(key);
+      const u = urls && nv.n >= 0 && nv.n < urls.length ? String(urls[nv.n]) : '';
+      if (!/^https:\/\/[A-Za-z0-9.\-]+\//.test(u) || /["\s]/.test(u)) return;
+      upcoming = nv;
+      appSend({ cmd: 'next', key: nv.videoId, after: after, url: u, title: [nv.name, nv.sub].filter(Boolean).join(' · '), start: 0,
+        lang: lang, subs: es ? 'eng,fre' : '', air: airAddress(key, urls, u), auto: mem.get('atrium.m.autonext', '1') !== '0' });
+    };
+    let es = false, lang = 'eng';
     window.AtriumNative = window.AtriumNative || {};
     window.AtriumNative.on = (event, d) => {
       if (event === 'progress' && d) save(+d.pos || 0, +d.dur || 0, !!d.ended);
-      else if (event === 'closed') { ownOpen = false; window.AtriumNative.on = null; }
+      else if (event === 'nextsoon') { if (d && d.key === current) offerNext(); }
+      else if (event === 'switched') {
+        if (d && upcoming && d.key === upcoming.videoId) { current = upcoming.videoId; upcoming = null; lastTick = Date.now(); save(0, 0, false, true); }
+      }
+      else if (event === 'closed') { closed = true; ownOpen = false; window.AtriumNative.on = null; }
     };
     // A Spanish series or film plays in Spanish with English subtitles (French when there are none); the rest as set in Settings.
-    let es = false;
     if ((type === 'series' || type === 'movie') && /^tt\d+/.test(root)) { const i = await timeout(tmdbInfo(type, root), 2500); es = !!(i && i.meta && i.meta.origLang === 'es'); }
-    const lang = es ? 'spa' : String(mem.get('atrium.m.lang', 'eng'));
-    if (!appSend({ cmd: 'play', url: url, title: [name, sub].filter(Boolean).join(' · '), start: start, lang: lang, subs: es ? 'eng,fre' : '', air: air || '' })) { ownOpen = false; window.AtriumNative.on = null; }
+    lang = es ? 'spa' : String(mem.get('atrium.m.lang', 'eng'));
+    if (!appSend({ cmd: 'play', key: videoId, url: url, title: [name, sub].filter(Boolean).join(' · '), start: start, lang: lang, subs: es ? 'eng,fre' : '', air: air || '' })) { ownOpen = false; window.AtriumNative.on = null; }
   }
 
   // AirPlay plays MP4, not MKV: the iPhone app also gets the first ready MP4 version of the same title, in the list's order.
@@ -1603,6 +1776,8 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
 
   // Versions with both English and French sound come first where the player can switch between them (the iPhone app's own player).
   window.AtriumBoth = () => useNative();
+  // unless "Best picture" was chosen: then sharpness decides, as everywhere else
+  window.AtriumBest = () => mem.get('atrium.m.prefer', 'both') === 'picture';
   // Tests replace this one to see what would be opened.
   window.AtriumOpen = href => { location.href = href; };
   async function playStream(q, body) {
@@ -2135,8 +2310,13 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       '<label>Trailers behind the banner<select id="suTrail"><option value="1">On</option><option value="0">Off (lighter, steadier on a phone or TV)</option></select></label>' +
       (isTV && /Tizen/.test(ua) ? '<p><button class="btn more" id="suAv">Samsung player test</button></p>' : '') +
       (isIOS && !isTV ? '<h3>Downloads</h3><label>Save downloads to<select id="suDlTo"><option value="files">Files (Safari downloads them: Files, Downloads)</option><option value="vlc">VLC (its own library)</option></select></label><label>Download quality<select id="suDlMax"><option value="1080">1080p at most (smaller files)</option><option value="2160">4K when there is one (very large)</option></select></label>' : '') +
-      (isIOS && !isTV && dlList().length ? '<h3>My downloads <small>' + dlList().length + ' started from this device (the list under My list)</small></h3><button class="btn more" id="suDlClear">Clear this list</button>' : '') +
-      '<h3>Player</h3><label>Play videos in<select id="suPlayer"><option value="auto">Automatic (' + (isTV ? 'Atrium\'s own player on a TV' : isApp ? 'Atrium\'s player in this app' : 'VLC') + ')</option><option value="vlc">VLC</option>' + (isIOS && !isTV ? '<option value="infuse">Infuse</option>' : '') + '<option value="own">Atrium\'s own player</option></select></label>' + (isApp ? '<label>Sound language<select id="suLang"><option value="eng">English</option><option value="fre">French</option><option value="spa">Spanish</option><option value="jpn">Japanese</option></select></label>' : '') + '<p>' + (isApp ? 'Videos play in the player built into this app: it plays every format, starts on the sound language above (when the version has it), and remembers where you stopped on every device. Choose VLC or Infuse above to use those apps instead.' : isTV ? 'Videos play in Atrium\'s own player, which remembers where you stopped on every device. If a version cannot play on this TV, ' + (isAndroid ? 'press OK to try it in VLC (install VLC on the TV for that), or Back to pick another.' : 'press Back to pick another.') + ' Remote: arrows to move, OK to choose, Back to close, Info (or the menu key) for the info page.' : 'Videos open in VLC (or Infuse if you choose it here). Install the player from the App Store first; set its audio and subtitle languages in its own settings. Infuse starts where Atrium last saw you stop; Atrium cannot see where you stop in either player.') + '</p>' +
+      (isIOS && !isTV && dlList().length ? '<h3>My downloads <small>' + t('{n} started from this device (the list under My list)', { n: dlList().length }) + '</small></h3><button class="btn more" id="suDlClear">Clear this list</button>' : '') +
+      '<h3>Player</h3><label>Play videos in<select id="suPlayer"><option value="auto">' + t('Automatic ({what})', { what: isTV ? t('Atrium\'s own player on a TV') : isApp ? t('Atrium\'s player in this app') : 'VLC' }) + '</option><option value="vlc">VLC</option>' + (isIOS && !isTV ? '<option value="infuse">Infuse</option>' : '') + '<option value="own">Atrium\'s own player</option></select></label>' + (isApp ? '<label>Sound language<select id="suLang"><option value="eng">English</option><option value="fre">French</option><option value="spa">Spanish</option><option value="jpn">Japanese</option></select></label>' : '') +
+      (isApp ? '<label>Prefer<select id="suPrefer"><option value="both">English + French sound</option><option value="picture">Best picture</option></select></label>' : '') +
+      (appCan('next') ? '<label>Play the next episode automatically<select id="suNext"><option value="1">On</option><option value="0">Off</option></select></label>' : '') +
+      '<p>' + (isApp ? 'Videos play in the player built into this app: it plays every format, starts on the sound language above (when the version has it), and remembers where you stopped on every device. Choose VLC or Infuse above to use those apps instead.' : isTV ? 'Videos play in Atrium\'s own player, which remembers where you stopped on every device. If a version cannot play on this TV, ' + (isAndroid ? 'press OK to try it in VLC (install VLC on the TV for that), or Back to pick another.' : 'press Back to pick another.') + ' Remote: arrows to move, OK to choose, Back to close, Info (or the menu key) for the info page.' : 'Videos open in VLC (or Infuse if you choose it here). Install the player from the App Store first; set its audio and subtitle languages in its own settings. Infuse starts where Atrium last saw you stop; Atrium cannot see where you stop in either player.') + '</p>' +
+      '<h3>Language</h3><label>Language<select id="suUi"><option value="auto">Automatic</option><option value="en" data-own>English</option><option value="fr">Français</option></select></label>' +
+      (appCan('report') ? '<h3>Crash reports</h3><p>Holds only technical details of crashes, nothing watched or listened to.</p><button class="btn more" id="suReport">Send a report</button>' : '') +
       (isIOS && !standalone && !first && !isApp ? '<p class="hint">You are in Safari. For a sign-in that lasts, install Atrium: tap Share, then <b>Add to Home Screen</b>, and sign in in the Home Screen app.</p>' : '') +
       (isIOS && !isTV ? '<p class="ver" id="suFold">' + foldInfo() + '</p>' : '') +
       '<p class="ver">Version ' + BUILD + ' · <a href="#" id="suReload">load the latest</a></p>' +
@@ -2155,6 +2335,19 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     if ($('#suAv')) $('#suAv').onclick = () => { location.href = 'avtest.html'; };
     try { $('#suTrail').value = JSON.parse(localStorage.getItem('jey.trailers') || 'true') === false ? '0' : '1'; } catch (e) {}
     $('#suTrail').onchange = () => { try { localStorage.setItem('jey.trailers', $('#suTrail').value === '0' ? 'false' : 'true'); } catch (e) {} };      // kept at once, without Save
+    // these are kept at once too
+    if ($('#suPrefer')) {
+      $('#suPrefer').value = window.AtriumBest() ? 'picture' : 'both';
+      $('#suPrefer').onchange = () => { mem.set('atrium.m.prefer', $('#suPrefer').value); try { streamsCache.clear(); } catch (e) {} };
+    }
+    if ($('#suNext')) {
+      $('#suNext').value = mem.get('atrium.m.autonext', '1') === '0' ? '0' : '1';
+      $('#suNext').onchange = () => mem.set('atrium.m.autonext', $('#suNext').value);
+    }
+    const ui = String(mem.get('atrium.m.ui', 'auto'));
+    $('#suUi').value = ui === 'en' || ui === 'fr' ? ui : 'auto';
+    $('#suUi').onchange = () => { mem.set('atrium.m.ui', $('#suUi').value); reloadSoon(); };      // the page is drawn again in that language
+    if ($('#suReport')) $('#suReport').onclick = () => appSend({ cmd: 'report' });
     $('#suKeyGo').onclick = () => $('#suDone').click();
     if (first) linkStart(box); else $('#suOther').addEventListener('toggle', () => { if ($('#suOther').open) linkStart(box); });
     const saveSmall = () => {
@@ -2564,7 +2757,7 @@ async function fromPlayer(e) {
     it.thumb = imdb ? 'https://episodes.metahub.space/' + hit.id + '/' + season + '/' + number + '/w780.jpg' : null;
   } else {
     it.videoId = hit.id;
-    it.sub = e.year || 'Movie';
+    it.sub = e.year || t('Movie');
   }
   it.back = imdb ? backOf({ id: hit.id }) : hit.poster;
   if (!imdb) {
@@ -2587,7 +2780,7 @@ async function fromStremio(x) {
   if (!it.next) it.startAt = Math.floor(off / 1000);
   if (x.type === 'movie') {
     if (it.next || (dur && off / dur > 0.93)) return null;   // nothing to start, or only the credits were left
-    it.sub = x.year || 'Movie';
+    it.sub = x.year || t('Movie');
     return it;
   }
   const p = it.videoId.split(':');
@@ -2669,7 +2862,7 @@ function tileCard(m) {
 function wideCard(it) {
   const r = it.resume;
   const pct = r.dur ? Math.max(3, Math.min(100, Math.round(r.pos / r.dur * 100))) : 0;
-  const left = it.next ? 'Next episode' : (r.dur ? Math.max(1, Math.round((r.dur - r.pos) / 60)) + ' min left' : '');
+  const left = it.next ? t('Next episode') : (r.dur ? t('{n} min left', { n: Math.max(1, Math.round((r.dur - r.pos) / 60)) }) : '');
   const c = el('<div class="card wide" tabindex="0"><div class="fallback">' + esc(it.name) + '</div>' +
     '<div class="go"><span>' + I.play + '</span></div>' +
     '<button class="xb" title="Remove from Continue watching (Delete)">' + I.close + '</button>' +
@@ -2703,6 +2896,7 @@ function wideCard(it) {
 function makeRow(title, note) {
   const row = el('<section class="row"><h2>' + esc(title) + (note ? '<small>' + esc(note) + '</small>' : '') + '</h2>' +
     '<button class="arrow l" tabindex="-1">' + I.left + '</button><div class="strip"></div><button class="arrow r" tabindex="-1">' + I.right + '</button></section>');
+  row.dataset.k = String(title).toLowerCase();      // the English name, whatever the language shown: the app's widgets look rows up by it
   const strip = $('.strip', row);
   edgeScroll($('.arrow.l', row), strip, -1);
   edgeScroll($('.arrow.r', row), strip, 1);
@@ -2913,7 +3107,7 @@ function heroDraw() {
   const back = backOf(m) || m.poster || '', logo = logoOf(m);
   const bits = metaBits(m);
   (m.genres || m.genre || []).slice(0, 3).forEach(g => bits.push('<span class="tag">' + esc(g) + '</span>'));
-  const label = cont ? (cont.next ? 'Play' : 'Resume') + (cont.episode ? ' ' + cont.sub.replace(/\s/g, '') : '') : 'Play';
+  const label = cont ? t(cont.next ? 'Play' : 'Resume') + (cont.episode ? ' ' + cont.sub.replace(/\s/g, '') : '') : t('Play');
   h.innerHTML = '<div class="glow" style="background-image:url(\'' + esc(back) + '\')"></div>' +
     '<div class="art" style="background-image:url(\'' + esc(back) + '\')"></div><div class="shade"></div>' +
     '<div class="info">' + (cont && cont.next ? '<div class="kicker">Next episode</div>' : '') +
@@ -3105,7 +3299,7 @@ async function render() {
     heroOff();
     rows.classList.add('flat');
     const items = library.filter(x => !x.removed && !x.temp).sort((a, b) => String(b._mtime || '').localeCompare(String(a._mtime || '')));
-    rows.appendChild(el('<div class="row"><h2>My list<small>' + items.length + ' titles from your Stremio library</small></h2></div>'));
+    rows.appendChild(el('<div class="row"><h2>My list<small>' + t('{n} titles from your Stremio library', { n: items.length }) + '</small></h2></div>'));
     if (!items.length) { rows.appendChild(el('<div class="empty">Your Stremio library is empty, or this device is not signed in (the gear at the top).</div>')); { const dr = downloadsList(); if (dr) rows.appendChild(dr); } return; }
     // Sorted into movies, TV shows and anime; in each, the latest added first.
     const kind = x => (/^kitsu/.test(x._id) || x.type === 'anime' ? 'Animes' : x.type === 'movie' ? 'Movies' : 'TV Shows');
@@ -3183,7 +3377,7 @@ function doSearch(text) {
   heroOff();
   peekHide();
   rows.classList.add('flat');
-  rows.innerHTML = '<div class="row"><h2>Results for “' + esc(text) + '”</h2></div><div id="grid"></div>';
+  rows.innerHTML = '<div class="row"><h2>' + t('Results for “{q}”', { q: esc(text) }) + '</h2></div><div id="grid"></div>';
   const grid = $('#grid');
   skeletons(grid, 12);
   grid.querySelectorAll('.skel').forEach(s => { s.style.width = 'auto'; s.style.height = 'auto'; s.style.aspectRatio = '2/3'; });
@@ -3228,7 +3422,7 @@ async function renderPerson() {
   const name = person, role = personRole, seq = ++personSeq, rows = $('#rows');
   heroOff();
   rows.classList.add('flat');
-  rows.appendChild(el('<div class="row"><h2>' + esc(name) + '<small>Movies and TV shows ' + (role === 'crew' ? 'by ' : 'with ') + esc(name) + '</small></h2></div>'));
+  rows.appendChild(el('<div class="row"><h2>' + esc(name) + '<small>' + t(role === 'crew' ? 'Movies and TV shows by {name}' : 'Movies and TV shows with {name}', { name: esc(name) }) + '</small></h2></div>'));
   const grid = el('<div id="grid"></div>');
   rows.appendChild(grid);
   skeletons(grid, 12);
@@ -3239,7 +3433,7 @@ async function renderPerson() {
   grid.innerHTML = '';
   const metas = ((j && j.metas) || []).filter(m => m && m.id && m.poster);
   metas.forEach(m => grid.appendChild(posterCard(m)));
-  if (!metas.length) rows.appendChild(el('<div class="empty">' + (j && j.error === 'no key' ? 'This needs the TMDB key (the gear at the top).' : 'Nothing found for ' + esc(name) + '.') + '</div>'));
+  if (!metas.length) rows.appendChild(el('<div class="empty">' + (j && j.error === 'no key' ? 'This needs the TMDB key (the gear at the top).' : t('Nothing found for {name}.', { name: esc(name) })) + '</div>'));
 }
 // A genre of the info page, as the category of the same name in Movies, TV Shows or Animes.
 const GENRE_AS = { 'science fiction': 'Sci-Fi', 'action & adventure': 'Action', 'sci-fi & fantasy': 'Sci-Fi', 'war & politics': 'War',
@@ -3297,7 +3491,7 @@ function tickRow(row, done) {
   row.classList.add('seen');
   $('.th', row).appendChild(el('<div class="tick" title="Watched">' + I.check + '</div>'));
   const d = $('.tx b span', row);
-  if (d && !/^Coming/.test(d.textContent)) d.textContent = 'Watched' + (d.textContent ? ' · ' + d.textContent : '');
+  if (d && !row.classList.contains('soon')) d.textContent = t('Watched') + (d.textContent ? ' · ' + d.textContent : '');
 }
 const seenMark = d => (d ? String(((library.find(x => x._id === d.id) || {}).state || {}).watched || '') : '');
 // Back from the player with an info sheet open: draw it again where it was, with the new ticks.
@@ -3319,6 +3513,29 @@ function firstEpisode(m, id) {
   if (!v) return null;
   return { v: v, season: first, videoId: v.id || (id + ':' + v.season + ':' + numberOf(v)), sub: (isImdb(id) ? 'S' + first + ' : ' : '') + 'E' + numberOf(v) };
 }
+// For the iPhone app's player: the episode after this one with its best ready version, or null (a film, the last
+// episode, one that has not aired, or nothing ready).
+window.AtriumNext = async (type, videoId) => {
+  const root = rootId(videoId);
+  if (type === 'movie' || root === videoId) return null;
+  const m = await getMeta(type, root);
+  if (isImdb(root)) await within(tmdbSeasons(type, root, m), 2500);
+  const vid = v => v.id || (root + ':' + v.season + ':' + numberOf(v));
+  const all = episodesOf(m).slice().sort((a, b) => seasonOf(a) - seasonOf(b) || numberOf(a) - numberOf(b));
+  let cur = all.find(v => vid(v) === videoId);
+  if (!cur) {
+    const p = videoId.split(':'), season = isImdb(root) ? +p[1] : 1;
+    cur = all.find(v => seasonOf(v) === season && numberOf(v) === +p[p.length - 1]);
+  }
+  if (!cur) return null;
+  const list = all.filter(v => (seasonOf(v) === 0) === (seasonOf(cur) === 0));      // specials follow only each other
+  const v = list[list.indexOf(cur) + 1];
+  if (!v || (v.released && Date.parse(v.released) > Date.now())) return null;
+  const s = (await getStreams(type, vid(v))).find(x => !!x.direct || /\[tb\+\]|instant/i.test(x.name || ''));
+  if (!s) return null;
+  const title = v.name || v.title;
+  return { videoId: vid(v), n: s.n, name: m.name || '', sub: (isImdb(root) ? 'S' + v.season + ' : ' : '') + 'E' + numberOf(v) + (title ? ' · ' + title : '') };
+};
 // Play button on a banner or a preview card: a film starts, a series picks up where you were
 // or starts at its first episode.
 async function playTitle(type, id, m) {
@@ -3374,7 +3591,7 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
   if (isSeries && seasons.indexOf(season) < 0) season = seasons[0];
 
   const bits = metaBits(m);
-  if (isSeries && seasons.length) bits.push('<span>' + seasons.filter(s => s !== 0).length + ' season' + (seasons.filter(s => s !== 0).length > 1 ? 's' : '') + '</span>');
+  if (isSeries && seasons.length) bits.push('<span>' + t(seasons.filter(s => s !== 0).length > 1 ? '{n} seasons' : '{n} season', { n: seasons.filter(s => s !== 0).length }) + '</span>');
   // a name in the cast opens everything that actor played in; a genre opens that category
   const kv = (k, v, kind) => {
     v = [].concat(v || []).filter(Boolean).slice(0, 5);
@@ -3398,7 +3615,7 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
 
   if (!isSeries) { if (filmSeen(id)) $('.metaline', body).appendChild(el('<span class="tag">Watched</span>'));
     const info = { name: m.name, back: back, sub: String(m.releaseInfo || m.year || ''), start: ci ? ci.startAt : undefined };
-    const b = el('<button class="btn play">' + I.play + (cont || ci ? 'Resume' : 'Play') + '</button>');
+    const b = el('<button class="btn play">' + I.play + t(cont || ci ? 'Resume' : 'Play') + '</button>');
     b.onclick = () => play(type, id, info);
     btns.appendChild(b); btns.appendChild(downloadButton(type, info.vid || id, info));
     const sec = el('<div><div class="sechead"><h3>Versions</h3><button class="chip">Show versions</button></div><div class="vlist" hidden></div></div>');
@@ -3431,11 +3648,11 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
       const soon = v.released && Date.parse(v.released) > now;
       const here = ci ? vid(v) === ci.videoId : (cont && p === cont);
       const pct = ci && here ? (ci.resume.dur ? Math.max(3, Math.round(ci.resume.pos / ci.resume.dur * 100)) : 0) : (p && p.dur ? Math.max(3, Math.round(p.pos / p.dur * 100)) : 0);
-      const date = v.released ? new Date(v.released).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+      const date = v.released ? new Date(v.released).toLocaleDateString(window.AtriumLocale, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       const row = el('<div class="ep' + (soon ? ' soon' : '') + (here ? ' cur' : '') + '"' + (soon ? '' : ' tabindex="0"') + '><div class="num">' + n + '</div>' +
         '<div class="th">' + (v.thumbnail ? '<img loading="lazy" alt="" src="' + esc(v.thumbnail) + '">' : '') +
         '<div class="go">' + I.play + '</div>' + (pct ? '<div class="bar"><i style="width:' + pct + '%"></i></div>' : '') + '</div>' +
-        '<div class="tx"><b>' + esc(v.name || v.title || 'Episode ' + n) + '<span>' + (soon ? 'Coming ' + esc(date) : esc(date)) + '</span></b>' +
+        '<div class="tx"><b>' + esc(v.name || v.title || t('Episode {n}', { n: n })) + '<span>' + (soon ? esc(t('Coming {date}', { date: date })) : esc(date)) + '</span></b>' +
         '<p>' + esc((v.overview || v.description || '').trim()) + '</p></div>' +
         (soon ? '' : '<div class="links"><button class="ver" tabindex="' + (document.documentElement.classList.contains('tv') ? '0' : '-1') + '" title="Other versions (V)">Other versions</button></div>') + '</div>');
       const im = $('img', row); if (im) im.onerror = () => im.remove();
@@ -3456,7 +3673,7 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
     });
   }
   seasons.forEach(s => {
-    const c = el('<button class="chip">' + (s === 0 ? 'Specials' : 'Season ' + s) + '</button>');
+    const c = el('<button class="chip">' + (s === 0 ? t('Specials') : t('Season {n}', { n: s })) + '</button>');
     c.dataset.s = s;
     c.onclick = () => drawSeason(s);
     chips.appendChild(c);
@@ -3465,19 +3682,19 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
   drawSeason(season);
 
   // Main button: carry on where you were, otherwise start the first episode.
-  let target = null, label = 'Play', start;
+  let target = null, label = t('Play'), start;
   if (ci) {
     target = videos.find(v => vid(v) === ci.videoId);
-    if (target) { label = (ci.next ? 'Play ' : 'Resume ') + (imdb ? 'S' + ci.season + ':' : '') + 'E' + ci.episode; start = ci.startAt; }
+    if (target) { label = t(ci.next ? 'Play' : 'Resume') + ' ' + (imdb ? 'S' + ci.season + ':' : '') + 'E' + ci.episode; start = ci.startAt; }
   }
   if (!target && cont) {
     const cs = cont.season == null ? (oneSeason ? seasons.filter(s => s !== 0)[0] || 1 : 1) : cont.season;
     target = videos.find(v => seasonOf(v) === cs && numberOf(v) === cont.episode);
-    if (target) label = 'Resume ' + (imdb ? 'S' + cs + ':' : '') + 'E' + cont.episode;
+    if (target) label = t('Resume') + ' ' + (imdb ? 'S' + cs + ':' : '') + 'E' + cont.episode;
   }
   if (!target) {
     const f = firstEpisode(m, id);
-    if (f) { target = f.v; label = 'Play ' + (imdb ? 'S' + f.season + ':' : '') + 'E' + numberOf(f.v); }
+    if (f) { target = f.v; label = t('Play') + ' ' + (imdb ? 'S' + f.season + ':' : '') + 'E' + numberOf(f.v); }
   }
   if (target) {
     const info = epInfo(target);
@@ -3565,7 +3782,7 @@ function score(s, es) {
     else if (/dual[ ._-]?audio/.test(t)) v -= 150; }
   if (es) { if (/\b(spa|spanish|castellano|esp)\b/.test(t)) v += 150; else if (/\b(eng|english)\b/.test(t) && !/\b(multi|dual)\b/.test(t)) v -= 400; }
   else if (/\b(ita|ger|german|spa|latino|rus|hindi|pol|tur|por|dublado)\b/.test(t) && !/\b(eng|english|multi)\b/.test(t)) v -= 150; else if (/\b(french|truefrench|vff|vfq|vf|vostfr)\b/.test(t) && !/\b(eng|english|multi)\b/.test(t)) v -= 30; if (/\b(dubbed|english dub|dub)\b/.test(t) && !/\b(dual|multi)\b/.test(t)) v -= 30;
-  if (!es && window.AtriumBoth && window.AtriumBoth()) v += [0, 60, 240][bothSound(s)];      // more than the step from 1080p to 4K
+  if (!es && window.AtriumBoth && window.AtriumBoth() && !(window.AtriumBest && window.AtriumBest())) v += [0, 60, 240][bothSound(s)];      // more than the step from 1080p to 4K
   v += Math.min(sizeGB(s), 60) / 3;
   return v;
 }
@@ -3606,7 +3823,7 @@ async function start(type, id, n, info, stream) {
   try {
     const at = info.start > 5 ? '&t=' + Math.floor(info.start) : '';
     const r = await local('/api/play?type=' + encodeURIComponent(type) + '&id=' + encodeURIComponent(id) + '&n=' + n + at, { method: 'POST', body: JSON.stringify({ name: info.name || '', sub: info.sub || '' }) });
-    if (!r.ok) { streamsCache.delete(type + '/' + id); launch.fail('Could not start the player (' + (r.error || 'unknown') + ').'); return; }
+    if (!r.ok) { streamsCache.delete(type + '/' + id); launch.fail(t('Could not start the player ({why}).', { why: r.error || 'unknown' })); return; }
     launch.opened();
   } catch (e) { launch.fail('No answer. Check the connection and try again.'); }
 }
@@ -3615,7 +3832,7 @@ async function play(type, id, info) { if (dlDone(id)) { playFile(id, info); retu
   launch.show(info, id);
   launch.status('Finding the best version…');
   let list;
-  try { list = await getStreams(type, id); } catch (e) { launch.fail('No answer: ' + String((e && e.message) || 'check the connection and try again') + '.'); return; }
+  try { list = await getStreams(type, id); } catch (e) { launch.fail(t('No answer: {why}.', { why: String((e && e.message) || t('check the connection and try again')) })); return; }
   if (!launch.active(id)) return;      // backed out meanwhile
   if (!list.length) {
     launch.fail(list.error === 'no add-on' ? 'No Torrentio add-on was found in your Stremio account.' : 'No stream found for this one.');
@@ -3631,7 +3848,7 @@ async function versions(type, id, info, box) {
   list.slice(0, 25).forEach(s => {
     const cached = !!s.direct || /\[tb\+\]|instant/i.test(s.name || '');
     const v = el('<div class="v" tabindex="0"><div class="q' + (cached ? ' cached' : '') + '">' + esc(String(s.name || '').replace(/^\[[^\]]*\]\s*/, '').replace(/torrentio\s*/i, '').trim() || 'Stream') +
-      (bothSound(s) === 2 ? '\nEN + FR' : '') + (cached ? '' : '\nnot ready') + '</div><div class="d">' + esc(s.title || s.description || '') + '</div></div>');
+      (bothSound(s) === 2 ? '\nEN + FR' : '') + (cached ? '' : '\n' + t('not ready')) + '</div><div class="d">' + esc(s.title || s.description || '') + '</div></div>');
     v.onclick = () => start(type, id, s.n, info, s); if (cached) v.appendChild(versionDl(type, id, info, s));
     box.appendChild(v);
   });
@@ -4147,7 +4364,7 @@ function srRows(pick) {
     box.appendChild(row);
   };
   const label = (SR_GENRES.find(g => g[0] === pick.genre) || [0, pick.genre])[1];
-  add('More ' + label + ' from your list', '', mix(SR.filter(m => m.genre === pick.genre && m !== pick)));
+  add(t('More {genre} from your list', { genre: t(label) }), '', mix(SR.filter(m => m.genre === pick.genre && m !== pick)));
   add('Recently pulled', '', srHistory.slice(1), m => { window.scrollTo({ top: 0, behavior: 'smooth' }); srShow(m); });
   add('Also in the pool', 'shuffled', mix(srPool().filter(m => m.genre !== pick.genre)));
 }
@@ -4184,7 +4401,7 @@ async function srShow(pick) {
     bits.push('<span>' + pick.year + '</span>');
     if (m.runtime) bits.push('<span>' + esc(m.runtime) + '</span>');
     const dir = [].concat(m.director || []).filter(Boolean).slice(0, 2).join(', ');
-    if (dir) bits.push('<span>directed by ' + esc(dir) + '</span>');
+    if (dir) bits.push('<span>' + esc(t('directed by {name}', { name: dir })) + '</span>');
     $('.metaline', h).innerHTML = bits.join('');
     $('p', h).textContent = m.description || '';
     // the banner's own clock then plays that trailer behind the title, like on the other pages
@@ -4259,7 +4476,7 @@ function listButton(m, last, round) {
     const on = !inList(m.id);
     b.disabled = true;
     try { await setInList(m, on); toast(on ? 'Added to My list.' : 'Removed from My list.'); }
-    catch (e) { toast('Could not update My list (' + e.message + ').', { ms: 5000 }); }
+    catch (e) { toast(t('Could not update My list ({why}).', { why: e.message }), { ms: 5000 }); }
     b.disabled = false;
     $$('[data-list]').forEach(x => x.redraw());
   };
@@ -4728,8 +4945,8 @@ async function download(type, id, info, stream) {
     const body = { type: type, id: id, n: s.n, title: info.name || '', sub: info.sub || '', folder: info.folder || '',
       name: info.file || ((info.name || '') + (/^\d{4}$/.test(year) ? ' (' + year + ')' : '')), q: quality(s) };
     const r = await local('/api/download', { method: 'POST', body: JSON.stringify(body) });
-    if (!r.ok) { streamsCache.delete(type + '/' + id); toast('Could not start the download (' + (r.error || 'unknown') + ').', { ms: 6000 }); return; }
-    toast(window.AtriumDlTo && window.AtriumDlTo() === 'vlc' ? 'Sent to VLC (' + quality(s) + '). It downloads there: open VLC to follow it and to watch it offline.' : 'Download started (' + quality(s) + '). If Safari asks, tap Download; it saves to Files, Downloads.', { ms: 7000 });
+    if (!r.ok) { streamsCache.delete(type + '/' + id); toast(t('Could not start the download ({why}).', { why: r.error || 'unknown' }), { ms: 6000 }); return; }
+    toast(t(window.AtriumDlTo && window.AtriumDlTo() === 'vlc' ? 'Sent to VLC ({q}). It downloads there: open VLC to follow it and to watch it offline.' : 'Download started ({q}). If Safari asks, tap Download; it saves to Files, Downloads.', { q: quality(s) }), { ms: 7000 });
     loadDownloads();
   } catch (e) { toast('No answer. Check the connection and try again.', { ms: 6000 }); }
 }
@@ -4763,7 +4980,7 @@ function downloadButton(type, id, info) {
   const what = info.vid ? ' ' + String(info.sub || '').split(' · ')[0].replace(/\s/g, '') : '';
   b.style.order = 3;
   b.dataset.dl = id;
-  b.redraw = () => { b.innerHTML = (dlDone(id) ? I.check : I.dl) + esc(dlLabel(id, 'Download' + what)); };
+  b.redraw = () => { b.innerHTML = (dlDone(id) ? I.check : I.dl) + esc(dlLabel(id, t('Download') + what)); };
   b.onclick = () => dlClick(type, id, info);
   b.redraw();
   return b;
@@ -4856,11 +5073,11 @@ function downloadsList() {
   if (!list.length) return null;
   const sec = el('<section class="row"><h2>My downloads<small>Safari shows the progress (the arrow in its address bar); finished files are in Files, Downloads</small></h2><div class="dls"></div></section>');
   const box = $('.dls', sec);
-  const when = t => { const d = new Date(t), now = new Date(), hm = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === now.toDateString() ? 'today ' + hm : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + hm; };
+  const when = at => { const d = new Date(at), now = new Date(), hm = d.toLocaleTimeString(window.AtriumLocale || [], { hour: 'numeric', minute: '2-digit' }); return d.toDateString() === now.toDateString() ? t('today {time}', { time: hm }) : d.toLocaleDateString(window.AtriumLocale || [], { month: 'short', day: 'numeric' }) + ' ' + hm; };
   list.forEach(d => {
     const p = d.id.split(':'), wide = backOf({ id: d.root });
     const pics = (isImdb(d.id) && p.length === 3 ? ['https://episodes.metahub.space/' + p[0] + '/' + p[1] + '/' + p[2] + '/w780.jpg'] : []).concat(wide ? [wide] : []);
-    const row = el('<div class="dl"><div class="th"></div><div class="tx"><b>' + esc(d.title) + '</b><span>' + esc(d.sub) + '</span><small>' + esc([(d.via === 'vlc' ? 'Sent to VLC ' : 'Started ') + when(d.at), d.q].filter(Boolean).join(' · ')) + '</small></div><div class="acts"></div></div>');
+    const row = el('<div class="dl"><div class="th"></div><div class="tx"><b>' + esc(d.title) + '</b><span>' + esc(d.sub) + '</span><small>' + esc([t(d.via === 'vlc' ? 'Sent to VLC {when}' : 'Started {when}', { when: when(d.at) }), d.q].filter(Boolean).join(' · ')) + '</small></div><div class="acts"></div></div>');
     if (pics.length) $('.th', row).style.backgroundImage = pics.map(u => "url('" + u + "')").join(',');
     const lib = library.find(x => x._id === d.root), m = { id: d.root, type: d.type, name: d.title, poster: (lib && lib.poster) || null };
     $('.th', row).onclick = $('.tx', row).onclick = () => openDetail(d.type, d.root, m);
@@ -4916,7 +5133,7 @@ function renderDramaCategory(choice) {
   });
   const grid = el('<div id="grid"></div>');
   const more = el('<div style="height:1px"></div>');
-  rows.appendChild(el('<div class="row"><h2>Asian Dramas · ' + esc(choice) + '</h2></div>'));
+  rows.appendChild(el('<div class="row"><h2>' + t('Asian Dramas') + ' · ' + esc(t(choice)) + '</h2></div>'));
   rows.appendChild(bar); rows.appendChild(grid); rows.appendChild(more);
   const seen = new Set();
   let page = 1, pages = 1, busy = false, done = false;
@@ -4955,7 +5172,7 @@ function renderCategory(type, genre) {
   });
   const grid = el('<div id="grid"></div>');
   const more = el('<div style="height:1px"></div>');
-  rows.appendChild(el('<div class="row"><h2>' + section + ' · ' + esc(genre) + '</h2></div>'));
+  rows.appendChild(el('<div class="row"><h2>' + t(section) + ' · ' + esc(t(genre)) + '</h2></div>'));
   rows.appendChild(bar); rows.appendChild(grid); rows.appendChild(more);
 
   const base = type === 'anime' ? KITSU : CM;
@@ -5015,7 +5232,7 @@ function catView() {
   $('#catBtn').hidden = !has;
   $('#catMenu').classList.remove('on');
   if (!has) return false;
-  $('#catBtn span').textContent = cat[tab] || 'Categories';
+  $('#catBtn span').textContent = t(cat[tab] || 'Categories');
   if (!cat[tab]) return false;
   renderCategory(tab, cat[tab]);
   return true;
