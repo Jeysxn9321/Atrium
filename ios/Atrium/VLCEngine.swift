@@ -98,48 +98,75 @@ extension VLCMediaPlayer {
     }
 }
 
-/// What VLC draws into, and the iPhone's own Picture in Picture for it: VLC opens the system window (subtitles
-/// included) and asks this view to play, pause and skip.
-final class PictureView: UIView, VLCPictureInPictureDrawable, VLCPictureInPictureMediaControlling {
+/// What VLC draws into, with the iPhone's own Picture in Picture. This one owns the system window itself, so the window
+/// stays open from one channel to the next. (VLC leaves subtitles out of it: films use FilmPictureView.)
+class PictureView: UIView, AVPictureInPictureControllerDelegate, AVPictureInPictureSampleBufferPlaybackDelegate {
     var playerNow: () -> VLCMediaPlayer? = { nil }
-    var live = false
+    var live = true
     /// May the small window open now (not while the picture is on a TV; with two channels, only the one with the sound).
     var allowed = true { didSet { if allowed != oldValue { applyRules() } } }
     /// The small window opened (true) or closed (false).
     var onChange: ((Bool) -> Void)?
-    private(set) var isFloating = false
-    private var control: VLCPictureInPictureWindowControlling?
+    fileprivate(set) var isFloating = false
+    private var own: AVPictureInPictureController?
 
     static var supported: Bool { AVPictureInPictureController.isPictureInPictureSupported() }
 
-    private var system: AVPictureInPictureController? {
-        guard let object = control as? NSObject, object.responds(to: NSSelectorFromString("avPipController")) else { return nil }
-        return object.value(forKey: "avPipController") as? AVPictureInPictureController
-    }
+    fileprivate var system: AVPictureInPictureController? { own }
     var canFloat: Bool { allowed && (isFloating || system?.isPictureInPicturePossible == true) }
 
     func toggle() {
-        if isFloating { control?.stopPictureInPicture() } else if allowed { control?.startPictureInPicture() }
+        if isFloating { system?.stopPictureInPicture() } else if allowed { system?.startPictureInPicture() }
     }
     func stopFloating() {
-        if isFloating { control?.stopPictureInPicture() }
+        if isFloating { system?.stopPictureInPicture() }
     }
     /// The player paused, went on, or jumped: the small window shows it.
-    func refresh() { control?.invalidatePlaybackState() }
-    /// Before the player is let go: the window must not ask a player that is gone.
-    func detach() {
-        let s = system
-        control?.stateChangeEventHandler = nil
-        s?.stopPictureInPicture()
-        s?.contentSource = nil
-        control = nil
-        if isFloating {
-            isFloating = false
-            onChange?(false)
+    func refresh() { system?.invalidatePlaybackState() }
+
+    /// Twice a second: VLC draws every channel in a new layer, and the window goes on in the new one.
+    func follow() {
+        guard Self.supported, let layer = Self.pictureLayer(in: self), layer !== own?.contentSource?.sampleBufferDisplayLayer else { return }
+        let source = AVPictureInPictureController.ContentSource(sampleBufferDisplayLayer: layer, playbackDelegate: self)
+        if let own {
+            own.contentSource = source
+        } else {
+            let c = AVPictureInPictureController(contentSource: source)
+            c.delegate = self
+            own = c
         }
+        applyRules()
+    }
+    private static func pictureLayer(in view: UIView) -> AVSampleBufferDisplayLayer? {
+        for v in view.subviews.reversed() {
+            if let l = v.layer as? AVSampleBufferDisplayLayer { return l }
+            if let l = pictureLayer(in: v) { return l }
+        }
+        return nil
     }
 
-    private func applyRules() {
+    /// Another film or channel is about to take this view.
+    func mediaWillChange() {}
+
+    /// Before the player is let go: the window closes and asks nothing more.
+    func detach() {
+        own?.stopPictureInPicture()
+        own?.contentSource = nil
+        own = nil
+        closed()
+    }
+    fileprivate func closed() {
+        guard isFloating else { return }
+        isFloating = false
+        onChange?(false)
+    }
+    fileprivate func opened() {
+        guard !isFloating else { return }
+        isFloating = true
+        onChange?(true)
+    }
+
+    fileprivate func applyRules() {
         system?.canStartPictureInPictureAutomaticallyFromInline = allowed   // leaving the app opens it by itself
         system?.requiresLinearPlayback = live
         if !allowed { stopFloating() }
@@ -155,7 +182,51 @@ final class PictureView: UIView, VLCPictureInPictureDrawable, VLCPictureInPictur
         setNeedsLayout()
     }
 
-    // MARK: asked by VLC
+    // MARK: asked by the system window
+
+    func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) { if c === own { opened() } }
+    func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) { if c === own { closed() } }
+    func pictureInPictureController(_ c: AVPictureInPictureController, restoreUserInterfaceForPictureInPictureStopWithCompletionHandler done: @escaping (Bool) -> Void) { done(true) }
+    func pictureInPictureController(_ c: AVPictureInPictureController, setPlaying playing: Bool) { if playing { play() } else { pause() } }
+    func pictureInPictureControllerTimeRangeForPlayback(_ c: AVPictureInPictureController) -> CMTimeRange { CMTimeRange(start: .negativeInfinity, duration: .positiveInfinity) }
+    func pictureInPictureControllerIsPlaybackPaused(_ c: AVPictureInPictureController) -> Bool { !isMediaPlaying() }
+    func pictureInPictureController(_ c: AVPictureInPictureController, didTransitionToRenderSize size: CMVideoDimensions) {}
+    func pictureInPictureController(_ c: AVPictureInPictureController, skipByInterval interval: CMTime, completion done: @escaping () -> Void) { done() }
+
+    @objc func play() { playerNow()?.play(); refreshSoon() }
+    @objc func pause() { playerNow()?.pause(); refreshSoon() }
+    @objc func isMediaPlaying() -> Bool { playerNow()?.isPlaying ?? false }
+
+    private func refreshSoon() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.refresh() }
+    }
+}
+
+/// Films and episodes: VLC itself opens the system window, with the subtitles in it, and asks this view to play, pause and skip.
+final class FilmPictureView: PictureView, VLCPictureInPictureDrawable, VLCPictureInPictureMediaControlling {
+    private var control: VLCPictureInPictureWindowControlling?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        live = false
+    }
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override fileprivate var system: AVPictureInPictureController? {
+        guard let object = control as? NSObject, object.responds(to: NSSelectorFromString("avPipController")) else { return nil }
+        return object.value(forKey: "avPipController") as? AVPictureInPictureController
+    }
+    override func follow() {}
+    override func refresh() { control?.invalidatePlaybackState() }
+    override func mediaWillChange() { detach() }   // iOS must not ask a window whose picture VLC takes down
+    override func detach() {
+        let s = system
+        control?.stateChangeEventHandler = nil
+        s?.stopPictureInPicture()
+        s?.contentSource = nil
+        control = nil
+        closed()
+    }
 
     func mediaController() -> (any VLCPictureInPictureMediaControlling)! { self }
 
@@ -167,21 +238,15 @@ final class PictureView: UIView, VLCPictureInPictureDrawable, VLCPictureInPictur
                 self.control = ready
                 self.applyRules()
                 ready.stateChangeEventHandler = { [weak self] open in
-                    DispatchQueue.main.async {
-                        guard let self, self.isFloating != open else { return }
-                        self.isFloating = open
-                        self.onChange?(open)
-                    }
+                    DispatchQueue.main.async { if open { self?.opened() } else { self?.closed() } }
                 }
             }
             if Thread.isMainThread { take() } else { DispatchQueue.main.async(execute: take) }
         }
     }
 
-    func play() { playerNow()?.play(); refreshSoon() }
-    func pause() { playerNow()?.pause(); refreshSoon() }
     func seek(by offset: Int64, completion: (() -> Void)!) {
-        if !live, let p = playerNow() {
+        if let p = playerNow() {
             if offset < 0 { p.jumpBackward(Double(-offset) / 1000) } else { p.jumpForward(Double(offset) / 1000) }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
@@ -189,12 +254,7 @@ final class PictureView: UIView, VLCPictureInPictureDrawable, VLCPictureInPictur
             self?.refresh()
         }
     }
-    func mediaLength() -> Int64 { live ? 0 : Int64(playerNow()?.media?.length.intValue ?? 0) }
+    func mediaLength() -> Int64 { Int64(playerNow()?.media?.length.intValue ?? 0) }
     func mediaTime() -> Int64 { Int64(playerNow()?.time.intValue ?? 0) }
-    func isMediaSeekable() -> Bool { !live }
-    func isMediaPlaying() -> Bool { playerNow()?.isPlaying ?? false }
-
-    private func refreshSoon() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.refresh() }
-    }
+    func isMediaSeekable() -> Bool { true }
 }

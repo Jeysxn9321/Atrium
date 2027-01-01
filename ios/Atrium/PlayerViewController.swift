@@ -18,7 +18,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
     private var player = VLCEngine.makePlayer()   // a fresh one each time the picture moves to or from a TV
     private let videoView = UIView()
-    private let renderView = PictureView()       // what VLC draws into: in videoView, or on the TV's own window
+    private let renderView = FilmPictureView()       // what VLC draws into: in videoView, or on the TV's own window
 
     // Play on TV
     private let airURL: URL?                // an MP4 of the same title, for AirPlay. Never logged.
@@ -1218,7 +1218,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             guard let self = self, !self.closing, self.airplayHost == nil else { return }
             if newState == .opening { self.begun = true }
             guard self.begun else { return }
-            if newState == .stopping || newState == .stopped { self.renderView.detach() }
+            if newState == .stopping || newState == .stopped { self.renderView.mediaWillChange() }
             if newState == .playing { self.goToResumePoint() }   // before the first picture
             if self.switching {
                 self.switchingStateChanged(newState)
@@ -1307,7 +1307,6 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
 
 extension PlayerViewController {
     private func setupPip() {
-        renderView.live = false
         renderView.playerNow = { [weak self] in self?.player }
         renderView.onChange = { [weak self] open in self?.pipChanged(open) }
         let center = NotificationCenter.default
