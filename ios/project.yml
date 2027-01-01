@@ -66,6 +66,8 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Atrium/Atrium.entitlements
     dependencies:
       - target: AtriumWidgets
+      - framework: Vendor/VLCKit.xcframework
+        embed: true
 
   AtriumWidgets:
     type: app-extension
