@@ -126,6 +126,15 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private var playbackRateIndex = 1
     private var brightnessAtPanStart: CGFloat = 0
 
+    // Subtitle sync and sleep timer (PlayerExtras.swift)
+    private let syncPanel = SubtitleSyncPanel()
+    private var syncTop: NSLayoutConstraint!
+    private var subtitleDelay = 0.0       // seconds, remembered for each title and episode
+    private var sleep = SleepTimer()
+    private let sleepMoon = UIImageView()
+    private let tableSleepMoon = UIImageView()
+    private var sleepNote: UILabel?
+
     // Subtitles to turn on, in order of preference (a Spanish series: ["eng", "fre"]); empty = off.
     private var subtitleLanguages: [String] = []
     private var pickedSubs = false
@@ -186,6 +195,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         titleLabel.isHidden = view.bounds.width < 540
         if tabletopMode { controls.alpha = 0; controls.isUserInteractionEnabled = false }
         applyFill()
+        layoutSyncPanel()
         if shownFill != fill { updateFitIcons() }
         if hingeIsAvailable { updateAutomaticTabletop() }
     }
@@ -253,10 +263,16 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         buildTabletopControls()
         configureTabletopShortcut()
         installAutomaticTabletopDetection()
+        buildSyncPanel()
+        buildSleepMenu()
+        subtitleDelay = SubtitleSync.saved(for: itemKey)
 
         // One tap shows the controls, the next tap hides them, at once. The tap is read from the touches themselves
         // (TapView), not from a tap recognizer: on the iPhone Duo a recognizer on this screen often never fired.
-        (view as? TapView)?.onTap = { [weak self] _ in self?.toggleControls() }
+        (view as? TapView)?.onTap = { [weak self] _ in
+            guard let self else { return }
+            if self.syncPanel.isHidden { self.toggleControls() } else { self.closeSyncPanel() }   // a tap closes the panel first
+        }
         // a quick double tap on the left or right still jumps 10 s
         let double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
         double.numberOfTapsRequired = 2
@@ -337,7 +353,6 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         speedButton.setTitle("1×", for: .normal)
         speedButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .bold)
         speedButton.accessibilityLabel = tr("Playback speed")
-        speedButton.addTarget(self, action: #selector(speedTapped), for: .touchUpInside)
         tableModeButton.setImage(symbol("rectangle.split.2x1"), for: .normal)
         tableModeButton.accessibilityLabel = tr("Tabletop mode")
         tableModeButton.addTarget(self, action: #selector(toggleTabletop), for: .touchUpInside)
@@ -602,7 +617,6 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         tableSpeedButton.setTitle("1×", for: .normal)
         tableSpeedButton.setTitleColor(.white, for: .normal)
         tableSpeedButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
-        tableSpeedButton.addTarget(self, action: #selector(speedTapped), for: .touchUpInside)
         configureTile(tableFitButton, tr("Fit or fill video"))
         tableFitButton.setImage(symbol("arrow.up.left.and.arrow.down.right", 20), for: .normal)
         tableFitButton.addTarget(self, action: #selector(fitTapped), for: .touchUpInside)
@@ -826,6 +840,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         // animation, so playback does not visibly snap at the end.
         applyFill(force: true)
         view.setNeedsLayout()
+        layoutSyncPanel()
         UIView.animate(withDuration: 0.26, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut, .allowUserInteraction]) {
             self.tablePanel.alpha = enable ? 1 : 0
             self.view.layoutIfNeeded()
@@ -897,7 +912,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         var current: UIView? = touch.view
         while let v = current {
-            if v is UIControl { return false }
+            if v is UIControl || v is PlayerPanelView { return false }
             current = v.superview
         }
         return true
@@ -943,14 +958,15 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         gestureHint.isHidden = false
     }
 
-    @objc private func speedTapped() {
-        playbackRateIndex = (playbackRateIndex + 1) % playbackRates.count
-        let rate = playbackRates[playbackRateIndex]
+    private func speedText(_ rate: Float) -> String { String(format: "%g×", rate) }
+
+    private func setRate(_ index: Int) {
+        playbackRateIndex = index
+        let rate = playbackRates[index]
         player.rate = rate
-        let speedLabel = rate == 1 ? "1×" : String(format: "%.2g×", rate)
-        speedButton.setTitle(speedLabel, for: .normal)
-        tableSpeedButton.setTitle(speedLabel, for: .normal)
-        speedButton.accessibilityValue = String(format: tr("%@ times"), "\(rate)")
+        speedButton.setTitle(speedText(rate), for: .normal)
+        tableSpeedButton.setTitle(speedText(rate), for: .normal)
+        updateSleepBadge()
         showControls()
     }
 
@@ -1113,6 +1129,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private func tick() {
         guard !closing else { return }
         updateSkip()
+        checkSleep()
         if airplayHost != nil { airplayTick(); return }
         if Date().timeIntervalSince(nowPlayingAt) > 5 { updateNowPlaying() }
         let len = lengthSeconds(), pos = positionSeconds()
@@ -1153,6 +1170,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             if rawSeconds() < resumeFloor - 15 && player.isPlaying && lastPos == resumeFloor { resumeAt = resumeFloor; goToResumePoint() }
         }
         if started && pos > 1 { lastPos = pos }
+        applySubtitleDelay()
         readChapters(length: len)
         tickNext(len: len, pos: pos)
         if started && (!pickedAudio || (!pickedSubs && !subtitleLanguages.isEmpty)) && Date().timeIntervalSince(startedAt) < 12 && Date().timeIntervalSince(startedAt) > 1 { pickLanguage(); pickSubtitles(); rebuildMenus() }
@@ -1249,7 +1267,15 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
                 })
             }
         }
-        subtitleButton.menu = UIMenu(title: tr("Subtitles"), children: subs)
+        var items: [UIMenuElement] = subs
+        // only while VLC is the one drawing subtitles
+        if subtitlesWanted && airplayHost == nil {
+            let sync = UIAction(title: tr("Subtitle sync…"), image: UIImage(systemName: "timer")) { [weak self] _ in self?.openSyncPanel() }
+            items.append(UIMenu(title: "", options: .displayInline, children: [sync]))
+        } else {
+            closeSyncPanel()
+        }
+        subtitleButton.menu = UIMenu(title: tr("Subtitles"), children: items)
         subtitleButton.isHidden = subs.count < 2
         updateTabletopMediaMenus()
     }
@@ -1261,6 +1287,8 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
             guard let self = self, !self.closing, self.airplayHost == nil else { return }
             if newState == .opening { self.begun = true }
             guard self.begun else { return }
+            // playing again after the sleep timer let the screen lock
+            if newState == .playing { UIApplication.shared.isIdleTimerDisabled = true }
             if newState == .stopping || newState == .stopped { self.renderView.mediaWillChange() }
             if newState == .playing { self.goToResumePoint() }   // before the first picture
             if self.switching {
@@ -1311,7 +1339,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
                 let real = len > 0 && lastPos > len - 120
                 if renderer != nil && !real {
                     castFailed()
-                } else if real, let next = upcoming, !nextDismissed {
+                } else if real, let next = upcoming, !nextDismissed, sleep.choice != .endOfEpisode {
                     // away from the app nobody sees a countdown, and iOS could put a silent app to sleep: at once
                     if next.auto && (!nextBox.isHidden || UIApplication.shared.applicationState != .active) {
                         playNext()
@@ -1339,6 +1367,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         closing = true
         let over = ended || nextAfterEnd   // closed from the offer: the episode was over
         clearNext()
+        closeSyncPanel()
         ticker?.invalidate()
         hideWork?.cancel()
         hingeRecheck?.cancel()
@@ -1358,6 +1387,207 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         UIApplication.shared.isIdleTimerDisabled = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         (presentingViewController ?? self).dismiss(animated: true) { [weak self] in self?.onClose?() }
+    }
+}
+
+// MARK: - Subtitle sync
+
+extension PlayerViewController {
+    private func buildSyncPanel() {
+        syncPanel.translatesAutoresizingMaskIntoConstraints = false
+        syncPanel.isHidden = true
+        syncPanel.onStep = { [weak self] steps in
+            guard let self else { return }
+            self.setSubtitleDelay(SubtitleSync.stepped(self.subtitleDelay, by: steps))
+        }
+        syncPanel.onReset = { [weak self] in self?.setSubtitleDelay(0) }
+        syncPanel.onDone = { [weak self] in self?.closeSyncPanel() }
+        view.addSubview(syncPanel)
+        // near the top, under the top row: the subtitles at the bottom stay in sight
+        let safe = view.safeAreaLayoutGuide
+        syncTop = syncPanel.topAnchor.constraint(equalTo: safe.topAnchor, constant: 66)
+        NSLayoutConstraint.activate([syncTop, syncPanel.centerXAnchor.constraint(equalTo: safe.centerXAnchor)])
+    }
+
+    private func layoutSyncPanel() {
+        guard syncTop != nil else { return }
+        syncTop.constant = tabletopMode ? 12 : 66   // tabletop has no top row over the video
+        syncPanel.narrow = view.bounds.width < 500
+    }
+
+    private var delayText: String {
+        SubtitleSync.text(subtitleDelay, french: Bundle.main.preferredLocalizations.first?.hasPrefix("fr") ?? false)
+    }
+
+    private func openSyncPanel() {
+        guard !closing, airplayHost == nil else { return }
+        layoutSyncPanel()
+        syncPanel.show(delayText, announce: false)
+        syncPanel.isHidden = false
+        view.bringSubviewToFront(syncPanel)
+        UIAccessibility.post(notification: .layoutChanged, argument: syncPanel)
+    }
+
+    private func closeSyncPanel() {
+        syncPanel.stopRepeating()
+        syncPanel.isHidden = true
+    }
+
+    private func setSubtitleDelay(_ value: Double) {
+        subtitleDelay = value
+        SubtitleSync.save(value, for: itemKey)
+        syncPanel.show(delayText, announce: true)
+        applySubtitleDelay()
+    }
+
+    /// VLC forgets the delay when the film is opened again or the track changes: checked at every tick.
+    private func applySubtitleDelay() {
+        guard started, subtitlesWanted, airplayHost == nil else { return }
+        let wanted = SubtitleSync.microseconds(subtitleDelay)
+        if player.currentVideoSubTitleDelay != wanted { player.currentVideoSubTitleDelay = wanted }
+    }
+}
+
+// MARK: - Sleep timer
+
+extension PlayerViewController {
+    /// The speed button, and its tabletop twin, open one menu: the speeds, then the sleep timer.
+    private func buildSleepMenu() {
+        // built each time it opens, for the time left
+        let items = UIDeferredMenuElement.uncached { [weak self] done in done(self?.speedMenuItems() ?? []) }
+        let menu = UIMenu(title: "", children: [items])
+        for (button, moon) in [(speedButton, sleepMoon), (tableSpeedButton, tableSleepMoon)] {
+            button.menu = menu
+            button.showsMenuAsPrimaryAction = true
+            moon.image = UIImage(systemName: "moon.zzz.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 10, weight: .semibold))
+            moon.tintColor = .white
+            moon.isHidden = true
+            moon.translatesAutoresizingMaskIntoConstraints = false
+            button.addSubview(moon)
+            NSLayoutConstraint.activate([
+                moon.topAnchor.constraint(equalTo: button.topAnchor, constant: 2),
+                moon.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -2),
+            ])
+        }
+        updateSleepBadge()
+    }
+
+    private func speedMenuItems() -> [UIMenuElement] {
+        let speeds = playbackRates.enumerated().map { i, rate in
+            UIAction(title: speedText(rate), state: i == playbackRateIndex ? .on : .off) { [weak self] _ in self?.setRate(i) }
+        }
+        func entry(_ title: String, _ choice: SleepTimer.Choice) -> UIAction {
+            UIAction(title: title, state: sleep.choice == choice ? .on : .off) { [weak self] _ in self?.chooseSleep(choice) }
+        }
+        var timers = [entry(tr("Off"), .off),
+                      entry(tr(SleepTimer.isEpisode(itemKey) ? "End of this episode" : "End of this movie"), .endOfEpisode)]
+        for length in SleepTimer.lengths {
+            var title = String(format: tr("%d minutes"), length)
+            if sleep.choice == .minutes(length), let left = sleep.minutesLeft() {
+                title += " · " + String(format: tr("%d min left"), left)
+            }
+            timers.append(entry(title, .minutes(length)))
+        }
+        return [UIMenu(title: "", options: [.displayInline, .singleSelection], children: speeds),
+                UIMenu(title: tr("Sleep timer"), options: [.displayInline, .singleSelection], children: timers)]
+    }
+
+    private func setSleep(_ choice: SleepTimer.Choice) {
+        sleep.set(choice)
+        updateSleepBadge()
+    }
+
+    private func chooseSleep(_ choice: SleepTimer.Choice) {
+        guard !closing else { return }
+        setSleep(choice)
+        if choice == .endOfEpisode {
+            // already over, with the next one on offer: close as at the end of the last episode
+            if nextAfterEnd { finish(ended: true); return }
+            clearNext()
+        }
+        showControls()
+    }
+
+    private func updateSleepBadge() {
+        let on = sleep.choice != .off
+        sleepMoon.isHidden = !on
+        tableSleepMoon.isHidden = !on
+        let speed = String(format: tr("%@ times"), "\(playbackRates[playbackRateIndex])")
+        let value = on ? speed + ", " + tr("Sleep timer on") : speed
+        speedButton.accessibilityValue = value
+        tableSpeedButton.accessibilityValue = value
+    }
+
+    /// Twice a second, from the tick, which also runs in the small window, in the background and during AirPlay.
+    private func checkSleep() {
+        if sleep.takeWarning() { showSleepNote(tr("Pausing in 1 minute")) }
+        guard sleep.isDue() else { return }
+        // while something is still opening there is nothing to pause yet: at the next tick
+        if let host = airplayHost {
+            if !airplayShown || host.player == nil { return }
+        } else if (switching || !started) && !failed {
+            return
+        }
+        sleepNow()
+    }
+
+    private func sleepNow() {
+        setSleep(.off)
+        if let av = airplayHost?.player {
+            // a stream being reopened already stands still: started first, so that the pause is noticed and kept
+            if av.rate == 0 { av.play() }
+            av.pause()
+            readAirplayPosition()
+            if everStarted {
+                lastSent = Date()
+                onProgress?(lastPos, lengthSeconds(), false)
+            }
+        } else {
+            player.pause()   // VLC reports the position when it has paused
+            if nextAfterEnd {
+                // the offer stays, without its countdown
+                nextTimer?.invalidate()
+                nextTimer = nil
+                nextRing.stop()
+                nextRing.isHidden = true
+            } else {
+                clearNext()
+            }
+            updatePlayIcon()
+            showControls()
+        }
+        UIApplication.shared.isIdleTimerDisabled = false
+        showSleepNote(tr("Sleep timer: paused."))
+    }
+
+    /// A few words for a few seconds, over the AirPlay screen or over the film (tabletop hides the usual message).
+    private func showSleepNote(_ text: String) {
+        sleepNote?.removeFromSuperview()
+        guard let place: UIView = airplayHost == nil ? view : airplayHost?.contentOverlayView else { return }
+        let note = UILabel()
+        note.translatesAutoresizingMaskIntoConstraints = false
+        note.text = "  " + text + "  "
+        note.textColor = .white
+        note.backgroundColor = UIColor.black.withAlphaComponent(0.78)
+        note.font = .systemFont(ofSize: 16, weight: .semibold)
+        note.textAlignment = .center
+        note.numberOfLines = 0
+        note.layer.cornerRadius = 12
+        note.clipsToBounds = true
+        place.addSubview(note)
+        // under the top row, or under the sync panel when it is open
+        let top = !syncPanel.isHidden && place === view
+            ? note.topAnchor.constraint(equalTo: syncPanel.bottomAnchor, constant: 8)
+            : note.topAnchor.constraint(equalTo: place.safeAreaLayoutGuide.topAnchor, constant: 72)
+        NSLayoutConstraint.activate([
+            top,
+            note.centerXAnchor.constraint(equalTo: place.centerXAnchor),
+            note.widthAnchor.constraint(lessThanOrEqualTo: place.widthAnchor, constant: -32),
+            note.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+        sleepNote = note
+        UIAccessibility.post(notification: .announcement, argument: text)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak note] in note?.removeFromSuperview() }
     }
 }
 
@@ -1530,7 +1760,7 @@ extension PlayerViewController {
     }
 
     private func offerNext(seconds: Int, afterEnd: Bool) {
-        guard let next = upcoming else { return }
+        guard let next = upcoming, sleep.choice != .endOfEpisode else { return }
         nextAfterEnd = afterEnd
         nextLeft = seconds
         nextName.text = next.title
@@ -1593,6 +1823,9 @@ extension PlayerViewController {
         subtitleLanguages = next.subtitles.map { $0.lowercased() }.filter { !$0.isEmpty }
         airURL = next.air
         itemKey = next.key
+        closeSyncPanel()
+        subtitleDelay = SubtitleSync.saved(for: itemKey)
+        if sleep.choice == .endOfEpisode { setSleep(.off) }   // it was for the episode that is over; minutes go on
         titleLabel.text = titleText
         tableTitle.text = titleText
         started = false
@@ -2050,6 +2283,7 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
         rememberPosition()
         let resumeAt = lastPos
         clearNext()
+        closeSyncPanel()
         hideWork?.cancel()
         renderer = nil
         switching = false

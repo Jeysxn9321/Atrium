@@ -11,6 +11,26 @@
         }
       }
     },
+    "%d min left": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reste %d min"
+          }
+        }
+      }
+    },
+    "%d minutes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d minutes"
+          }
+        }
+      }
+    },
     "%d new episodes are out today": {
       "localizations": {
         "fr": {
@@ -151,12 +171,42 @@
         }
       }
     },
+    "Done": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé"
+          }
+        }
+      }
+    },
     "Downloads": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Téléchargements"
+          }
+        }
+      }
+    },
+    "End of this episode": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin de cet épisode"
+          }
+        }
+      }
+    },
+    "End of this movie": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin de ce film"
           }
         }
       }
@@ -321,6 +371,16 @@
         }
       }
     },
+    "Pausing in 1 minute": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause dans 1 minute"
+          }
+        }
+      }
+    },
     "Picture in Picture": {
       "localizations": {
         "fr": {
@@ -421,6 +481,16 @@
         }
       }
     },
+    "Reset": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser"
+          }
+        }
+      }
+    },
     "Resume": {
       "localizations": {
         "fr": {
@@ -511,6 +581,36 @@
         }
       }
     },
+    "Sleep timer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuterie de sommeil"
+          }
+        }
+      }
+    },
+    "Sleep timer on": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuterie de sommeil activée"
+          }
+        }
+      }
+    },
+    "Sleep timer: paused.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuterie de sommeil : en pause."
+          }
+        }
+      }
+    },
     "Somnia": {
       "localizations": {
         "fr": {
@@ -541,12 +641,52 @@
         }
       }
     },
+    "Subtitle delay": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Décalage des sous-titres"
+          }
+        }
+      }
+    },
+    "Subtitle sync…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation des sous-titres…"
+          }
+        }
+      }
+    },
     "Subtitles": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Sous-titres"
+          }
+        }
+      }
+    },
+    "Subtitles earlier": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sous-titres plus tôt"
+          }
+        }
+      }
+    },
+    "Subtitles later": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sous-titres plus tard"
           }
         }
       }
