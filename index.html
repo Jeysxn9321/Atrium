@@ -88,6 +88,10 @@ img{display:block}
   linear-gradient(0deg,var(--bg) 0,#0b0b0d00 34%)}
 #hero .info{position:absolute;left:var(--pad);bottom:13%;width:min(56rem,46vw)}
 #hero .glow,#hero .art,#hero .info{animation:heroIn .8s}
+/* a finger slides the banner to the next title and its trailer; up and down still scroll the page */
+#hero{touch-action:pan-y}
+#hero .art,#hero .vid,#hero .info{translate:var(--dx,0) 0}
+#hero:not(.drag) .art,#hero:not(.drag) .vid,#hero:not(.drag) .info{transition:translate .25s,opacity .6s}
 @keyframes heroIn{from{opacity:0}}
 #hero .logo{max-width:30rem;max-height:11rem;object-fit:contain;object-position:left bottom;margin-bottom:1.4rem;
   filter:drop-shadow(0 .2rem 1rem #000a)}
@@ -1408,7 +1412,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-02 · another version when one does not play';
+  const BUILD = '2027-01-02 · swipe the banner';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -3679,6 +3683,35 @@ function heroGo(i) {
   hero.i = (i + hero.list.length) % hero.list.length;
   heroDraw();
 }
+// Swipe: left for the next title, right for the one before, like the dots. The edges belong to iOS's own "back".
+(() => {
+  const h = $('#hero');
+  let x = 0, y = 0, at = 0, dx = 0, mode = 0;      // 0 nothing, 1 not known yet, 2 sideways
+  const drop = () => { mode = 0; h.classList.remove('drag'); h.style.removeProperty('--dx'); };
+  h.addEventListener('touchstart', ev => {
+    if (mode) { drop(); return; }      // a second finger
+    const p = ev.touches[0];
+    if (ev.touches.length !== 1 || hero.list.length < 2 || p.clientX < 24 || p.clientX > innerWidth - 24) return;
+    x = p.clientX; y = p.clientY; at = Date.now(); dx = 0; mode = 1;
+  }, { passive: true });
+  h.addEventListener('touchmove', ev => {
+    if (!mode) return;
+    const p = ev.touches[0]; dx = p.clientX - x;
+    const dy = Math.abs(p.clientY - y);
+    if (mode === 1) {
+      if (dy > 10 && dy > Math.abs(dx)) { drop(); return; }      // the page scrolls
+      if (Math.abs(dx) < 10) return;
+      mode = 2; h.classList.add('drag');
+    }
+    h.style.setProperty('--dx', Math.round(dx * 0.6) + 'px');
+  }, { passive: true });
+  h.addEventListener('touchend', () => {
+    const go = mode === 2 && (Math.abs(dx) > Math.min(110, innerWidth * 0.2) || (Math.abs(dx) > 30 && Date.now() - at < 260));
+    drop();
+    if (go) heroGo(hero.i + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  h.addEventListener('touchcancel', drop, { passive: true });
+})();
 function heroDraw() {
   trailerStop();
   hero.age = 0; hero.tried = false; hero.hold = false;
