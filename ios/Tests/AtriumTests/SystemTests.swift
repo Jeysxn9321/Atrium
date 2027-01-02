@@ -80,4 +80,16 @@ final class SystemTests: XCTestCase {
         try "ABCdef1234'; alert(1)".write(to: url, atomically: true, encoding: .utf8)
         XCTAssertNil(WebViewController.sharedSignIn(from: url))
     }
+
+    func testSpareVersionsAreHttpsAndFew() {
+        let rows: [[String: Any]] = [["url": "https://a.example/1.mkv", "air": "https://a.example/1.mp4"], ["url": "file:///etc/hosts"],
+                                     ["url": "http://a.example/2.mkv"], ["air": "https://a.example/3.mp4"], ["url": "https://a.example/4.mkv", "air": "vlc://x"]]
+        let list = SpareVersion.list(rows)
+        XCTAssertEqual(list.map(\.url.lastPathComponent), ["1.mkv", "4.mkv"])
+        XCTAssertEqual(list.first?.air?.lastPathComponent, "1.mp4")
+        XCTAssertNil(list.last?.air)
+        XCTAssertEqual(SpareVersion.list(Array(repeating: rows[0], count: 20)).count, 6)
+        XCTAssertTrue(SpareVersion.list(nil).isEmpty)
+        XCTAssertTrue(SpareVersion.list("https://a.example").isEmpty)
+    }
 }

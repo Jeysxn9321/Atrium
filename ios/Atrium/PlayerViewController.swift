@@ -112,6 +112,12 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
     private var resumeAt = 0.0             // where the film goes on, until VLC has been told
     private var resumeRetried = false
     private var failed = false             // an error is followed by a "stopped", which is not the end
+    // Other versions of the same title, best first: taken up one after the other when one does not play.
+    var spares: [SpareVersion] = []
+    private var versionIndex = 0           // 0: the one chosen on the page, then the spares in their order
+    private var deadVersions: [Int] = []   // told to the page once another one plays (the network was fine then)
+    private var triedAgain = false         // one that stopped half-way is opened again once, before another is taken
+    var onDeadVersions: ((String, [Int]) -> Void)?
     private var subtitlesWanted = false    // VLC turns on a file's default subtitles by itself: off unless asked for
 
     // Picture in Picture and narrow windows (Split View)
@@ -1823,6 +1829,10 @@ extension PlayerViewController {
         subtitleLanguages = next.subtitles.map { $0.lowercased() }.filter { !$0.isEmpty }
         airURL = next.air
         itemKey = next.key
+        spares = next.spares
+        versionIndex = 0
+        deadVersions = []
+        triedAgain = false
         closeSyncPanel()
         subtitleDelay = SubtitleSync.saved(for: itemKey)
         if sleep.choice == .endOfEpisode { setSleep(.off) }   // it was for the episode that is over; minutes go on
@@ -1849,6 +1859,25 @@ struct NextEpisode {
     let subtitles: [String]
     let air: URL?
     let auto: Bool        // starts by itself after the countdown
+    var spares: [SpareVersion] = []
+}
+
+/// Another version of the title that plays, for when that one cannot be played.
+struct SpareVersion: Equatable {
+    let url: URL          // never logged
+    let air: URL?
+
+    /// What the page sent: https addresses only, six at most.
+    static func list(_ any: Any?) -> [SpareVersion] {
+        let rows = (any as? [[String: Any]]) ?? []
+        let all: [SpareVersion] = rows.compactMap { row in
+            guard let s = row["url"] as? String, let url = URL(string: s), url.scheme == "https" else { return nil }
+            var air: URL? = nil
+            if let a = row["air"] as? String, let u = URL(string: a), u.scheme == "https" { air = u }
+            return SpareVersion(url: url, air: air)
+        }
+        return Array(all.prefix(6))
+    }
 }
 
 /// A ring that empties over a number of seconds (the "Next episode" countdown).
@@ -2068,6 +2097,11 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
         if resumeFloor > 20 && time < resumeFloor - 15 {   // the start time was not taken
             player.time = VLCTime(int: Int32(min(resumeFloor, 2_000_000) * 1000))
         }
+        if !deadVersions.isEmpty {
+            noticeUntil = .distantPast
+            onDeadVersions?(itemKey, deadVersions)
+            deadVersions = []
+        }
         updateModes()
     }
 
@@ -2095,10 +2129,41 @@ extension PlayerViewController: VLCRendererDiscovererDelegate {
     }
 
     private func showPlayError() {
+        if playAnotherVersion() { return }
+        noticeUntil = .distantPast
         messageLabel.text = url.isFileURL
             ? tr("This download could not be played.\nClose, delete it and download it again.")
+            : versionIndex > 0
+            ? tr("No version could be played.\nCheck the connection and try again later.")
             : tr("This version could not be played.\nClose and pick another version.")
         showControls()
+    }
+
+    /// The next version of the same title, from the same place. False when there is none left.
+    private func playAnotherVersion() -> Bool {
+        guard !closing, !url.isFileURL, airplayHost == nil, !heldInBackground else { return false }
+        if everStarted && !triedAgain {
+            triedAgain = true      // it did play: most often the connection was lost for a moment
+        } else {
+            guard !spares.isEmpty else { return false }
+            let other = spares.removeFirst()
+            deadVersions.append(versionIndex)
+            versionIndex += 1
+            url = other.url
+            airURL = other.air
+            // another file may be cut differently
+            segments = []
+            chaptersRead = false
+            autoSkipped = []
+            notice = tr("This version does not play. Trying another one…")
+            noticeUntil = Date().addingTimeInterval(8)
+        }
+        let task = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { UIApplication.shared.endBackgroundTask(task) }
+        switchPlayback(to: renderer)
+        refreshMessage()
+        showControls()
+        return true
     }
 
     private func refreshMessage() {

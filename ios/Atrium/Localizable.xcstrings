@@ -890,6 +890,26 @@
           }
         }
       }
+    },
+    "No version could be played.\nCheck the connection and try again later.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune version n’a pu être lue.\nVérifier la connexion et réessayer plus tard."
+          }
+        }
+      }
+    },
+    "This version does not play. Trying another one…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette version ne se lit pas. Essai d’une autre…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
