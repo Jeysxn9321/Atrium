@@ -161,6 +161,9 @@
         }
       }
     },
+    "The TV does not answer.": {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "La télé ne répond pas."}}}},
+    "The TV did not start its player.": {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "La télé n’a pas lancé son lecteur."}}}},
+    "The TV refused every version.": {"localizations": {"fr": {"stringUnit": {"state": "translated", "value": "La télé a refusé toutes les versions."}}}},
     "Could not play on %@.": {
       "localizations": {
         "fr": {

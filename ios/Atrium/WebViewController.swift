@@ -473,7 +473,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             player.setNext(NextEpisode(key: key, url: url, title: (body["title"] as? String) ?? "",
                                        start: (body["start"] as? Double) ?? 0, language: (body["lang"] as? String) ?? "eng",
                                        subtitles: subs, air: air, auto: (body["auto"] as? Bool) ?? true,
-                                       spares: SpareVersion.list(body["more"])), after: after)
+                                       spares: SpareVersion.list(body["more"]), cast: CastItem.list(body["cast"])), after: after)
         case "report":
             if presentedViewController == nil { CrashReports.share(from: self, source: nil) }
         case "webget":
@@ -518,6 +518,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         let p = PlayerViewController(url: url, title: title, start: start, audioLanguage: lang, subtitleLanguages: subs, airURL: air)
         p.itemKey = key
         p.spares = SpareVersion.list(body["more"])
+        p.castItems = CastItem.list(body["cast"])
         p.onDeadVersions = { [weak self] key, dead in self?.tell("dead", ["key": key, "n": dead]) }
         p.autoSkip = (body["skip"] as? Bool) ?? false
         p.onNextSoon = { [weak self] key in self?.tell("nextsoon", ["key": key]) }
