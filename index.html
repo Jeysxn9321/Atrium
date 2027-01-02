@@ -815,7 +815,8 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
 
 /* profiles */
 #who{position:fixed;inset:0;z-index:310;background:#0b0b0d;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;
-  padding:calc(env(safe-area-inset-top) + 2rem) 1.6rem calc(env(safe-area-inset-bottom) + 2rem)}
+  /* the folded iPhone Duo keeps its clock and camera in a strip at the side */
+  padding:calc(env(safe-area-inset-top) + 2rem) max(1.6rem,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 2rem) max(1.6rem,env(safe-area-inset-left))}
 #who .in{margin:auto;width:min(100%,72rem);text-align:center}
 #who.going .in{opacity:.35;pointer-events:none}
 #who h2{font-size:clamp(2.6rem,5vw,4rem);font-weight:600;margin:0 0 3rem}
@@ -824,12 +825,12 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
 #who .per{width:12rem;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:1rem}
 #who .per b{font-weight:500;font-size:1.5rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #who .av{display:block;position:relative;border-radius:.9rem;overflow:hidden;line-height:0;padding:0}
-#who .av>svg{width:100%;height:100%;display:block}
+#who .av>svg,#who .av>img{width:100%;height:100%;display:block;object-fit:cover}
 #who .per .av{width:12rem;height:12rem;border:.3rem solid transparent}
 #who .per.on{color:#fff}
 #who .per.on .av,#who .per:focus-visible .av{border-color:#fff}
 #who .per:focus-visible,#who .avs .av:focus-visible{outline:0;color:#fff}
-#who .per.edit .av>svg{opacity:.45}
+#who .per.edit .av>svg,#who .per.edit .av>img{opacity:.45}
 #who .per .av i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff}
 #who .per .av i svg{width:3.4rem;height:3.4rem}
 #who .per.add .av{display:flex;align-items:center;justify-content:center;background:#1c1c21}
@@ -838,9 +839,9 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
 #who .foot .btn{justify-content:center;min-width:11rem}
 #who .foot .line{background:transparent;color:var(--dim);border:1px solid #fff5;letter-spacing:.04em}
 @media (max-width:700px) and (orientation:portrait){
-  #who .ppl{display:grid;grid-template-columns:repeat(2,13rem);justify-content:center;gap:2.6rem 2.6rem}
-  #who .per,#who .per .av{width:13rem}
-  #who .per .av{height:13rem}
+  #who .ppl{display:grid;grid-template-columns:repeat(2,minmax(0,13rem));justify-content:center;gap:2.6rem 2.6rem}
+  #who .per{width:100%}
+  #who .per .av{width:100%;height:auto;aspect-ratio:1}
 }
 #who .one{display:flex;align-items:center;justify-content:center;gap:1.6rem}
 #who .one .av{width:9rem;height:9rem;flex:none}
@@ -850,8 +851,22 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
 #who .avs .av{width:100%;aspect-ratio:1;border:.3rem solid transparent}
 #who .avs .av.on{border-color:#fff}
 #who .avs .av:focus-visible{border-color:var(--red)}
+#pin{position:fixed;inset:0;z-index:330;background:#0b0b0d;overflow-y:auto;display:flex;padding:calc(env(safe-area-inset-top) + 1.6rem) max(1.6rem,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 1.6rem) max(1.6rem,env(safe-area-inset-left))}
+#pin .in{margin:auto;width:min(100%,34rem);text-align:center}
+#pin h2{font-size:2.4rem;font-weight:600;margin:0 0 1.8rem}
+#pin .dots{display:flex;justify-content:center;gap:1.4rem}
+#pin .dots i{width:1.5rem;height:1.5rem;border-radius:50%;border:.2rem solid #fff9}
+#pin .dots i.on{background:#fff;border-color:#fff}
+#pin .msg{min-height:3.4rem;margin:1.2rem 0 .8rem;color:var(--dim);font-size:1.3rem;line-height:1.3}
+#pin .keys{display:grid;grid-template-columns:repeat(3,7rem);justify-content:center;gap:1rem 1.6rem}
+#pin .keys button{height:7rem;max-height:13dvh;min-height:44px;border-radius:5rem;background:#1f1f25;color:#fff;font-size:2.6rem}
+#pin .keys button:active,#pin .keys button:focus-visible{background:#3a3a44;outline:0}
+#pin .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;margin-top:2rem}
 #who .hint{color:var(--dim);font-size:1.25rem;margin-top:1.6rem}
-#setBtn.face svg{width:2.9rem!important;height:2.9rem!important;border-radius:.5rem}
+#setBtn.face svg,#setBtn.face img{width:2.9rem!important;height:2.9rem!important;border-radius:.5rem;object-fit:cover;display:block}
+#who .shots{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;margin-top:1.8rem}
+#who .shots .btn{position:relative;overflow:hidden;justify-content:center;cursor:pointer}
+#who .shots input{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer}
 
 /* My downloads (phone and tablet): a small picture beside the text, the buttons on a line of their own */
 .dl{grid-template-columns:11rem 1fr;gap:1.2rem;padding:.9rem}
@@ -1197,8 +1212,8 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Download started ({q}). If Safari asks, tap Download; it saves to Files, Downloads.': 'Téléchargement commencé ({q}). Si Safari le demande, toucher Télécharger; le fichier va dans Fichiers, Téléchargements.',
     'Sent to VLC {when}': 'Envoyé à VLC {when}', 'Started {when}': 'Commencé {when}', 'today {time}': 'aujourd’hui {time}', '{n} started from this device (the list under My list)': '{n} lancés à partir de cet appareil (la liste sous Ma liste)',
     'Version': 'Version', 'Atrium\'s own player on a TV': 'le lecteur d’Atrium sur un téléviseur', 'Atrium\'s player in this app': 'le lecteur d’Atrium dans l’app', 'Automatic ({what})': 'Automatique ({what})', 'Atrium\'s own player': 'Lecteur d’Atrium',
-    'Continue without an account': 'Continuer sans compte', 'I have my own Stremio account': 'J’ai mon propre compte Stremio', 'Copy my sign-in key': 'Copier ma clé de connexion',
-    'Copied. Whoever has it can use this Stremio account.': 'Copiée. Quiconque la possède peut utiliser ce compte Stremio.', 'Could not copy.': 'Copie impossible.',
+    'Continue without an account': 'Continuer sans compte', 'I have my own Stremio account': 'J’ai mon propre compte Stremio',
+   
     // signing in another device
     'Use the Atrium of someone you know': 'Utiliser l’Atrium d’un proche', 'In their Atrium, they open Settings, find': 'Dans son Atrium, cette personne ouvre les Réglages, trouve', 'Sign in another device': 'Connecter un autre appareil',
     'and type this code. You then make your own profile.': 'et tape ce code. Il reste ensuite à créer son propre profil.', 'Waiting for them…': 'En attente de cette personne…',
@@ -1206,7 +1221,26 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Code on that device': 'Code affiché sur l’appareil', 'Sign it in': 'Connecter', 'Make your own profile first.': 'Créer d’abord son propre profil.',
     'That is not a code from Atrium: it has 8 letters and numbers, shown as ABCD-EFGH (no 0, O, 1 or I).': 'Ce n’est pas un code d’Atrium : il a 8 lettres et chiffres, comme ABCD-EFGH (sans 0, O, 1 ni I).',
     'Sent. It signs in within a few seconds. If it does not, check the code.': 'Envoyé. L’appareil se connecte en quelques secondes. Sinon, vérifier le code.',
+    // the PIN
+    'Set a PIN': 'Ajouter un NIP',
+    'Change the PIN': 'Changer le NIP',
+    'Remove the PIN': 'Retirer le NIP',
+    'Choose a PIN': 'Choisir un NIP',
+    'Type it again': 'Le taper de nouveau',
+    'Enter your PIN': 'Entrer le NIP',
+    'Wrong PIN.': 'NIP incorrect.',
+    'Too many tries. Wait a minute.': 'Trop d’essais. Attendre une minute.',
+    'The two were different.': 'Les deux étaient différents.',
+    'Forgot the PIN?': 'NIP oublié ?',
+    'PIN changed.': 'NIP changé.',
+    'The PIN is removed.': 'Le NIP est retiré.',
+    'PIN set. It is asked to open your profile, to manage profiles and to touch the account.': 'NIP ajouté. Il est demandé pour ouvrir ce profil, gérer les profils et toucher au compte.',
+    'Approve on the Stremio page with your account, then come back here.': 'Approuver sur la page de Stremio avec ce compte, puis revenir ici.',
+    'That is not the account of this device.': 'Ce n’est pas le compte de cet appareil.',
+    'Delete the last digit': 'Effacer le dernier chiffre',
+    '{n} of 4 digits': '{n} chiffres sur 4',
     // profiles
+    'Choose a photo': 'Choisir une photo', 'Take a photo': 'Prendre une photo', 'Your photo': 'Photo choisie', 'This picture could not be used.': 'Impossible d’utiliser cette image.',
     'Red': 'Rouge', 'Orange': 'Orange', 'Green': 'Vert', 'Blue': 'Bleu', 'Purple': 'Violet', 'Pink': 'Rose', 'Turquoise': 'Turquoise', 'Grey': 'Gris',
     'Who’s watching?': 'Qui regarde ?',
     'Manage profiles': 'Gérer les profils',
@@ -1364,7 +1398,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Testers without an account';
+  const BUILD = '2027-01-02 · PIN and photos on profiles';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -1426,8 +1460,8 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // Stremio account. Someone using it is a guest: only profiles of their own, none of the owner's list or history. It is taken
   // up on a device where nobody ever signed in, or when asked for; it never replaces a person's own sign-in.
   const shared = (() => { const k = isApp ? String(window.AtriumShared || '') : ''; return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; })();
-  const isGuest = () => mem.get('atrium.guest', '') === '1';
-  if (isGuest()) { if (shared && stremioKey() !== shared) mem.set(K.stremio, shared); }      // a newer one came with an update
+  const isGuest = () => /^[12]$/.test(mem.get('atrium.guest', ''));      // 1: the app's own sign-in, 2: a code
+  if (isGuest()) { if (shared && mem.get('atrium.guest', '') === '1' && stremioKey() !== shared) mem.set(K.stremio, shared); }      // a newer one came with an update
   else if (stremioKey()) mem.set('atrium.had', '1');
   function useShared() {
     mem.set(K.stremio, shared); mem.set('atrium.guest', '1'); mem.set('atrium.had', '');
@@ -2686,6 +2720,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   function openSettings(first, notice) {
     let box = document.getElementById('setup');
     if (box) box.remove();
+    const owner = !profileOn || isGuest();
     const signed = !!stremioKey(), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     box = document.createElement('div');
     box.id = 'setup';
@@ -2702,13 +2737,10 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       (!isTV && first && !signed ? '<details id="suGuest"><summary>Use the Atrium of someone you know</summary><p>In their Atrium, they open Settings, find <b>Sign in another device</b> and type this code. You then make your own profile.</p><div class="tvcode" id="tvCode"></div><div class="msg" id="tvMsg">Waiting for them…</div></details>' : '') +
       (isTV && first && !signed ? '<details><summary>Sign in from Atrium on your phone</summary><p>On your phone, open Atrium, tap the gear, find <b>Sign in another device</b> and type this code:</p><div class="tvcode" id="tvCode"></div><div class="msg" id="tvMsg">Waiting for your phone…</div></details>' : '') +
       (first ? '' : '<h3>Profiles</h3><button class="btn more" id="suWho">Profiles and pictures</button>') +
-      (first ? '<details><summary>Other ways to sign in</summary>'
-        : '<h3>Stremio account' + (signed ? ' <span class="okmark">signed in</span>' : '') + '</h3><details id="suOther"><summary>' + (signed ? 'Sign in with another account' : 'Sign in') + '</summary>' + linkHTML) +
-      '<label style="margin-top:1.6rem">Sign-in key<input id="suKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>' +
-      '<button class="btn more" id="suKeyGo">Use this key</button>' + (signed && !isTV && !isGuest() && !profileOn ? ' <button class="btn more" id="suCopy">Copy my sign-in key</button>' : '') + '</details>' +
+      // the account is the owner's business: the other profiles do not see it
+      (first || !owner ? '' : '<h3>Stremio account' + (signed ? ' <span class="okmark">signed in</span>' : '') + '</h3><details id="suOther"><summary>' + (signed ? 'Sign in with another account' : 'Sign in') + '</summary>' + linkHTML + '</details>') +
       '<div' + (first ? ' hidden' : '') + '>' +
-      '<details><summary>Your own TMDB key</summary><label>Key<input id="suTmdb" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (ownTmdbKey() ? 'saved' : 'built in') + '"></label></details>' +
-      (signed && !isTV && !isGuest() ? '<h3>Sign in another device <small>a TV, or the phone of someone you trust: type the code it shows. It then uses your Stremio account and your add-ons.</small></h3><label>Code on that device<input id="suTv" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH"></label><button class="btn more" id="suTvSend">Sign it in</button>' : '') +
+      (signed && !isTV && !isGuest() && owner ? '<h3>Sign in another device <small>a TV, or the phone of someone you trust: type the code it shows. It then uses your Stremio account and your add-ons.</small></h3><label>Code on that device<input id="suTv" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH"></label><button class="btn more" id="suTvSend">Sign it in</button>' : '') +
       '<h3>Picture</h3>' +
       '<label>Sharpest version to play<select id="suMax"><option value="2160">4K when there is one</option><option value="1080">1080p at most</option></select></label>' +
       '<label>Trailers behind the banner<select id="suTrail"><option value="1">On</option><option value="0">Off (lighter, steadier on a phone or TV)</option></select></label>' +
@@ -2729,7 +2761,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       (isIOS && !isTV ? '<p class="ver" id="suFold">' + foldInfo() + '</p>' : '') +
       '<p class="ver">Version ' + BUILD + ' · <a href="#" id="suReload">load the latest</a></p>' +
       '</div><div class="msg" id="suMsg"></div>' +
-      '<div class="foot"' + (first ? ' hidden style="display:none"' : '') + '>' + (signed ? '<button class="btn more" id="suOut">Sign out</button>' : '') + '<button class="btn play" id="suDone">Save</button></div></div>';
+      '<div class="foot"' + (first ? ' hidden style="display:none"' : '') + '>' + (signed && owner ? '<button class="btn more" id="suOut">Sign out</button>' : '') + '<button class="btn play" id="suDone">Save</button></div></div>';
     document.body.appendChild(box);
     const $ = s => box.querySelector(s), say = (t, bad) => { const m = $('#suMsg'); m.textContent = t; m.classList.toggle('bad', !!bad); };
     $('#suMax').value = +mem.get(K.max, '2160') === 1080 ? '1080' : '2160';
@@ -2739,7 +2771,6 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     if ($('#suDlMax')) $('#suDlMax').value = String(window.AtriumDlMax());
     $('#suClose').onclick = () => box.remove();
     if ($('#suShared')) $('#suShared').onclick = useShared;
-    if ($('#suCopy')) $('#suCopy').onclick = () => navigator.clipboard.writeText(stremioKey()).then(() => say('Copied. Whoever has it can use this Stremio account.'), () => say('Could not copy.', true));
     if ($('#suWho')) $('#suWho').onclick = () => { box.remove(); window.AtriumProfiles(); };
     if ($('#suDlClear')) $('#suDlClear').onclick = () => { try { localStorage.removeItem(DLS); } catch (e) {} $('#suDlClear').textContent = 'Cleared'; $('#suDlClear').disabled = true; };
     if (first) $('#suClose').style.display = 'none';
@@ -2777,12 +2808,12 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     $('#suUi').value = ui === 'en' || ui === 'fr' ? ui : 'auto';
     $('#suUi').onchange = () => { mem.set('atrium.m.ui', $('#suUi').value); reloadSoon(); };      // the page is drawn again in that language
     if ($('#suReport')) $('#suReport').onclick = () => appSend({ cmd: 'report' });
-    $('#suKeyGo').onclick = () => $('#suDone').click();
     if (window.AtriumTL) window.AtriumTL.bind(box);
-    if (first) linkStart(box); else $('#suOther').addEventListener('toggle', () => { if ($('#suOther').open) linkStart(box); });
+    // with a PIN, what touches the account asks for it
+    const gate = go => () => { Promise.resolve(window.AtriumPin ? window.AtriumPin() : true).then(ok => { if (ok) go(); }); };
+    if (first) linkStart(box);
+    else if ($('#suOther')) $('#suOther').querySelector('summary').onclick = ev => { ev.preventDefault(); const d = $('#suOther'); if (d.open) d.open = false; else gate(() => { d.open = true; linkStart(box); })(); };
     const saveSmall = () => {
-      const t = $('#suTmdb').value.trim();
-      if (t) { if (!/^[A-Za-z0-9._\-]{20,}$/.test(t)) { say('That TMDB key does not look right.', true); return false; } mem.set(K.tmdb, t); }
       mem.set(K.max, $('#suMax').value);
       mem.set('atrium.m.player', $('#suPlayer').value);
       if ($('#suLang')) mem.set('atrium.m.lang', $('#suLang').value);
@@ -2793,8 +2824,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     };
     $('#suDone').onclick = () => {
       keepStorage();
-      const k = $('#suKey').value.trim(), before = mem.get(K.stremio, '') + '|' + mem.get(K.tmdb, '') + '|' + mem.get(K.max, '');
-      if (k) { if (!/^[A-Za-z0-9+/=_\-]{8,}$/.test(k)) { say('That Stremio key does not look right.', true); return; } signedIn(k); }
+      const before = mem.get(K.stremio, '') + '|' + mem.get(K.tmdb, '') + '|' + mem.get(K.max, '');
       if (!saveSmall()) return;
       if (before !== mem.get(K.stremio, '') + '|' + mem.get(K.tmdb, '') + '|' + mem.get(K.max, '')) reloadSoon(); else box.remove();
     };
@@ -2811,7 +2841,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
               signedIn(got.k);
               if (/^[A-Za-z0-9._\-]{20,}$/.test(String(got.t || ''))) mem.set(K.tmdb, got.t);
               mem.set('atrium.m.tvcode', '');
-              if (!isTV) mem.set('atrium.newcomer', JSON.stringify({ name: String(got.n || '').slice(0, 20) }));
+              if (!isTV) { mem.set('atrium.newcomer', '{"own":1}'); mem.set('atrium.guest', '2'); mem.set('atrium.had', ''); }
               keepStorage();
               const m = document.getElementById('tvMsg'); if (m) m.textContent = 'Signed in. Opening Atrium…';
               reloadSoon(); return;
@@ -2824,19 +2854,33 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     };
     // on a phone only once the code is asked for: the relay is shared and counts requests
     if ($('#suGuest')) $('#suGuest').addEventListener('toggle', () => { if (!$('#tvCode').textContent) waitForCode(); }); else if ($('#tvCode')) waitForCode();
-    if ($('#suTvSend')) $('#suTvSend').onclick = async () => {
+    if ($('#suTvSend')) $('#suTvSend').onclick = () => gate(async () => {
       const code = cleanCode($('#suTv').value);
       if (!goodCode(code)) { say('That is not a code from Atrium: it has 8 letters and numbers, shown as ABCD-EFGH (no 0, O, 1 or I).', true); return; }
       if (!stremioKey()) { say('This phone is not signed in.', true); return; }
       say('Sending…');
       try { await tvSend(code, { k: stremioKey(), t: ownTmdbKey(), n: ownerName() }); try { await r2Send(code, { k: stremioKey() }); } catch (e2) {} say('Sent. It signs in within a few seconds. If it does not, check the code.'); }
       catch (e) { say('Could not reach the relay. Check the connection and try again.', true); }
-    };
+    })();
     $('#suReload').onclick = ev => { ev.preventDefault(); location.replace(location.pathname + '?r=' + Date.now()); };
     const out = $('#suOut');
-    if (out) out.onclick = () => { if (window.AtriumUpcomingClear) window.AtriumUpcomingClear(); mem.set(K.stremio, ''); mem.set(K.tmdb, ''); mem.set('atrium.guest', ''); mem.set('atrium.had', '1'); reloadSoon(); };
+    if (out) out.onclick = gate(() => { if (window.AtriumUpcomingClear) window.AtriumUpcomingClear(); mem.set(K.stremio, ''); mem.set(K.tmdb, ''); mem.set('atrium.guest', ''); mem.set('atrium.had', '1'); reloadSoon(); });
   }
   window.AtriumSettings = openSettings;
+  // Is the person who approves on Stremio's page the one this device is signed in as? Opens that page and waits for it.
+  window.AtriumSamePerson = async still => {
+    const who = async k => { const j = await stremio('getUser', { authKey: k }); return String((j && j.result && j.result._id) || ''); };
+    const code = await linkCreate(), mine = await who(stremioKey());
+    const page = 'https://link.stremio.com/' + code;
+    if (isApp) appSend({ cmd: 'open', url: page }); else window.open(page, '_blank', 'noopener');
+    while (still()) {
+      await new Promise(go => setTimeout(go, 3000));
+      if (document.hidden) continue;
+      let k = ''; try { k = await linkRead(code); } catch (e) {}
+      if (k) return !!mine && (await who(k)) === mine;
+    }
+    return false;
+  };
   window.AtriumR2 = { message: r2Message };
 
   // ---------- the remote control ----------
@@ -10489,6 +10533,7 @@ $('#launch .btn.more').onclick = () => launch.hide();
 // F switches full screen, Shift+T switches the trailers, / goes to the search box.
 const nav = { keys: false };
 function navScope() {
+  if ($('#pin')) return $('#pin');
   if ($('#who')) return $('#who');
   if ($('#setup')) return $('#setup');
   if ($('#launch').classList.contains('on')) return $('#launch');
@@ -10786,6 +10831,7 @@ function goTab(name) { person = null; $('#q').value = ''; tab = name; render(); 
 // Each answers false while the page is still starting: the app then asks again.
 window.AtriumResume = () => {
   if (!bootDone) return false;
+  if (profileLocked()) return true;
   if (window.AtriumHost.playing() || ($('#launch').classList.contains('on') && launch.state === 'busy')) return true;
   const c = contCache[0] || (libraryOk ? null : store.get(RESUME, null));
   clearWay();
@@ -10795,6 +10841,7 @@ window.AtriumResume = () => {
 };
 window.AtriumOpenSomnia = () => {
   if (!bootDone) return false;
+  if (profileLocked()) return true;
   clearWay();
   const had = !!srLast;      // the first visit deals a film by itself
   goTab('sr');
@@ -10803,12 +10850,14 @@ window.AtriumOpenSomnia = () => {
 };
 window.AtriumOpenDownloads = () => {
   if (!bootDone) return false;
+  if (profileLocked()) return true;
   clearWay();
   goDownloads();
   return true;
 };
 window.AtriumSearch = text => {
   if (!bootDone) return false;
+  if (profileLocked()) return true;
   clearWay();
   goTab('home');
   const value = String(text || '').trim().slice(0, 100);
@@ -10856,7 +10905,28 @@ const AVATARS = (() => {
 })();
 // plain colours with the first letter of the name
 const AVATAR_COLOURS = { c1: ['#e5484d', 'Red'], c2: ['#f08c2e', 'Orange'], c3: ['#3aa76d', 'Green'], c4: ['#2b7fd9', 'Blue'], c5: ['#7c5cdb', 'Purple'], c6: ['#d6569a', 'Pink'], c7: ['#149ca3', 'Turquoise'], c8: ['#5d6472', 'Grey'] };
+// a picture of one's own: a small square JPEG, kept with the profile on this device
+const isPhoto = a => /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]{100,120000}$/.test(String(a || ''));
+// Photos are offered in a browser, and in the app once it may ask for the camera (an older one would be closed by iOS).
+const photoOk = () => !document.documentElement.classList.contains('tv') && (!window.AtriumHost.isApp || window.AtriumHost.appCan('photo'));
+function photoSquare(file) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), img = new Image(), done = f => { URL.revokeObjectURL(url); f(); };
+    img.onload = () => done(() => {
+      const w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h), c = document.createElement('canvas'), g = c.getContext('2d');
+      if (!side || !g) { no(new Error('empty')); return; }
+      c.width = c.height = 320;
+      // the middle; of an upright picture a little higher, where the face usually is
+      g.drawImage(img, (w - side) / 2, (h - side) * 0.35, side, side, 0, 0, 320, 320);
+      const out = c.toDataURL('image/jpeg', 0.82);
+      if (isPhoto(out)) ok(out); else no(new Error('not a picture'));
+    });
+    img.onerror = () => done(() => no(new Error('not a picture')));
+    img.src = url;
+  });
+}
 const avatarSvg = (a, name) => {
+  if (isPhoto(a)) return '<img alt="" src="' + a + '">';
   const c = AVATAR_COLOURS[a], x = AVATARS[a] || AVATARS.moon;
   if (c) return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="' + c[0] + '"/><text x="50" y="70" text-anchor="middle" font-size="58" font-weight="700" fill="#fff" font-family="inherit">' + esc((Array.from(String(name || '').trim())[0] || '').toUpperCase()) + '</text></svg>';
   return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="' + x[1] + '"/>' + x[2] + '</svg>';
@@ -10906,7 +10976,7 @@ function profileSave(x) {
     ['atrium.m.lang', 'atrium.m.ui', 'atrium.m.autonext', 'atrium.m.autoskip'].forEach(k => { const v = localStorage.getItem(k); if (v != null) first[k] = v; });
     localStorage.setItem('atrium.p.' + x.id, JSON.stringify(first));
   }
-  store.set(PROFILES, s);
+  try { localStorage.setItem(PROFILES, JSON.stringify(s)); } catch (e) { toast(t('Not enough room on this device to change profile.'), { ms: 6000 }); }
   profileButton();
 }
 function profileDelete(id) {
@@ -10917,12 +10987,104 @@ function profileDelete(id) {
   ['atrium.p.', 'atrium.lib.'].forEach(k => localStorage.removeItem(k + id));
   profileButton();
 }
-function whoHide() { const b = $('#who'); if (b) b.remove(); try { sessionStorage.setItem('atrium.who', '1'); } catch (e) {} }
+function whoHide() { if (profileLocked()) return; const b = $('#who'); if (b) b.remove(); try { sessionStorage.setItem('atrium.who', '1'); } catch (e) {} }
+// A PIN of four digits, chosen by the owner: asked to open the first profile, to manage profiles and to touch the account. Kept as
+// a salted hash; it keeps the household honest, it is not a safe.
+const PIN = 'atrium.pin';
+const pinSaved = () => { const x = store.get(PIN, null); return x && x.h && x.s && !window.AtriumHost.isGuest() ? x : null; };
+async function pinHash(code, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode('atrium-pin' + salt), iterations: 150000, hash: 'SHA-256' }, k, 256));
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+}
+// Shows the keypad. check(code) says what is wrong, or '' when it is right. Gives true, or false when closed.
+function pinPad(title, check, forgot) {
+  return new Promise(end => {
+    const old = $('#pin'); if (old) old.remove();
+    const box = el('<div id="pin" role="dialog" aria-modal="true"><div class="in"><h2></h2><div class="dots" aria-live="polite"></div><p class="msg"></p><div class="keys"></div><div class="foot"></div></div></div>');
+    let code = '', busy = false;
+    const say = x => { $('.msg', box).textContent = x ? t(x) : ''; };
+    const draw = () => { $('.dots', box).innerHTML = [0, 1, 2, 3].map(i => '<i class="' + (i < code.length ? 'on' : '') + '"></i>').join(''); $('.dots', box).setAttribute('aria-label', t('{n} of 4 digits', { n: code.length })); };
+    const close = ok => { document.removeEventListener('keydown', key, true); box.remove(); end(ok); };
+    const press = async d => {
+      if (busy) return;
+      if (d === '<') { code = code.slice(0, -1); draw(); return; }
+      if (code.length >= 4) return;
+      say(''); code += d; draw();
+      if (code.length < 4) return;
+      busy = true;
+      const wrong = await check(code, x => { $('h2', box).textContent = t(x); });
+      busy = false; code = '';
+      if (wrong === '') { close(true); return; }
+      draw(); say(wrong);
+    };
+    const key = ev => {
+      if (/^[0-9]$/.test(ev.key)) press(ev.key); else if (ev.key === 'Backspace') press('<'); else if (ev.key === 'Escape') close(false); else return;
+      ev.preventDefault(); ev.stopPropagation();
+    };
+    $('h2', box).textContent = t(title);
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '<'].forEach(d => {
+      const b = d ? el('<button>' + (d === '<' ? '⌫' : d) + '</button>') : el('<span></span>');
+      if (d) b.onclick = () => press(d);
+      if (d === '<') b.setAttribute('aria-label', t('Delete the last digit'));
+      $('.keys', box).appendChild(b);
+    });
+    const foot = (label, act) => { const b = el('<button class="btn more"></button>'); b.textContent = t(label); b.onclick = act; $('.foot', box).appendChild(b); };
+    foot('Cancel', () => close(false));
+    if (forgot) foot('Forgot the PIN?', async () => {
+      if (busy) return; busy = true;
+      say('Approve on the Stremio page with your account, then come back here.');
+      let same = false; try { same = await window.AtriumSamePerson(() => box.isConnected); } catch (e) {}
+      busy = false;
+      if (!box.isConnected) return;
+      if (same) { localStorage.removeItem(PIN); toast(t('The PIN is removed.'), { ms: 4000 }); close(true); } else say('That is not the account of this device.');
+    });
+    document.addEventListener('keydown', key, true);
+    draw(); document.body.appendChild(box);
+    if (nav.keys || document.documentElement.classList.contains('tv')) $('.keys button', box).focus({ preventScroll: true });
+  });
+}
+// true at once without a PIN. Five mistakes: a minute's wait.
+function pinAsk() {
+  if (!pinSaved()) return Promise.resolve(true);
+  return pinPad('Enter your PIN', async code => {
+    const x = pinSaved();
+    if (!x) return '';
+    if (x.until > Date.now()) return 'Too many tries. Wait a minute.';
+    if (await pinHash(code, x.s) === x.h) { if (x.bad) { x.bad = 0; store.set(PIN, x); } return ''; }
+    x.bad = (x.bad || 0) + 1;
+    if (x.bad >= 5) { x.bad = 0; x.until = Date.now() + 60000; }
+    store.set(PIN, x);
+    return 'Wrong PIN.';
+  }, true);
+}
+window.AtriumPin = pinAsk;
+function pinChoose() {
+  let first = '';
+  return pinPad('Choose a PIN', async (code, title) => {
+    if (!first) { first = code; title('Type it again'); return null; }
+    if (code !== first) { first = ''; title('Choose a PIN'); return 'The two were different.'; }
+    const salt = hexRandom();
+    store.set(PIN, { s: salt, h: await pinHash(code, salt) });
+    return '';
+  });
+}
+const hexRandom = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+// the first profile is the owner's; guests (their own phone) look after their own
+const mayManage = () => window.AtriumHost.isGuest() || profiles().on === 'main';
+// at the start, the owner's profile stays shut until the PIN is given
+const profileLocked = () => { const b = $('#who'); return !!b && !!b.dataset.start && profiles().on === 'main' && !!pinSaved(); };
+async function profileOpen(id) {
+  if (id === 'main' && (profiles().on !== 'main' || profileLocked()) && !(await pinAsk())) return;
+  const b = $('#who'); if (b) delete b.dataset.start;
+  profileGo(id);
+}
 // "Who's watching?": at the start when there are several, and from the picture at the top.
 function whoShow(manage, start) {
   const old = $('#who'); if (old) old.remove();
   const s = profiles();
   const box = el('<div id="who" role="dialog" aria-modal="true"><div class="in"></div></div>'), inn = $('.in', box);
+  if (start) box.dataset.start = '1';
   const draw = edit => {
     inn.innerHTML = '<h2></h2><div class="ppl"></div><div class="foot"></div>';
     $('h2', inn).textContent = t(edit ? 'Manage profiles' : 'Who’s watching?');
@@ -10930,19 +11092,24 @@ function whoShow(manage, start) {
     list.list.forEach(x => {
       const b = el('<button class="per' + (x.id === list.on ? ' on' : '') + (edit ? ' edit' : '') + '"><span class="av">' + avatarSvg(x.avatar, x.name) + (edit ? '<i>' + svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>') + '</i>' : '') + '</span><b></b></button>');
       $('b', b).textContent = x.name;
-      b.onclick = () => (edit ? profileEdit(box, x, () => draw(true)) : profileGo(x.id));
+      b.onclick = () => (edit ? profileEdit(box, x, () => draw(true)) : profileOpen(x.id));
       $('.ppl', inn).appendChild(b);
     });
-    if (list.list.length < PROFILE_MAX) {
+    if (list.list.length < PROFILE_MAX && edit) {
       const b = el('<button class="per add"><span class="av">' + svg('<path d="M12 5v14M5 12h14"/>') + '</span><b></b></button>');
       $('b', b).textContent = t('Add a profile');
-      b.onclick = () => profileEdit(box, null, () => draw(edit));
+      b.onclick = () => profileEdit(box, null, () => draw(true));
       $('.ppl', inn).appendChild(b);
     }
     const foot = $('.foot', inn), add = (label, act, main) => { const b = el('<button class="btn ' + (main ? 'play' : 'more') + '"></button>'); b.textContent = t(label); b.onclick = act; foot.appendChild(b); };
-    if (edit) add('Done', () => draw(false), true);
-    else {
-      add('Manage profiles', () => draw(true)); foot.lastChild.classList.add('line');
+    if (edit) {
+      add('Done', () => draw(false), true);
+      if (!window.AtriumHost.isGuest()) {
+        if (!pinSaved()) add('Set a PIN', async () => { if (await pinChoose()) { toast(t('PIN set. It is asked to open your profile, to manage profiles and to touch the account.'), { ms: 7000 }); draw(true); } });
+        else { add('Change the PIN', async () => { if (await pinChoose()) toast(t('PIN changed.'), { ms: 4000 }); draw(true); }); add('Remove the PIN', () => { localStorage.removeItem(PIN); draw(true); }); }
+      }
+    } else {
+      if (mayManage()) { add('Manage profiles', async () => { if (await pinAsk()) { delete box.dataset.start; draw(true); } }); foot.lastChild.classList.add('line'); }
       if (!start) { add('Settings', () => { whoHide(); window.AtriumSettings(false); }); add('Close', whoHide); }
     }
     if (nav.keys || document.documentElement.classList.contains('tv')) { const b = $('.per.on', inn) || $('.per', inn); if (b) b.focus({ preventScroll: true }); }
@@ -10954,11 +11121,12 @@ function profileEdit(box, x, back) {
   const inn = $('.in', box), fresh = !x, taken = profiles().list.map(y => y.avatar);
   let avatar = x ? x.avatar : Object.keys(AVATARS).find(a => taken.indexOf(a) < 0) || 'fox', armed = 0;
   inn.innerHTML = '<h2></h2><div class="one"><span class="av"></span><input maxlength="20" autocomplete="off" spellcheck="false"></div><h3></h3><div class="avs"></div><div class="foot"></div>';
+  let photo = isPhoto(avatar) ? avatar : '';
   $('h2', inn).textContent = t(fresh ? 'Add a profile' : 'Edit profile');
   $('h3', inn).textContent = t('Choose a picture');
   const name = $('input', inn), face = $('.av', inn), avs = $('.avs', inn);
   name.placeholder = t('Name'); name.setAttribute('aria-label', t('Name')); name.value = x ? x.name : '';
-  const paint = () => { face.innerHTML = avatarSvg(avatar, name.value); $$('button', avs).forEach(b => { if (AVATAR_COLOURS[b.dataset.a]) b.innerHTML = avatarSvg(b.dataset.a, name.value || 'A'); b.classList.toggle('on', b.dataset.a === avatar); b.setAttribute('aria-pressed', String(b.dataset.a === avatar)); }); };
+  const paint = () => { face.innerHTML = avatarSvg(avatar, name.value); $$('button', avs).forEach(b => { if (AVATAR_COLOURS[b.dataset.a]) b.innerHTML = avatarSvg(b.dataset.a, name.value || 'A'); const on = b.dataset.a === (isPhoto(avatar) ? 'photo' : avatar); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); };
   name.oninput = paint;
   Object.keys(AVATARS).concat(Object.keys(AVATAR_COLOURS)).forEach(a => {
     const b = el('<button class="av" data-a="' + a + '">' + avatarSvg(a) + '</button>');
@@ -10966,6 +11134,35 @@ function profileEdit(box, x, back) {
     b.onclick = () => { avatar = a; paint(); };
     avs.appendChild(b);
   });
+  // the photo taken or chosen is a tile like the others, first in the list
+  const photoTile = () => {
+    let b = $('[data-a="photo"]', avs);
+    if (!b) {
+      b = el('<button class="av" data-a="photo"></button>');
+      b.setAttribute('aria-label', t('Your photo'));
+      b.onclick = () => { avatar = photo; paint(); };
+      avs.prepend(b);
+    }
+    b.innerHTML = avatarSvg(photo);
+  };
+  if (photo) photoTile();
+  if (photoOk()) {
+    const bar = el('<div class="shots"></div>');
+    [['Choose a photo', ''], ['Take a photo', ' capture="user"']].forEach(x => {
+      const l = el('<label class="btn more"><span></span><input type="file" accept="image/*"' + x[1] + '></label>'), file = $('input', l);
+      $('span', l).textContent = t(x[0]);
+      file.onchange = async () => {
+        const f = file.files && file.files[0];
+        file.value = '';
+        if (!f) return;
+        try { photo = await photoSquare(f); } catch (e) { toast(t('This picture could not be used.'), { ms: 4000 }); return; }
+        if (!inn.contains(bar)) return;
+        photoTile(); avatar = photo; paint();
+      };
+      bar.appendChild(l);
+    });
+    $('.one', inn).after(bar);
+  }
   paint();
   const foot = $('.foot', inn), add = (label, act, cls) => { const b = el('<button class="btn ' + cls + '"></button>'); b.textContent = t(label); b.onclick = act; foot.appendChild(b); return b; };
   const save = () => {
@@ -10999,9 +11196,10 @@ function profileButton() {
   b.title = many ? me.name : 'Settings';
   b.onclick = many ? () => whoShow(false) : b._open;
 }
-window.AtriumProfiles = () => whoShow(false);
+window.AtriumProfiles = () => whoShow(false);      // from Settings
 document.addEventListener('keydown', ev => {
   const b = $('#who');
+  if ($('#pin')) return;
   if (ev.key === 'Escape' && b && !$('.ppl', b)) { ev.stopPropagation(); ev.preventDefault(); whoShow(false); }
   else if (ev.key === 'Escape' && b) { ev.stopPropagation(); ev.preventDefault(); whoHide(); }
 }, true);
