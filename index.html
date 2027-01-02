@@ -1032,7 +1032,8 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Top 10 trending Asian dramas': 'Top 10 des dramas asiatiques du moment', 'Popular TV shows': 'Séries populaires', 'Popular movies': 'Films populaires', 'New movies': 'Nouveaux films',
     'Top rated TV shows': 'Séries les mieux notées', 'Top rated movies': 'Films les mieux notés', 'Top rated': 'Les mieux notés', 'New this year': 'Nouveautés de l’année',
     'My animes': 'Mes animés', 'Trending now': 'Tendances', 'Airing this season': 'En diffusion cette saison', 'Most popular': 'Les plus populaires', 'Highest rated': 'Les mieux notés', 'Latest': 'Les plus récents',
-    'Popular Asian dramas': 'Dramas asiatiques populaires', 'Korean Dramas': 'Dramas coréens', 'Japanese Dramas': 'Dramas japonais', 'Korean': 'Coréens', 'Japanese': 'Japonais',
+    'Popular Asian dramas': 'Dramas asiatiques populaires', 'Korean Dramas': 'Dramas coréens', 'Japanese Dramas': 'Dramas japonais', 'Korean': 'Coréens', 'Japanese': 'Japonais', 'Chinese': 'Chinois', 'Taiwanese': 'Taïwanais', 'Thai': 'Thaïlandais',
+    'Chinese Dramas': 'Dramas chinois', 'Taiwanese Dramas': 'Dramas taïwanais', 'Thai Dramas': 'Dramas thaïlandais',
     'Recently pulled': 'Tirés récemment', 'Also in the pool': 'Aussi dans la sélection', 'shuffled': 'en ordre aléatoire', 'More like this': 'Titres semblables',
     'Some trailers and titles come from TMDB. Atrium uses the TMDB API but is not endorsed or certified by TMDB.': 'Certaines bandes-annonces et certains titres viennent de TMDB. Atrium utilise l’API de TMDB, sans être approuvé ni certifié par TMDB.',
     // buttons and info pages
@@ -1240,7 +1241,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Asian Dramas rebuilt';
+  const BUILD = '2027-01-01 · More Asian dramas';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -1355,17 +1356,12 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     return m[1] + '/' + encodeURIComponent(parts.concat('language=french').join('|'));
   }
 
-  // ---------- K-drama / J-drama catalogues from the signed-in Stremio account ----------
+  // ---------- Asian drama catalogues from the signed-in Stremio account ----------
   // Add-on URLs can contain private configuration tokens. They stay inside this closure:
   // neither the rendered page nor the GitHub source ever receives the configured URLs.
   let dramaAddons = null, dramaAddonsAt = 0;
   const dramaCatalogCache = new Map(), dramaMetaOrigins = new Map();
-  const dramaMatch = (value, country) => {
-    const s = String(value || '');
-    return country === 'kr'
-      ? /(?:^|[^a-z])(?:k[\s-]?dramas?|korean|korea|south[\s-]?korea|hallyu)(?=[^a-z]|$)/i.test(s)
-      : /(?:^|[^a-z])(?:j[\s-]?dramas?|j[\s-]?doramas?|japanese|japan)(?=[^a-z]|$)/i.test(s);
-  };
+  const dramaMatch = value => /(?:^|[^a-z])(?:[kjct][\s-]?dramas?|j[\s-]?doramas?|korean?|hallyu|japan(?:ese)?|chin(?:a|ese)|taiwan(?:ese)?|hong[\s-]?kong|thai(?:land)?|lakorn|asian?|dramacool|kissasian|mydramalist)(?=[^a-z]|$)/i.test(String(value || ''));
   async function installedDramaAddons() {
     if (!stremioKey()) return [];
     if (dramaAddons && Date.now() - dramaAddonsAt < 300000) return dramaAddons;
@@ -1389,25 +1385,21 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     dramaMetaOrigins.clear();
     return dramaAddons;
   }
-  function dramaCandidates(addons, country) {
-    const all = country === 'all', other = country === 'kr' ? 'jp' : 'kr', picks = [], seen = new Set();
-    const matches = v => all
-      ? dramaMatch(v, 'kr') || dramaMatch(v, 'jp') || /(?:^|[^a-z])(?:asian|asia|dramacool|kissasian|mydramalist)(?=[^a-z]|$)/i.test(String(v || ''))
-      : dramaMatch(v, country);
+  function dramaCandidates(addons) {
+    const picks = [], seen = new Set();
     addons.forEach(add => {
       const mf = add.manifest;
       const sourceLabel = String(mf.name || '') + ' ' + String(mf.id || '');
-      const sourceOnly = matches(sourceLabel) && (all || !dramaMatch(sourceLabel, other));
+      const sourceOnly = dramaMatch(sourceLabel);
       (mf.catalogs || []).forEach(cat => {
         if (!cat || !cat.id || !/^(series|movie)$/.test(cat.type || '')) return;
         const label = String(cat.name || '') + ' ' + String(cat.id);
-        if (!all && dramaMatch(label, other) && !dramaMatch(label, country)) return;
         const extras = Array.isArray(cat.extra) ? cat.extra : [];
         if (extras.some(e => e && e.isRequired && !['genre', 'skip'].includes(e.name))) return;
         const genre = extras.find(e => e && e.name === 'genre');
         const options = genre && Array.isArray(genre.options) ? genre.options : [];
-        const selected = options.filter(o => matches(o));
-        if (!selected.length && !matches(label) && !sourceOnly) return;
+        const selected = options.filter(dramaMatch);
+        if (!selected.length && !dramaMatch(label) && !sourceOnly) return;
         const fallback = options.find(o => /^(all|all genres)$/i.test(String(o)));
         const variants = selected.length ? selected : genre && genre.isRequired ? (fallback ? [fallback] : []) : [''];
         variants.forEach(value => {
@@ -1431,14 +1423,13 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       return await r.json();
     } finally { clearTimeout(timer); }
   }
-  async function getDramaCatalogs(country, search) {
-    if (!['kr', 'jp', 'all'].includes(country)) return { rows: [], error: 'bad country' };
+  async function getDramaCatalogs(search) {
     if (!stremioKey()) return { rows: [], error: 'not signed in' };
     const query = String(search || '').trim().slice(0, 100);
-    const cacheKey = country + '|' + query.toLowerCase();
+    const cacheKey = query.toLowerCase();
     const old = dramaCatalogCache.get(cacheKey);
     if (old && Date.now() - old.at < 120000) return old.value;
-    const addons = await installedDramaAddons(), picks = dramaCandidates(addons, country);
+    const addons = await installedDramaAddons(), picks = dramaCandidates(addons);
     const loaded = await Promise.all(picks.map(async p => {
       try {
         const params = p.params.slice();
@@ -2218,10 +2209,9 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   };
   // Real weekly TMDB TV chart, preserving the provider's worldwide rank while filtering by origin.
   // Unlike an add-on catalog, this source genuinely supplies a trending order.
-  async function tmdbAsianTrending(country) {
-    if (!['all', 'kr', 'jp'].includes(country)) return { metas: [], error: 'bad country' };
+  async function tmdbAsianTrending() {
     if (!tmdbKey()) return { metas: [], error: 'no key' };
-    const slot = 'asian-trending/week2/' + country, old = cached(slot, 45);
+    const slot = 'asian-trending/week3', old = cached(slot, 45);
     if (old) return old;
     try {
       const possible = [], seen = new Set();
@@ -2234,9 +2224,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
           if (!r || !r.id || seen.has(r.id)) return;
           // anime, talk, news, reality, kids and documentaries are not dramas (the weekly chart has them all)
           if ((r.genre_ids || []).some(g => [16, 10767, 10763, 10764, 10762, 99].includes(g))) return;
-          const origins = r.origin_country || [];
-          const kr = origins.includes('KR'), jp = origins.includes('JP');
-          if (country === 'kr' ? !kr : country === 'jp' ? !jp : !(kr || jp)) return;
+          if (!isAsian(r)) return;
           seen.add(r.id);
           possible.push(Object.assign({}, r, { media_type: 'tv' }));
         });
@@ -2248,26 +2236,28 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   }
   // Asian dramas, listed the way the catalogue lists Movies and TV Shows: 'top' (most popular), 'imdbRating' (top rated),
   // 'year' (the last twelve months) and 'latest' (newest first), by country and by genre, page after page. TMDB discover:
-  // Korean and Japanese series tagged Drama. Animation, talk, news, reality, kids, documentaries and costume-hero shows
+  // Korean, Japanese, Chinese (Hong Kong included), Taiwanese and Thai series tagged Drama. Animation, talk, news, reality, kids, documentaries and costume-hero shows
   // are left out. A 'k' before the numbers: TMDB keywords, for what it has no genre for.
   const DRAMA_GENRE = { Romance: 'k9840', Comedy: '35', Crime: '80', Mystery: '9648', Action: '10759', Fantasy: '10765', Family: '10751',
-    Thriller: 'k316362|288394|12565', History: 'k232421|192772|12995|15060|186753' };
-  const DRAMA_COUNTRY = { Korean: 'KR', Japanese: 'JP' }, NOT_DRAMA = [16, 10767, 10763, 10764, 10762, 99];
+    Thriller: 'k316362|288394|12565', History: 'k232421|192772|12995|15060|186753|184656|234890|295029|341424' };
+  const DRAMA_COUNTRY = { Korean: 'KR', Japanese: 'JP', Chinese: 'CN|HK', Taiwanese: 'TW', Thai: 'TH' }, DRAMA_ALL = 'KR|JP|CN|HK|TW|TH', NOT_DRAMA = [16, 10767, 10763, 10764, 10762, 99];
+  const DRAMA_VOTES = { Chinese: 20, Taiwanese: 10, Thai: 20, Family: 15 };      // fewer people rate these at TMDB
+  const isAsian = r => (r.origin_country || []).some(c => DRAMA_ALL.split('|').includes(c));
   async function tmdbDramas(list, kind, page) {
     if (!['top', 'imdbRating', 'year', 'latest'].includes(list) || (kind && !DRAMA_GENRE[kind] && !DRAMA_COUNTRY[kind])) return { metas: [], error: 'bad request' };
     page = Math.max(1, Math.min(25, parseInt(page, 10) || 1));
     if (!tmdbKey()) return { metas: [], error: 'no key' };
-    const slot = 'dramas4/' + [list, kind || '', page].join('/'), old = cached(slot, 120);
+    const slot = 'dramas5/' + [list, kind || '', page].join('/'), old = cached(slot, 120);
     if (old) return old;
     const g = DRAMA_GENRE[kind] || '', day = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
     const votes = n => '&vote_count.gte=' + n;
-    const q = 'language=en-CA&include_adult=false&page=' + page + '&with_origin_country=' + (DRAMA_COUNTRY[kind] || 'KR%7CJP') +
+    const q = 'language=en-CA&include_adult=false&page=' + page + '&with_origin_country=' + encodeURIComponent(DRAMA_COUNTRY[kind] || DRAMA_ALL) +
       '&without_genres=' + NOT_DRAMA.join(',') + '&without_keywords=317204,361487' +
       '&with_genres=18' + (g && g[0] !== 'k' ? ',' + g : '') + (g[0] === 'k' ? '&with_keywords=' + encodeURIComponent(g.slice(1)) : '') +
-      (list === 'imdbRating' ? '&sort_by=vote_average.desc' + votes(kind ? 80 : 200)
+      (list === 'imdbRating' ? '&sort_by=vote_average.desc' + votes(kind ? DRAMA_VOTES[kind] || 80 : 200)
         : list === 'year' ? '&sort_by=popularity.desc&first_air_date.gte=' + day(365) + '&first_air_date.lte=' + day(0) + votes(5)
         : list === 'latest' ? '&sort_by=first_air_date.desc&first_air_date.lte=' + day(0) + votes(3)
-        : '&sort_by=popularity.desc' + votes(kind === 'Family' ? 15 : kind ? 40 : 100));
+        : '&sort_by=popularity.desc' + votes(kind ? DRAMA_VOTES[kind] || 40 : 100));
     try {
       const j = await tm('discover/tv', q);
       const metas = (await Promise.all((j.results || []).filter(r => r && r.id).map(r => asMeta(Object.assign({}, r, { media_type: 'tv' })).catch(() => null)))).filter(Boolean);
@@ -2279,11 +2269,11 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     text = String(text || '').trim();
     if (text.length < 2 || text.length > 80) return { metas: [] };
     if (!tmdbKey()) return { metas: [], error: 'no key' };
-    const slot = 'dramas-search/' + text.toLowerCase(), c = cached(slot, 30);
+    const slot = 'dramas-search2/' + text.toLowerCase(), c = cached(slot, 30);
     if (c) return c;
     try {
       const j = await tm('search/tv', 'include_adult=false&language=en-CA&query=' + encodeURIComponent(text));
-      const rows = (j.results || []).filter(r => r && (r.origin_country || []).some(x => x === 'KR' || x === 'JP') && !(r.genre_ids || []).some(g => NOT_DRAMA.includes(g))).slice(0, 20);
+      const rows = (j.results || []).filter(r => r && isAsian(r) && !(r.genre_ids || []).some(g => NOT_DRAMA.includes(g))).slice(0, 20);
       const metas = (await Promise.all(rows.map(r => asMeta(Object.assign({}, r, { media_type: 'tv' })).catch(() => null)))).filter(Boolean);
       saveIds();
       return keep(slot, { metas: metas });
@@ -2360,9 +2350,9 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
         return (await timeout(stremio('datastoreGet', { authKey: key, collection: 'libraryItem', ids: [id], all: false }), 8000)) || { error: 'no answer' };
       }
       case '/api/resume': return {};
-      case '/api/dramas': return getDramaCatalogs(q.get('country') || '', q.get('search') || '');
+      case '/api/dramas': return getDramaCatalogs(q.get('search') || '');
       case '/api/dramas/meta': return getDramaMeta(q.get('type') || '', q.get('id') || '');
-      case '/api/dramas/trending': return tmdbAsianTrending(q.get('country') || 'all');
+      case '/api/dramas/trending': return tmdbAsianTrending();
       case '/api/dramas/list': return tmdbDramas(q.get('list') || 'top', q.get('kind') || '', q.get('page') || '1');
       case '/api/dramas/search': return tmdbDramaSearch(q.get('q'));
       case '/api/streams': return getStreams(q.get('type') || '', q.get('id') || '', q.get('section') || '');
@@ -2822,6 +2812,7 @@ const TOKEN = '__HOME_TOKEN__';
 const CM = 'https://v3-cinemeta.strem.io';
 const KITSU = 'https://anime-kitsu.strem.fun';
 const ANIME_GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Sci-Fi', 'Supernatural', 'Mystery', 'Psychological', 'Thriller', 'Sports', 'Slice of Life', 'Romance'];
+const DRAMA_FROM = ['Korean', 'Japanese', 'Chinese', 'Taiwanese', 'Thai'];
 const DRAMA_GENRES = ['Romance', 'Comedy', 'Crime', 'Mystery', 'Action', 'Fantasy', 'Thriller', 'Family', 'History'];
 // the year of the "new" rows: in January and February hardly anything is out yet, so the year that has just ended
 const newYear = () => { const d = new Date(); return String(d.getFullYear() - (d.getMonth() < 2 ? 1 : 0)); };
@@ -2929,7 +2920,7 @@ function tmdbSeasons(type, id, m) {
   return m.moreSeasons;
 }
 const topCache = {};
-// One page of a section's list: from the catalogue, or for Asian Dramas from TMDB ('kind': a genre, or Korean / Japanese).
+// One page of a section's list: from the catalogue, or for Asian Dramas from TMDB ('kind': a genre, or a country of DRAMA_FROM).
 async function dramaPage(list, kind, page) {
   const j = await local('/api/dramas/list?list=' + list + (kind ? '&kind=' + kind : '') + '&page=' + (page || 1));
   if (j.error) throw new Error(j.error);
@@ -2945,7 +2936,7 @@ function noteDramas(metas) {
 }
 function topList(type) {
   // this week's ten most watched (TMDB's own chart) first, then the most popular
-  if (type === 'dramas' && !topCache.dramas) topCache.dramas = Promise.all([local('/api/dramas/trending?country=all').then(j => j.metas || []).catch(() => []), dramaPage('top').then(j => j.metas).catch(() => [])])
+  if (type === 'dramas' && !topCache.dramas) topCache.dramas = Promise.all([local('/api/dramas/trending').then(j => j.metas || []).catch(() => []), dramaPage('top').then(j => j.metas).catch(() => [])])
     .then(([week, top]) => { const had = new Set(), all = week.slice(0, 10).concat(top).filter(m => !had.has(m.id) && had.add(m.id)); noteDramas(all); if (!all.length) delete topCache.dramas; return all; });
   if (!topCache[type]) topCache[type] = getJSON(CM + '/catalog/' + type + '/top.json').then(j => j.metas || []).catch(e => { delete topCache[type]; return []; });
   return topCache[type];
@@ -3528,7 +3519,7 @@ async function render() {
     rows.appendChild(catalogRow('Popular ' + word, tab, 'top', null, null, 10));
     rows.appendChild(catalogRow('Top rated', tab, 'imdbRating'));
     rows.appendChild(catalogRow('New this year', tab, 'year', tab === 'dramas' ? null : newYear()));
-    if (tab === 'dramas') ['Korean', 'Japanese'].forEach(c => rows.appendChild(catalogRow(c + ' Dramas', tab, 'top', c)));
+    if (tab === 'dramas') DRAMA_FROM.forEach(c => rows.appendChild(catalogRow(c + ' Dramas', tab, 'top', c)));
     (tab === 'dramas' ? DRAMA_GENRES : GENRES).forEach(g => rows.appendChild(catalogRow(g, tab, 'top', g)));
   }
 
@@ -3570,7 +3561,7 @@ function doSearch(text) {
   skeletons(grid, 12);
   grid.querySelectorAll('.skel').forEach(s => { s.style.width = 'auto'; s.style.height = 'auto'; s.style.aspectRatio = '2/3'; });
   const sources = tab === 'anime' ? [KITSU + '/catalog/anime/kitsu-anime-list/search=', ''] : [CM + '/catalog/series/top/search=', CM + '/catalog/movie/top/search='];
-  // Asian Dramas: TMDB's Korean and Japanese series first, then what only the installed drama add-ons list
+  // Asian Dramas: TMDB's series first, then what only the installed drama add-ons list
   const dramas = tab === 'dramas', q = encodeURIComponent(text);
   Promise.all(dramas ? [local('/api/dramas/search?q=' + q).then(j => { noteDramas(j.metas || []); return j.metas || []; }).catch(() => []), []]
     : sources.map(u => u ? getJSON(u + q + '.json').then(j => j.metas || []).catch(() => []) : []))
@@ -3587,7 +3578,7 @@ function doSearch(text) {
       // a moment later, what TMDB finds and the catalogue did not (Quebec titles, for one)
       if (tab !== 'anime') setTimeout(() => {
         if (seq !== searchSeq) return;
-        (dramas ? local('/api/dramas?country=all&search=' + q).then(j => ({ metas: [].concat.apply([], (j.rows || []).map(r => r.metas || [])).filter(m => m && m.id && m.name) }))
+        (dramas ? local('/api/dramas?search=' + q).then(j => ({ metas: [].concat.apply([], (j.rows || []).map(r => r.metas || [])).filter(m => m && m.id && m.name) }))
           : local('/api/tmdb/search?q=' + q)).then(j => {
           if (seq !== searchSeq || !grid.isConnected) return;
           const have = new Set(merged.map(m => m.id)), names = new Set(dramas ? merged.map(m => loose(m.name)) : []);
@@ -9361,7 +9352,7 @@ const CATS = {
   anime: ['Action', 'Adventure', 'Comedy', 'Demons', 'Drama', 'Fantasy', 'Game', 'Historical', 'Horror', 'Kids', 'Magic', 'Martial Arts', 'Mecha', 'Military',
     'Music', 'Mystery', 'Parody', 'Police', 'Psychological', 'Racing', 'Romance', 'Samurai', 'School', 'Sci-Fi', 'Slice of Life', 'Space', 'Sports',
     'Super Power', 'Supernatural', 'Thriller', 'Vampire'],
-  dramas: ['Korean', 'Japanese'].concat(DRAMA_GENRES.slice().sort())
+  dramas: DRAMA_FROM.concat(DRAMA_GENRES.slice().sort())
 };
 const SORTS = {
   movie: [['top', 'Most popular'], ['imdbRating', 'Top rated'], ['latest', 'Latest']],
