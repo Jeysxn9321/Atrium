@@ -77,10 +77,10 @@ img{display:block}
   background-size:cover;background-position:center 22%;
   -webkit-mask-image:linear-gradient(90deg,#0000 0,#00000014 5%,#00000045 12%,#00000099 21%,#000000d9 30%,#000 40%);mask-image:linear-gradient(90deg,#0000 0,#00000014 5%,#00000045 12%,#00000099 21%,#000000d9 30%,#000 40%)}
 #hero .vid{position:absolute;top:0;right:0;height:100%;width:min(100%,calc(66vh * 2.7));overflow:hidden;opacity:0;pointer-events:none;
-  transition:opacity 1.2s;-webkit-mask-image:linear-gradient(90deg,#0000 0,#00000014 5%,#00000045 12%,#00000099 21%,#000000d9 30%,#000 40%);mask-image:linear-gradient(90deg,#0000 0,#00000014 5%,#00000045 12%,#00000099 21%,#000000d9 30%,#000 40%)}
+  transition:opacity .6s;-webkit-mask-image:linear-gradient(90deg,#0000 0,#00000014 5%,#00000045 12%,#00000099 21%,#000000d9 30%,#000 40%);mask-image:linear-gradient(90deg,#0000 0,#00000014 5%,#00000045 12%,#00000099 21%,#000000d9 30%,#000 40%)}
 #hero .vid.on.go{opacity:1}
 /* once the trailer shows, the still goes: where the trailer fades out there is then only the page behind it, not a second picture */
-#hero .art,#hero .glow{transition:opacity 1.2s}
+#hero .art,#hero .glow{transition:opacity .6s}
 #hero:has(.vid.on.go) .art,#hero:has(.vid.on.go) .glow{opacity:0}
 #hero .vid iframe{position:absolute;left:0;top:50%;width:100%;aspect-ratio:16/9;border:0;transform:translateY(-50%) scale(1.16)}
 #hero .shade{position:absolute;inset:0;background:
@@ -360,7 +360,7 @@ button:focus-visible{outline:.18rem solid #fff;outline-offset:.22rem}
 
 /* ---------- info page: trailer in the banner ---------- */
 #sheet .banner{overflow:hidden}
-#sheet .banner iframe{position:absolute;left:50%;top:50%;aspect-ratio:16/9;border:0;opacity:0;transition:opacity 1s;pointer-events:none}
+#sheet .banner iframe{position:absolute;left:50%;top:50%;aspect-ratio:16/9;border:0;opacity:0;transition:opacity .6s;pointer-events:none}
 #sheet .banner iframe.on.go{opacity:1}
 /* ---------- playing on a television ---------- */
 #castBtn.on{color:var(--red2);background:#fff2}
@@ -1242,7 +1242,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Trailers without subtitles';
+  const BUILD = '2027-01-01 · Faster, sharper trailers';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -2144,7 +2144,8 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       if (v.official) s += 20;
       if (v.iso_639_1 === 'en') s += 30; else if (v.iso_639_1 === 'fr') s += 10;
       if (want.length >= 4 && flat(v.name).indexOf(want) >= 0) s += 8;
-      if (+v.size >= 1080) s += 2;
+      // a sharp copy before an official but blurry one; the language still comes first
+      s += +v.size >= 1080 ? 25 : +v.size >= 720 ? 8 : 0;
       rows.push({ key: v.key, name: String(v.name || ''), lang: String(v.iso_639_1 || ''), score: s * 1000 - (i + 1) });
     });
     return rows.sort((a, b) => b.score - a.score).slice(0, 5).map(r => ({ key: r.key, name: r.name, lang: r.lang }));
@@ -2159,7 +2160,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   async function tmdbInfo(type, id, full) {
     if (!/^tt\d{5,10}$/.test(id) || !/^(movie|series)$/.test(type)) return { ok: false, error: 'bad request' };
     if (!tmdbKey()) return { ok: false, error: 'no key' };
-    const slot = 'info/' + id + '/' + !!full, c = cached(slot, 360);
+    const slot = 'info2/' + id + '/' + !!full, c = cached(slot, 360);
     if (c) return c;
     try {
       const ref = await refOf(id, type);
@@ -3346,7 +3347,7 @@ setInterval(() => {
     if (!hero.playing) { if (!hero.heard) trailerSend(); if (++hero.wait > 10) { trace('banner gave up waiting, answered:', hero.heard, 'loaded:', hero.loaded); trailerStop(); } }
     return;
   }
-  if (!hero.tried && hero.age >= 1 && store.get('jey.trailers', true)) { trailerStart(); return; }
+  if (!hero.tried && hero.age >= 2 && store.get('jey.trailers', true)) { trailerStart(); return; }
   if (hero.age >= 11 && hero.list.length > 1 && !heroHeld()) heroGo(hero.i + 1);
 }, 1000);
 
@@ -3357,6 +3358,14 @@ function heroSet(list) {
   if (!hero.list.length) { trailerStop(); $('#hero').style.display = 'none'; return; }
   heroDraw();
 }
+// The trailer starts as soon as it is known which one is the best, without waiting for the banner's clock: a moment for
+// whoever is only flicking through, and 1.5 s at most for TMDB's answer (the clock takes over after that).
+function heroSoon(it) {
+  const m = it.m, here = () => hero.list[hero.i] === it && !hero.tried && !hero.frame;
+  Promise.all([within(tmdbTrailer(m, m.type, m.id || m._id).catch(() => null), 1500), new Promise(r => setTimeout(r, 300))]).then(() => {
+    if (here() && !heroBlocked() && store.get('jey.trailers', true)) trailerStart();
+  });
+}
 function heroGo(i) {
   if (!hero.list.length) return;
   hero.i = (i + hero.list.length) % hero.list.length;
@@ -3366,7 +3375,7 @@ function heroDraw() {
   trailerStop();
   hero.age = 0; hero.tried = false; hero.hold = false;
   const it = hero.list[hero.i], m = it.m, cont = it.cont;
-  tmdbTrailer(m, m.type, m.id || m._id);
+  heroSoon(it);
   const h = $('#hero');
   h.style.display = '';
   const back = backOf(m) || m.poster || '', logo = logoOf(m);
@@ -3394,7 +3403,7 @@ function heroDraw() {
   info.onmouseenter = () => { hero.hold = true; };
   info.onmouseleave = () => { hero.hold = false; };
   const nx = hero.list[(hero.i + 1) % hero.list.length];
-  if (nx && nx !== it) { const pre = new Image(); pre.src = backOf(nx.m) || ''; }
+  if (nx && nx !== it) { const pre = new Image(); pre.src = backOf(nx.m) || ''; tmdbTrailer(nx.m, nx.m.type, nx.m.id || nx.m._id); }
 }
 
 // ---------- pages ----------
@@ -8501,6 +8510,7 @@ async function srShow(pick) {
   $('.btn.play', h).onclick = () => play('movie', pick.id, { name: pick.name, sub: String(pick.year), back: back });
   $('.btn.play', h).after(listButton(pick));
   $('[data-a=info]', h).onclick = () => openDetail('movie', pick.id, pick);
+  tmdbInfo('movie', pick.id);      // asked now, ready for the trailer below
   try {
     const m = await getMeta('movie', pick.id);
     if (seq !== srSeq || tab !== 'sr' || !m) return;
@@ -8514,6 +8524,7 @@ async function srShow(pick) {
     $('p', h).textContent = m.description || '';
     // the banner's own clock then plays that trailer behind the title, like on the other pages
     hero.list = [{ m: m }]; hero.i = 0; hero.age = 0; hero.tried = false; hero.hold = false;
+    heroSoon(hero.list[0]);
   } catch (e) {}
 }
 function srRoll() {
@@ -9647,7 +9658,7 @@ function sharp(f, zoom) {
 // YouTube lays its own pause button over the first seconds of a video. A trailer stays behind the
 // still until those seconds have played (SHOW_AFTER); it is loaded as early as possible, so that
 // this wait is the only one.
-const SHOW_AFTER = 4.6;
+const SHOW_AFTER = 4.3;
 function showFrame(source) {
   const f = $$('iframe[data-zoom]').find(x => x.contentWindow === source);
   if (f && !f.dataset.shown) { f.dataset.shown = '1'; trace('trailer shown', f.dataset.yt || ''); }
@@ -9769,7 +9780,7 @@ function sheetTrailer(m) {
     banner.prepend(f);
     if (!$('.snd', banner)) banner.append(sndBtn());
     sharp(f, 1.16);
-  }, 350);
+  }, 150);
 }
 window.addEventListener('message', ev => {
   const f = sheetT.frame;
