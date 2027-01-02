@@ -108,8 +108,8 @@ img{display:block}
 #hero .dots i.on{width:2.8rem;background:#fff}
 #hero .snd{position:absolute;right:var(--pad);bottom:20%;z-index:3}
 .snd[hidden]{display:none!important}
-#peek .pic .snd{position:absolute;right:1rem;bottom:1rem;z-index:2;width:2.6rem;height:2.6rem}
-#peek .pic .snd svg{width:1.2rem;height:1.2rem}
+:is(#peek,#hold) .pic .snd{position:absolute;right:1rem;bottom:1rem;z-index:2;width:2.6rem;height:2.6rem}
+:is(#peek,#hold) .pic .snd svg{width:1.2rem;height:1.2rem}
 #sheet .banner .snd{position:absolute;right:2.4rem;bottom:2.6rem;z-index:2}
 .btns{display:flex;gap:.9rem;align-items:center;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;gap:.8rem;height:3.9rem;padding:0 2.2rem;border-radius:.5rem;white-space:nowrap;
@@ -312,14 +312,14 @@ select.chip option{background:#1b1b1f;color:#fff}
 #peek{position:fixed;z-index:45;width:30rem;background:var(--panel);border-radius:.6rem;overflow:hidden;opacity:0;transform:scale(.8);
   pointer-events:none;box-shadow:0 1.6rem 4.5rem #000e,0 0 0 1px #fff2;transition:opacity .16s,transform .2s cubic-bezier(.2,.7,.3,1)}
 #peek.on{opacity:1;transform:none;pointer-events:auto}
-#peek .pic{position:relative;aspect-ratio:16/9;background:#000 center 20%/cover;cursor:pointer}
-#peek .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--panel) 0,#16161a00 48%)}
-#peek .pic img{position:absolute;left:1.3rem;bottom:.9rem;z-index:1;max-width:58%;max-height:44%;object-fit:contain;object-position:left bottom;
+:is(#peek,#hold) .pic{position:relative;aspect-ratio:16/9;background:#000 center 20%/cover;cursor:pointer}
+:is(#peek,#hold) .pic::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--panel) 0,#16161a00 48%)}
+:is(#peek,#hold) .pic img{position:absolute;left:1.3rem;bottom:.9rem;z-index:1;max-width:58%;max-height:44%;object-fit:contain;object-position:left bottom;
   filter:drop-shadow(0 .1rem .6rem #000)}
-#peek .pic h4{position:absolute;left:1.3rem;right:1.3rem;bottom:.8rem;z-index:1;margin:0;font-family:var(--display);font-weight:400;letter-spacing:.02em;font-size:2.7rem;line-height:.95;text-shadow:0 .1rem .8rem #000}
+:is(#peek,#hold) .pic h4{position:absolute;left:1.3rem;right:1.3rem;bottom:.8rem;z-index:1;margin:0;font-family:var(--display);font-weight:400;letter-spacing:.02em;font-size:2.7rem;line-height:.95;text-shadow:0 .1rem .8rem #000}
 #peek .pb{padding:.9rem 1.3rem 1.3rem}
 #peek .acts{display:flex;gap:.7rem;align-items:center;margin-bottom:1rem}
-#peek .metaline{font-size:1.2rem;margin-bottom:.5rem;gap:.8rem}
+:is(#peek,#hold) .metaline{font-size:1.2rem;margin-bottom:.5rem;gap:.8rem}
 #peek .gen{font-size:1.2rem;color:#d5d5db;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- starting screen ---------- */
@@ -346,10 +346,10 @@ button:focus-visible{outline:.18rem solid #fff;outline-offset:.22rem}
 .chip:focus-visible,#tabs button:focus-visible,.recent button:focus-visible{outline-offset:.3rem}
 
 /* ---------- hover preview: trailer ---------- */
-#peek .pic{overflow:hidden}
-#peek .pic iframe{position:absolute;left:0;top:50%;width:100%;aspect-ratio:16/9;border:0;transform:translateY(-50%) scale(1.22);opacity:0;
+:is(#peek,#hold) .pic{overflow:hidden}
+:is(#peek,#hold) .pic iframe{position:absolute;left:0;top:50%;width:100%;aspect-ratio:16/9;border:0;transform:translateY(-50%) scale(1.22);opacity:0;
   transition:opacity .7s;pointer-events:none}
-#peek .pic iframe.on.go{opacity:1}
+:is(#peek,#hold) .pic iframe.on.go{opacity:1}
 
 /* ---------- downloads ---------- */
 .v .vd{margin-left:auto;width:2.6rem;height:2.6rem}
@@ -855,6 +855,45 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
 #who .avs .av{width:100%;aspect-ratio:1;border:.3rem solid transparent}
 #who .avs .av.on{border-color:#fff}
 #who .avs .av:focus-visible{border-color:var(--red)}
+/* pulled down from the top: the latest Atrium */
+#pull{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:45;width:42px;height:42px;margin-left:-21px;border-radius:50%;background:#222228;color:#fff;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px #000a;opacity:0;pointer-events:none}
+#pull svg{width:22px;height:22px}
+#pull.ready{background:var(--red)}
+#pull.go{opacity:1!important}
+#pull.go svg{animation:pullSpin .8s linear infinite}
+@keyframes pullSpin{to{rotate:360deg}}
+/* holding a title: its own menu instead of iOS's menu for pictures */
+.card img,#hero img,.prov img{pointer-events:none}
+.card,.prov,#hero,img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#hold{position:fixed;inset:0;z-index:80;display:flex;padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(16px,env(safe-area-inset-left));
+  background:#000a;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow-y:auto;animation:holdBg .18s}
+#hold .box{margin:auto;width:min(100%,620px);background:var(--panel);border-radius:18px;overflow:hidden;box-shadow:0 20px 60px #000c;animation:holdIn .24s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes holdBg{from{opacity:0}}
+@keyframes holdIn{from{transform:scale(.86);opacity:0}}
+@media (prefers-reduced-motion:reduce){#hold,#hold .box{animation:none}}
+#hold .pb{padding:10px 18px 4px}
+#hold .acts button{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:0 18px;border-top:1px solid #ffffff14;color:var(--text);font-size:16px;text-align:left}
+#hold .acts button:active{background:#ffffff14}
+#hold .acts button.red{color:#ff6b6b}
+#hold .acts svg{width:20px;height:20px;flex:none}
+/* wide and low (a phone on its side, the Duo open): the picture beside the actions */
+@media (orientation:landscape) and (max-height:560px){#hold .box{width:min(100%,780px);display:grid;grid-template-columns:1fr 1fr}#hold .acts{grid-column:2;grid-row:1/3;max-height:calc(100dvh - 30px);overflow-y:auto}}
+/* the services, by their own pictures */
+.provs h2{margin-bottom:1.5rem}
+.provs .strip{gap:14px;padding-top:4px;padding-bottom:6px}
+.prov{flex:0 0 auto;width:78px;text-align:center;color:var(--dim);font-size:12px;line-height:1.25;border-radius:16px}
+.prov img{display:block;width:64px;height:64px;margin:0 auto 7px;border-radius:15px;background:#222;box-shadow:0 0 0 1px #ffffff1a;transition:transform .15s}
+.prov:active img{transform:scale(.94)}
+.prov:hover,.prov:focus-visible,.prov.on{color:var(--text)}
+.prov:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.prov.on img{box-shadow:0 0 0 3px #fff}
+html.tv .prov{width:9rem;font-size:1.1rem}html.tv .prov img{width:7rem;height:7rem}
+.provhead{display:flex;align-items:center;gap:12px;margin:0 var(--pad) 1.4rem}
+.provhead img{width:44px;height:44px;border-radius:11px}
+.provhead b{font-size:22px}
+.provhead button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#ffffff1a;color:var(--text);flex:none}
+.provhead button svg{width:20px;height:20px}
 /* the intro plays first and fades out onto "Who's watching?" */
 html.atrium-intro-running:not(.tv) #who{z-index:190}
 #pin .keep{display:flex;align-items:center;justify-content:center;gap:.6rem;margin:1.1rem 0 0;min-height:44px;font-size:1.3rem;color:#c9c9cf;cursor:pointer}
@@ -1179,7 +1218,9 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     'Nothing to resume': 'Rien à reprendre', 'Rate {title}': 'Noter {title}', '{n} out of 10': '{n} sur 10', 'Skip': 'Ignorer', 'Your rating': 'Ma note',
     'Remove rating': 'Retirer la note', 'Ask for a rating at the end': 'Proposer une note à la fin', 'Recommended for you': 'Recommandations', 'from Trakt': 'par Trakt',
     'Not interested': 'Ne plus proposer', 'Removed from recommendations.': 'Retiré des recommandations.',
-    'Skip intros automatically': 'Passer les intros automatiquement', 'New episode alerts': 'Alertes de nouveaux épisodes',
+    'Atrium is up to date.': 'Atrium est à jour.', 'Atrium was updated.': 'Atrium a été mis à jour.', 'Family movies': 'Films : famille', 'Documentary movies': 'Films : documentaire',
+    'Browse by provider': 'Parcourir par service', 'New TV shows': 'Nouvelles séries', 'Streaming availability: JustWatch.': 'Disponibilité en streaming : JustWatch.', 'Added to My list.': 'Ajouté à Ma liste.', 'Removed from My list.': 'Retiré de Ma liste.', 'Remove from Continue watching': 'Retirer de Reprendre la lecture', 'Episodes and info': 'Épisodes et infos', 'Share': 'Partager',
+    'Vibration on buttons': 'Vibration des boutons', 'Skip intros automatically': 'Passer les intros automatiquement', 'New episode alerts': 'Alertes de nouveaux épisodes',
     'Notifications are off for Atrium. Allow them in iOS Settings.': 'Les notifications sont désactivées pour Atrium. Les autoriser dans les réglages d’iOS.', 'Open iOS Settings': 'Ouvrir les réglages d’iOS',
     'Mark as watched': 'Marquer comme vu', 'Mark as unwatched': 'Marquer comme non vu', 'Mark season as watched': 'Marquer la saison comme vue',
     'Mark season as unwatched': 'Marquer la saison comme non vue', 'Tap again to mark as unwatched': 'Toucher de nouveau pour marquer comme non vu', 'Could not save. Try again.': 'Enregistrement impossible. Réessayer.',
@@ -1412,7 +1453,8 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-02 · swipe the banner';
+  const BUILD = '2027-01-02 · providers, hold a title, pull to refresh';
+  window.AtriumBuild = BUILD;
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -2129,6 +2171,16 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   // ---------- downloads kept by the app, to watch with no network ----------
   const nativeDl = appCan('downloads') && !isTV;
   const offline = () => navigator.onLine === false;
+  // ---------- vibration (the app does it; a page cannot, on an iPhone) ----------
+  const hapticSet = () => { if (appCan('haptics')) appSend({ cmd: 'haptic', on: mem.get('atrium.m.haptic', '1') !== '0' }); };
+  window.AtriumBuzz = kind => { if (appCan('haptics')) appSend({ cmd: 'haptic', kind: kind || 'light' }); };
+  hapticSet();
+  document.addEventListener('click', ev => {
+    const x = ev.isTrusted && ev.target.closest && ev.target.closest('button,a[href],summary,[data-tab],.btn,.card,.per,.dots i,[role="button"],label.btn');
+    if (!x || x.disabled) return;
+    window.AtriumBuzz(x.matches('.btn.play') ? 'medium' : x.matches('[data-tab],.dots i,#pin .keys button') ? 'select' : 'light');
+  }, true);
+  document.addEventListener('change', ev => { if (ev.isTrusted && ev.target.matches && ev.target.matches('select,input[type=checkbox]')) window.AtriumBuzz('select'); }, true);
   window.AtriumDlNative = nativeDl;
   window.AtriumOffline = () => nativeDl && offline();
   let natItems = null, natFree = 0, natWaiting = [];
@@ -2526,6 +2578,28 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
       return keep(slot, { metas: metas, page: page, pages: Math.min(25, +j.total_pages || 1) });
     } catch (e) { return { metas: [], error: 'TMDB unavailable' }; }
   }
+  // What a streaming service carries (TMDB's data, which comes from JustWatch), page after page, in Canada where the service
+  // exists there, otherwise in the United States.
+  const SERVICE_GENRE = { movie: { Action: 28, Comedy: 35, Crime: 80, Drama: 18, Horror: 27, Romance: 10749, 'Sci-Fi': 878, Family: 10751, Thriller: 53, Animation: 16, Documentary: 99 },
+    tv: { Action: 10759, Comedy: 35, Crime: 80, Drama: 18, 'Sci-Fi': 10765, Family: 10751, Mystery: 9648, Animation: 16, Documentary: 99, 'Reality-TV': 10764 } };
+  async function tmdbService(id, region, kind, list, genre, page) {
+    page = Math.max(1, Math.min(25, parseInt(page, 10) || 1));
+    if (!/^\d{1,5}$/.test(id) || !/^(CA|US)$/.test(region) || !SERVICE_GENRE[kind] || !['top', 'imdbRating', 'year'].includes(list) || (genre && !SERVICE_GENRE[kind][genre])) return { metas: [], error: 'bad request' };
+    if (!tmdbKey()) return { metas: [], error: 'no key' };
+    const slot = 'service/' + [id, region, kind, list, genre || '', page].join('/'), old = cached(slot, 120);
+    if (old) return old;
+    const day = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10), date = kind === 'movie' ? 'primary_release_date' : 'first_air_date';
+    const q = 'language=en-CA&include_adult=false&page=' + page + '&watch_region=' + region + '&with_watch_providers=' + id + '&with_watch_monetization_types=' + encodeURIComponent('flatrate|free|ads') +
+      (genre ? '&with_genres=' + SERVICE_GENRE[kind][genre] : kind === 'tv' ? '&without_genres=10767,10763' : '') +
+      (list === 'imdbRating' ? '&sort_by=vote_average.desc&vote_count.gte=300' : '&sort_by=popularity.desc') +
+      (list === 'year' ? '&' + date + '.gte=' + day(365) + '&' + date + '.lte=' + day(0) : '');
+    try {
+      const j = await tm('discover/' + kind, q);
+      const metas = (await Promise.all((j.results || []).filter(r => r && r.id).map(r => asMeta(Object.assign({}, r, { media_type: kind })).catch(() => null)))).filter(Boolean);
+      saveIds();
+      return keep(slot, { metas: metas, page: page, pages: Math.min(25, +j.total_pages || 1) });
+    } catch (e) { return { metas: [], error: 'TMDB unavailable' }; }
+  }
   async function tmdbDramaSearch(text) {
     text = String(text || '').trim();
     if (text.length < 2 || text.length > 80) return { metas: [] };
@@ -2620,6 +2694,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
       case '/api/play': return playStream(q, opt.body);
       case '/api/download': return downloadStream(opt.body);
       case '/api/tmdb': return tmdbInfo(q.get('type') || '', q.get('id') || '', q.get('full'));
+      case '/api/tmdb/service': return tmdbService(q.get('id') || '', q.get('region') || '', q.get('kind') || '', q.get('list') || '', q.get('genre') || '', q.get('page'));
       case '/api/tmdb/season': return tmdbSeason(q.get('id') || '', q.get('n') || '');
       case '/api/tmdb/search': return tmdbSearch(q.get('q'));
       case '/api/tmdb/person': return tmdbPerson(q.get('name'), q.get('role'));
@@ -2822,6 +2897,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
       (isApp ? '<label>Prefer<select id="suPrefer"><option value="both">English + French sound</option><option value="picture">Best picture</option></select></label>' : '') +
       (appCan('next') ? '<label>Play the next episode automatically<select id="suNext"><option value="1">On</option><option value="0">Off</option></select></label>' : '') +
       (appCan('skips') && !isTV ? '<label>Skip intros automatically<select id="suSkip"><option value="1">On</option><option value="0">Off</option></select></label>' : '') +
+      (appCan('haptics') && !isTV ? '<label>Vibration on buttons<select id="suHaptic"><option value="1">On</option><option value="0">Off</option></select></label>' : '') +
       (appCan('alerts') && !isTV ? '<label>New episode alerts<select id="suAlerts"><option value="1">On</option><option value="0">Off</option></select></label>' +
         '<div id="suAlertsNo" hidden><p class="hint">Notifications are off for Atrium. Allow them in iOS Settings.</p><button class="btn more" id="suAlertsOpen">Open iOS Settings</button></div>' : '') +
       '<p>' + (isApp ? 'Videos play in the player built into this app: it plays every format, starts on the sound language above (when the version has it), and remembers where you stopped on every device. Choose VLC or Infuse above to use those apps instead.' : isTV ? 'Videos play in Atrium\'s own player, which remembers where you stopped on every device. If a version cannot play on this TV, ' + (isAndroid ? 'press OK to try it in VLC (install VLC on the TV for that), or Back to pick another.' : 'press Back to pick another.') + ' Remote: arrows to move, OK to choose, Back to close, Info (or the menu key) for the info page.' : 'Videos open in VLC (or Infuse if you choose it here). Install the player from the App Store first; set its audio and subtitle languages in its own settings. Infuse starts where Atrium last saw you stop; Atrium cannot see where you stop in either player.') + '</p>' +
@@ -2860,6 +2936,10 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     if ($('#suSkip')) {
       $('#suSkip').value = mem.get('atrium.m.autoskip', '0') === '1' ? '1' : '0';
       $('#suSkip').onchange = () => mem.set('atrium.m.autoskip', $('#suSkip').value);
+    }
+    if ($('#suHaptic')) {
+      $('#suHaptic').value = mem.get('atrium.m.haptic', '1') === '0' ? '0' : '1';
+      $('#suHaptic').onchange = () => { mem.set('atrium.m.haptic', $('#suHaptic').value); hapticSet(); window.AtriumBuzz('medium'); };
     }
     if ($('#suAlerts')) {
       // the app holds the truth (it knows what iOS allows): asked each time, and it answers after a change
@@ -3111,6 +3191,7 @@ const I = {
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
+  share: svg('<path d="M12 15V4M8 7.5 12 3.5l4 4M6 11H5v9.5h14V11h-1"/>'),
   mute: svg('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>'),
   sound: svg('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'),
   full: svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
@@ -3410,6 +3491,7 @@ function posterCard(m) {
     c.appendChild(img);
   }
   c.onclick = () => openDetail(m.type, m.id || m._id, m);
+  c._m = m;
   peekArm(c, m);
   return c;
 }
@@ -3432,6 +3514,7 @@ function tileCard(m) {
     c.appendChild(lg);
   }
   c.onclick = () => openDetail(m.type, m.id || m._id, m);
+  c._m = m;
   peekArm(c, m);
   return c;
 }
@@ -3453,6 +3536,7 @@ function wideCard(it) {
   img.src = it.thumb || it.back || '';
   c.insertBefore(img, c.firstChild);
   c.onclick = () => play(it.type, it.videoId, contInfo(it));
+  c._m = it; c._cont = it;
   $('.infob', c).onclick = ev => { ev.stopPropagation(); openDetail(it.type, it.id, it, it.season); };
   $('.xb', c).onclick = ev => {
     ev.stopPropagation();
@@ -3643,7 +3727,7 @@ window.addEventListener('message', ev => {
 });
 function heroBlocked() {
   const h = $('#hero');
-  return h.style.display === 'none' || !!$('#setup') || !!$('#who') || $('#veil').classList.contains('on') || $('#launch').classList.contains('on') || document.hidden ||
+  return h.style.display === 'none' || !!$('#setup') || !!$('#who') || !!$('#hold') || $('#veil').classList.contains('on') || $('#launch').classList.contains('on') || document.hidden ||
     launch.away || window.scrollY > h.offsetHeight * 0.55;
 }
 setInterval(() => {
@@ -3708,7 +3792,7 @@ function heroGo(i) {
   h.addEventListener('touchend', () => {
     const go = mode === 2 && (Math.abs(dx) > Math.min(110, innerWidth * 0.2) || (Math.abs(dx) > 30 && Date.now() - at < 260));
     drop();
-    if (go) heroGo(hero.i + (dx < 0 ? 1 : -1));
+    if (go) { window.AtriumBuzz('select'); heroGo(hero.i + (dx < 0 ? 1 : -1)); }
   }, { passive: true });
   h.addEventListener('touchcancel', drop, { passive: true });
 })();
@@ -3760,7 +3844,7 @@ async function render() {
   $$('#top [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('#q').placeholder = tab === 'anime' ? 'Search animes' : tab === 'dramas' ? 'Search Asian dramas' : 'Search movies and TV shows';
 
-  if (person) { $('#catBtn').hidden = true; $('#catMenu').classList.remove('on'); renderPerson(); return; }
+  if (person) { $('#catBtn').hidden = true; $('#catMenu').classList.remove('on'); if (serviceNow()) renderService(serviceNow(), seq); else renderPerson(); return; }
   if (catView()) return;
   if (tab === 'sr') { renderSR(); return; } if (tab === 'dl') { renderDownloads(); return; }
 
@@ -3809,6 +3893,7 @@ async function render() {
 
   if (tab === 'home') {
     if (contCache.length) rows.appendChild(contRow());
+    rows.appendChild(serviceRow());
     rows.appendChild(topRow('Top 10 trending', ['series', 'movie']));
     const recs = window.AtriumTL && window.AtriumTL.recsRow();
     if (recs) rows.appendChild(recs);
@@ -3825,7 +3910,7 @@ async function render() {
     rows.appendChild(catalogRow('Top rated movies', 'movie', 'imdbRating'));
     GENRES.slice(0, 6).forEach((g, i) => rows.appendChild(catalogRow(g + (i % 2 ? ' movies' : ' TV shows'), i % 2 ? 'movie' : 'series', 'top', g)));
     rows.appendChild(catalogRow('Popular Asian dramas', 'dramas', 'top', null, null, 5));
-    rows.appendChild(el('<div class="credit">Some trailers and titles come from TMDB. Atrium uses the TMDB API but is not endorsed or certified by TMDB.</div>'));
+    rows.appendChild(el('<div class="credit">Some trailers and titles come from TMDB. Atrium uses the TMDB API but is not endorsed or certified by TMDB.</div><div class="credit">Streaming availability: JustWatch.</div>'));
   } else {
     const word = tab === 'movie' ? 'movies' : tab === 'dramas' ? 'Asian dramas' : 'TV shows';
     rows.appendChild(topRow('Top 10 trending ' + word, [tab]));
@@ -3913,6 +3998,91 @@ function personGo(name, role) {
   closeDetail();
   person = name; personRole = role === 'crew' ? 'crew' : 'cast'; $('#q').value = '';
   render();
+}
+// ---------- browse by provider ----------
+// A service's page is kept in `person` as "service:<key>": everything that leaves a person's page leaves this one too.
+// Key, TMDB number, country, name, picture (TMDB's).
+const SERVICES = [
+  ['netflix', 8, 'CA', 'Netflix', 'gkBLKY6aHLKHmlyUlZW21l6hW4X'], ['prime', 119, 'CA', 'Prime Video', 'hZcSuXWwGHuXFqlxbDa4Vg4ry3S'], ['disney', 337, 'CA', 'Disney+', 'iLCmLLMD70OxdD9URgc9pHUpwV'],
+  ['apple', 350, 'CA', 'Apple TV', 'aeDW7YrusPzEnc2KJIptzfdxR4F'], ['crave', 230, 'CA', 'Crave', 'qlZEhAlZA0QYblaou1XNdzRnY45'], ['hbo', 1899, 'US', 'HBO Max', '726xnvmkuvv7jkz1byAdffROEX4'],
+  ['hulu', 15, 'US', 'Hulu', 'liS0wrb71JJQaA3aAx1CqdXl04v'], ['paramount', 2303, 'US', 'Paramount+', 'g4Y6n2mUMQbkhEVvZwMKBLLRRTU'], ['peacock', 386, 'US', 'Peacock', '2ugN55zrPQldjWB3nATmI0Gq0Gx'],
+  ['crunchyroll', 283, 'CA', 'Crunchyroll', '9TI3yfZq3DrTtLFKD7nNULgOLCf'], ['starz', 43, 'US', 'Starz', 'zkkd3PT46wNOzXRXm2ECvqrIFam'], ['amc', 526, 'CA', 'AMC+', '1ptgGXMmHcywlZqw23YcUXbz8NH'],
+  ['mgm', 34, 'US', 'MGM+', '8JAY4r4aYkdQ7RipeB4eyGve4aH'], ['toutv', 146, 'CA', 'ICI TOU.TV', '1YP5j9RU81CScW5xPuEAqXzJuEV'], ['illico', 469, 'CA', 'Club illico', 'arNtZmEMxD3PzHEXyFJXdgmGC1'],
+  ['gem', 314, 'CA', 'CBC Gem', 'uYz4exht2Dra4fszNQLrsDJD7Ss'], ['viki', 344, 'CA', 'Rakuten Viki', 'udsddXSp2oJG21S2aFu7yYdJDca'], ['shudder', 99, 'CA', 'Shudder', 'utSkEJ65ZskJt5EzNNZjSIPXjvr'],
+  ['britbox', 151, 'CA', 'BritBox', 'nOQY4OdpY4S19XqX3z4jm3FrjM7'], ['criterion', 258, 'CA', 'Criterion', 'qRLg7VSbmz2NzrWwW84UgCjcIqo'], ['mubi', 11, 'CA', 'MUBI', 'qghA6M8Gz8laDKFWiHiISXNM5GH'],
+  ['tubi', 73, 'CA', 'Tubi', 'ixAeKfzAiL6N0ksQ7SlDHNZ1OuT'], ['pluto', 300, 'US', 'Pluto TV', '7tzScXyBQRd9wasxm7Qk3MRDZ6J']
+].map(x => ({ key: x[0], id: x[1], region: x[2], name: x[3], logo: 'https://image.tmdb.org/t/p/w154/' + x[4] + '.png' }));
+const serviceNow = () => (/^service:/.test(person || '') ? SERVICES.find(x => 'service:' + x.key === person) : null);
+function serviceGo(key) { person = key ? 'service:' + key : null; $('#q').value = ''; render(); }
+function serviceRow() {
+  const now = serviceNow(), row = makeRow('Browse by provider');
+  row.classList.add('provs');
+  SERVICES.forEach(x => {
+    const b = el('<button class="prov"><img alt="" loading="lazy" width="64" height="64"><span></span></button>');
+    $('img', b).src = x.logo; $('span', b).textContent = x.name;
+    if (now === x) { b.classList.add('on'); b.setAttribute('aria-current', 'true'); }
+    b.onclick = () => serviceGo(now === x ? null : x.key);
+    $('.strip', row).appendChild(b);
+  });
+  return row;
+}
+async function servicePage(x, kind, list, genre, page) {
+  const j = await local('/api/tmdb/service?id=' + x.id + '&region=' + x.region + '&kind=' + kind + '&list=' + list + (genre ? '&genre=' + encodeURIComponent(genre) : '') + '&page=' + (page || 1));
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+// A row that goes on: the next page is fetched when its end comes near.
+function serviceTitles(x, title, kind, list, genre) {
+  const row = makeRow(title), strip = $('.strip', row), had = new Set();
+  let page = 0, pages = 1, busy = false;
+  const more = async () => {
+    if (busy || page >= Math.min(pages, 10)) return;
+    busy = true;
+    try {
+      const j = await servicePage(x, kind, list, genre, page + 1);
+      page++; pages = j.pages || 1;
+      if (page === 1) strip.innerHTML = '';
+      j.metas.forEach(m => { if (!had.has(m.id)) { had.add(m.id); strip.appendChild(tileCard(m)); } });
+      if (page === 1 && had.size < 3) row.remove();      // not worth a row
+    } catch (e) { if (!page) row.remove(); else pages = page; }
+    busy = false;
+  };
+  skeletons(strip, 12, true);
+  strip.addEventListener('scroll', () => { if (strip.scrollLeft + strip.clientWidth * 2.5 > strip.scrollWidth) more(); }, { passive: true });
+  row._load = more;
+  lazy.observe(row);
+  return row;
+}
+async function renderService(x, seq) {
+  const rows = $('#rows');
+  const head = el('<div class="provhead"><button title="Back">' + I.left + '</button><img alt=""><b></b></div>');
+  $('img', head).src = x.logo; $('b', head).textContent = x.name;
+  $('button', head).onclick = () => serviceGo(null);
+  rows.appendChild(head);
+  const strip = serviceRow();
+  rows.appendChild(strip);
+  requestAnimationFrame(() => { const on = $('.prov.on', strip), s = $('.strip', strip); if (on) s.scrollLeft = on.offsetLeft - s.clientWidth / 2 + 39; });
+  rows.appendChild(serviceTitles(x, 'Popular TV shows', 'tv', 'top'));
+  rows.appendChild(serviceTitles(x, 'Popular movies', 'movie', 'top'));
+  rows.appendChild(serviceTitles(x, 'New TV shows', 'tv', 'year'));
+  rows.appendChild(serviceTitles(x, 'New movies', 'movie', 'year'));
+  rows.appendChild(serviceTitles(x, 'Top rated TV shows', 'tv', 'imdbRating'));
+  rows.appendChild(serviceTitles(x, 'Top rated movies', 'movie', 'imdbRating'));
+  ['Comedy', 'Action', 'Crime', 'Drama', 'Sci-Fi', 'Family', 'Animation', 'Documentary'].forEach((g, i) => rows.appendChild(serviceTitles(x, g + (i % 2 ? ' movies' : ' TV shows'), i % 2 ? 'movie' : 'tv', 'top', g)));
+  rows.appendChild(el('<div class="credit">Some trailers and titles come from TMDB. Atrium uses the TMDB API but is not endorsed or certified by TMDB.</div>'));
+  rows.appendChild(el('<div class="credit">Streaming availability: JustWatch.</div>'));
+  heroOff(); rows.classList.add('flat');
+  try {
+    const [a, b] = await Promise.all(['tv', 'movie'].map(k => servicePage(x, k, 'top').then(j => j.metas).catch(() => [])));
+    if (seq !== renderSeq) return;
+    if (!a.length && !b.length) { rows.appendChild(el('<div class="empty">No answer. Check the connection and try again.</div>')); return; }
+    const list = [];
+    for (let i = 0; i < 10 && list.length < 6; i++) [a, b].forEach(l => { const m = l[i]; if (m && m.background && m.description && list.length < 6) list.push({ m: m }); });
+    await Promise.all(list.map(async y => { const full = await within(getMeta(y.m.type, y.m.id).catch(() => null), 3000); if (full) y.m = Object.assign({}, full, { name: y.m.name, background: full.background || y.m.background, description: full.description || y.m.description }); }));
+    if (seq !== renderSeq || !list.length) return;
+    rows.classList.remove('flat');
+    heroSet(list);
+  } catch (e) {}
 }
 async function renderPerson() {
   const name = person, role = personRole, seq = ++personSeq, rows = $('#rows');
@@ -10490,13 +10660,14 @@ function listButton(m, last, round) {
 // Resting the mouse on a card opens a small preview over it: the still, the main facts, and
 // buttons to play, add to My list, or open the full page. A few seconds on the same card and
 // its trailer plays in the picture, with sound.
-const peek = { card: null, timer: null, seq: 0, wait: null, frame: null, heard: false };
+const peek = { root: '#peek', card: null, timer: null, seq: 0, wait: null, frame: null, heard: false };
 function peekHide() {
   clearTimeout(peek.timer);
   clearTimeout(peek.wait);
   if (peek.frame) { peek.frame.remove(); peek.frame = null; }
-  peek.card = null;
+  peek.card = null; peek.root = '#peek';
   $('#peek').classList.remove('on');
+  const h = $('#hold'); if (h) h.remove();
 }
 function peekArm(card, m) {
   if (matchMedia('(hover: none)').matches) return;
@@ -10510,7 +10681,7 @@ function peekArm(card, m) {
   card.addEventListener('mouseleave', () => { clearTimeout(peek.early); if (peek.card !== card) clearTimeout(peek.timer); });
 }
 async function peekShow(card, m) {
-  if (!card.isConnected || !card.matches(':hover') || $('#veil').classList.contains('on')) return;
+  if (!card.isConnected || $('#hold') || !card.matches(':hover') || $('#veil').classList.contains('on')) return;
   const P = $('#peek'), seq = ++peek.seq;
   const id = m.id || m._id, type = m.type;
   peek.card = card;
@@ -10553,10 +10724,114 @@ async function peekShow(card, m) {
   clearTimeout(peek.wait);
   peek.wait = setTimeout(() => peekTrailer(card, seq, type, id, shown), 0);      // at once: it stays behind the still until it plays
 }
+// Pulled down from the very top and let go: the page is fetched again, with whatever was published since.
+const reloadLatest = () => {
+  try { sessionStorage.setItem('atrium.pulled', window.AtriumBuild || ''); } catch (e) {}
+  location.replace(location.pathname + '?r=' + Date.now());
+};
+(() => {
+  const FAR = 110;
+  let y = 0, x = 0, on = false, d = 0, ready = false, dot = null;
+  const free = () => window.scrollY <= 0 && !document.documentElement.classList.contains('tv') && !$('#hold') && !$('#who') && !$('#pin') && !$('#setup') && !$('#vp') &&
+    !$('#veil').classList.contains('on') && !$('#launch').classList.contains('on') && !$('#catMenu').classList.contains('on');
+  const drop = () => { on = ready = false; if (dot && !dot.classList.contains('go')) { dot.remove(); dot = null; } };
+  document.addEventListener('touchstart', ev => {
+    drop();
+    if (dot || ev.touches.length !== 1 || !free()) return;
+    on = true; d = 0; y = ev.touches[0].clientY; x = ev.touches[0].clientX;
+  }, { passive: true });
+  document.addEventListener('touchmove', ev => {
+    if (!on) return;
+    const p = ev.touches[0]; d = p.clientY - y;
+    if (window.scrollY > 0 || d < -6 || (d < 24 && Math.abs(p.clientX - x) > d + 8) || $('#hold')) { drop(); return; }
+    if (d < 24) return;
+    if (!dot) { dot = el('<div id="pull">' + svg('<path d="M20 12a8 8 0 1 1-2.4-5.7M20 3v4.5h-4.5"/>') + '</div>'); document.body.appendChild(dot); }
+    const k = Math.min(1, d / FAR);
+    dot.style.opacity = k; dot.style.transform = 'translateY(' + Math.round(k * 46) + 'px) rotate(' + Math.round(k * 300) + 'deg)';
+    if ((d >= FAR) !== ready) { ready = d >= FAR; dot.classList.toggle('ready', ready); if (ready) window.AtriumBuzz('medium'); }
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (!on) return;
+    if (!ready) { drop(); return; }
+    on = false;
+    if (navigator.onLine === false) { drop(); toast(t('No network.'), { ms: 3000 }); return; }
+    dot.classList.add('go');
+    setTimeout(reloadLatest, 250);      // long enough to be seen turning
+  }, { passive: true });
+  document.addEventListener('touchcancel', drop, { passive: true });
+  let was = null; try { was = sessionStorage.getItem('atrium.pulled'); sessionStorage.removeItem('atrium.pulled'); } catch (e) {}
+  if (was != null) document.addEventListener('DOMContentLoaded', () => setTimeout(() => toast(t(was === window.AtriumBuild ? 'Atrium is up to date.' : 'Atrium was updated.'), { ms: 2500 }), 400));
+})();
+// Holding a title (or a right click): its trailer, the facts, and what can be done with it.
+function holdOpen(card) {
+  const m = card._m, cont = card._cont;
+  if (!m || $('#hold') || document.documentElement.classList.contains('tv')) return;
+  peekHide();
+  const id = m.id || m._id, type = m.type, seq = ++peek.seq;
+  const H = el('<div id="hold" class="on" role="dialog" aria-modal="true"><div class="box"><div class="pic"></div><div class="pb"></div><div class="acts"></div></div></div>');
+  peek.card = card; peek.root = '#hold'; peek.heard = false;
+  let shown = Object.assign({ id: id }, m);
+  const draw = x => {
+    const pic = $('.pic', H), logo = logoOf(x), frame = $('iframe', pic), snd = $('.snd', pic);
+    pic.style.backgroundImage = "url('" + String((cont && cont.thumb) || backOf(x) || x.poster || '').replace(/'/g, '%27') + "')";
+    pic.innerHTML = (logo ? '<img alt="">' : '') + '<h4' + (logo ? ' hidden' : '') + '>' + esc(x.name) + '</h4>';
+    if (logo) { const lg = $('img', pic); lg.onerror = () => { lg.remove(); $('h4', pic).hidden = false; }; lg.src = logo; }
+    if (frame) pic.prepend(frame); if (snd) pic.append(snd);
+    $('.pb', H).innerHTML = '<div class="metaline">' + (cont && cont.sub ? '<span>' + esc(cont.sub) + '</span>' : '') + metaBits(x).join('') + '</div>';
+  };
+  const acts = $('.acts', H);
+  const add = (icon, label, act, red) => { const b = el('<button' + (red ? ' class="red"' : '') + '>' + icon + '<span></span></button>'); $('span', b).textContent = t(label); b.onclick = () => { peekHide(); act(); }; acts.appendChild(b); return b; };
+  const save = (go, yes) => go.then(() => { if (yes) toast(t(yes), { ms: 3000 }); }).catch(() => toast(t('Could not save. Try again.')));
+  add(I.play, cont ? t(cont.next ? 'Play' : 'Resume') + (cont.episode ? ' ' + String(cont.sub).split(' · ')[0].replace(/\s/g, '') : '') : 'Play', () => (cont ? play(cont.type, cont.videoId, contInfo(cont)) : playTitle(type, id, shown)));
+  add(I.info, type === 'movie' ? 'More info' : 'Episodes and info', () => openDetail(type, id, m, cont && cont.season));
+  const mine = inList(id);
+  add(mine ? I.check : I.plus, mine ? 'Remove from My list' : 'Add to My list', () => save(setInList({ id: id, type: type, name: shown.name, poster: shown.poster }, !mine).then(() => $$('[data-list]').forEach(x => x.redraw())), mine ? 'Removed from My list.' : 'Added to My list.'));
+  if (type === 'movie') { const seen = filmSeen(id); add(I.check, seen ? 'Mark as unwatched' : 'Mark as watched', () => markWatched('movie', id, shown, null, !seen)); }
+  if (document.documentElement.classList.contains('dl-ok') && (type === 'movie' || cont)) {
+    const vid = cont ? cont.videoId : id, info = cont ? contInfo(cont) : { name: shown.name, sub: String(shown.releaseInfo || shown.year || ''), back: backOf(shown) };
+    add(I.dl, dlLabel(vid, 'Download'), () => dlClick(type, vid, info));
+  }
+  if (navigator.share && isImdb(id)) add(I.share, 'Share', () => { navigator.share({ title: shown.name, url: 'https://www.imdb.com/title/' + id + '/' }).catch(() => {}); });
+  if (cont) add(I.close, 'Remove from Continue watching', () => { const x = $('.xb', card); if (x) x.onclick({ stopPropagation() {} }); }, true);
+  H.addEventListener('click', ev => { if (ev.target === H) peekHide(); });
+  draw(shown);
+  document.body.appendChild(H);
+  window.AtriumBuzz('medium');
+  tmdbInfo(type, id);
+  (async () => {
+    if (cont || (!m.description && !m.genres && !m.genre)) {
+      const full = await getMeta(type, id).catch(() => null);
+      if (seq !== peek.seq || !H.isConnected) return;
+      if (full) { shown = Object.assign({}, full, { id: id, type: type, name: m.name || full.name }); draw(shown); }
+    }
+    peekTrailer(card, seq, type, id, shown);
+  })();
+}
+// The finger rests half a second without moving. What the browser makes of it afterwards (a click, its own menu) is not wanted.
+(() => {
+  let timer = 0, x = 0, y = 0, held = 0;
+  const off = () => { clearTimeout(timer); timer = 0; };
+  document.addEventListener('touchstart', ev => {
+    off();
+    const c = ev.touches.length === 1 && ev.target.closest && ev.target.closest('.card');
+    if (!c || !c._m || $('#hold') || ev.target.closest('.xb,.infob')) return;
+    x = ev.touches[0].clientX; y = ev.touches[0].clientY;
+    timer = setTimeout(() => { timer = 0; held = Date.now(); holdOpen(c); }, 450);
+  }, { passive: true });
+  document.addEventListener('touchmove', ev => { const p = ev.touches[0]; if (timer && Math.hypot(p.clientX - x, p.clientY - y) > 9) off(); }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(k => document.addEventListener(k, ev => { off(); if (held && $('#hold')) { held = Date.now(); if (k === 'touchend' && ev.cancelable) ev.preventDefault(); } }, { passive: false }));
+  document.addEventListener('click', ev => { if (held && Date.now() - held < 350) { ev.preventDefault(); ev.stopPropagation(); } held = 0; }, true);
+  document.addEventListener('contextmenu', ev => {
+    const c = ev.target.closest && ev.target.closest('.card');
+    if (!c || !c._m) return;
+    ev.preventDefault(); off();
+    if (!$('#hold')) holdOpen(c);
+  });
+})();
 async function peekTrailer(card, seq, type, id, x) {
-  const live = () => seq === peek.seq && peek.card === card && $('#peek').classList.contains('on');
-  if (!live() || !store.get('jey.trailers', true)) return;
-  await within(tmdbTrailer(x, type, id), 900);
+  const live = () => seq === peek.seq && peek.card === card && $(peek.root) && $(peek.root).classList.contains('on');
+  if (!live() || (peek.root === '#peek' && !store.get('jey.trailers', true))) return;      // held on purpose: always
+  await within(tmdbTrailer(x, type, id), peek.root === '#peek' ? 900 : 4000);
   let yt = trailerId(x);
   if (!yt) { try { yt = trailerId((await getMeta(type, id)) || {}); } catch (e) {} }
   trace('preview', x.name, 'trailer', yt || 'none');
@@ -10569,7 +10844,7 @@ async function peekTrailer(card, seq, type, id, x) {
   f.onload = ask;
   f.src = YT + '/embed/' + yt + '?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
   peek.frame = f; peek.heard = false; f.dataset.yt = yt; f.again = () => peekTrailer(card, seq, type, id, x);
-  const pic = $('#peek .pic');
+  const pic = $(peek.root + ' .pic');
   pic.prepend(f); sharp(f, 1.22);
   if (!$('.snd', pic)) pic.append(sndBtn());
 }
@@ -10722,7 +10997,7 @@ document.addEventListener('keydown', ev => {
   const sheet = $('#veil').classList.contains('on'), starting = $('#launch').classList.contains('on');
   if (k === 'Escape' || (k === 'Backspace' && !typing)) {
     ev.preventDefault();
-    if ($('#peek').classList.contains('on')) peekHide();
+    if ($('#hold') || $('#peek').classList.contains('on')) peekHide();
     else if (starting) launch.hide();
     else if ($('#catMenu').classList.contains('on')) $('#catMenu').classList.remove('on');
     else if (sheet) closeDetail();
@@ -10770,7 +11045,7 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('mousemove', ev => {
   nav.keys = false;
   // a preview the mouse has left (or never reached) goes away
-  if (peek.card && ev.target.closest && !ev.target.closest('#peek') && !peek.card.contains(ev.target)) peekHide();
+  if (peek.card && ev.target.closest && !ev.target.closest('#peek,#hold') && !peek.card.contains(ev.target)) peekHide();
 }, { passive: true });
 
 // ---------- full screen ----------
@@ -11047,7 +11322,7 @@ const avatarSvg = (a, name) => {
 };
 const PROFILES = 'atrium.profiles', PROFILE_MAX = 6;
 // the choices in Settings: each person has their own
-const SETTING_KEYS = ['lang', 'ui', 'autonext', 'autoskip', 'max', 'player', 'prefer', 'fit', 'dlto', 'dlto.app', 'dlmax', 'dlwifi', 'alerts'].map(k => 'atrium.m.' + k).concat('jey.trailers', 'jey.trailerSound');
+const SETTING_KEYS = ['lang', 'ui', 'autonext', 'autoskip', 'max', 'player', 'prefer', 'fit', 'dlto', 'dlto.app', 'dlmax', 'dlwifi', 'alerts', 'haptic'].map(k => 'atrium.m.' + k).concat('jey.trailers', 'jey.trailerSound');
 const PROFILE_KEYS = k => SETTING_KEYS.includes(k) || /^atrium\.(trakt\.|sr\.|keep$|resume$|upcoming$|m\.pending$)/.test(k) || /^jey\.(hidden|sr\.)/.test(k);
 const settingsNow = but => { const o = {}; SETTING_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v != null && k !== but) o[k] = v; }); return o; };
 // Most of them were shared until 2 January 2027: once, everybody takes along the ones they have been using.
@@ -11238,7 +11513,7 @@ function pinPad(title, check, forgot, keep) {
       const wrong = await check(code, x => { $('h2', box).textContent = t(x); });
       busy = false; code = '';
       if (wrong === '') { close(true); return; }
-      draw(); say(wrong);
+      draw(); say(wrong); if (wrong) window.AtriumBuzz('error');
     };
     const key = ev => {
       if (/^[0-9]$/.test(ev.key)) press(ev.key); else if (ev.key === 'Backspace') press('<'); else if (ev.key === 'Escape') close(false); else return;
@@ -12222,7 +12497,7 @@ function soundToggle() {
 }
 function soundTick() {
   const frames = $$('iframe[data-zoom]');
-  const peekOn = peek.frame && peek.frame.isConnected && peek.frame.dataset.playing && $('#peek').classList.contains('on');
+  const peekOn = peek.frame && peek.frame.isConnected && peek.frame.dataset.playing && $(peek.root) && $(peek.root).classList.contains('on');
   frames.forEach(f => {
     let want = audible() && !!f.dataset.playing && !document.hidden && !launch.away;
     if (want && peekOn && f !== peek.frame) want = false;
@@ -12254,7 +12529,7 @@ function sheetTrailerStop() {
   if (sheetT.frame) { sheetT.frame.remove(); sheetT.frame = null; }
 }
 const sheetTrailerOk = () => $('#veil').classList.contains('on') && !$('#launch').classList.contains('on') && !document.hidden &&
-  !launch.away && store.get('jey.trailers', true);
+  !launch.away && !$('#hold') && store.get('jey.trailers', true);
 function sheetTrailer(m) {
   sheetTrailerStop(); sheetT.m = m;
   const seq = sheetT.seq;
