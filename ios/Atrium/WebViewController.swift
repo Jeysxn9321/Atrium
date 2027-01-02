@@ -61,7 +61,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         config.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 AtriumApp/1"
         config.userContentController.add(WeakHandler(self), name: "atrium")
         // tells the page what this version of the app can do, so that it offers nothing more
-        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads', 'webget', 'skips', 'alerts', 'resume', 'index', 'photo'];",
+        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads', 'webget', 'skips', 'alerts', 'resume', 'index', 'photo', 'haptics'];",
                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
         if let script = Self.sharedSignIn() {
             config.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -496,6 +496,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             if let on = body["on"] as? Bool { EpisodeAlerts.set(on, done: answer) } else { EpisodeAlerts.status(answer) }
         case "appsettings":
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+        case "haptic":
+            // with "on", the setting; else one tap of the page
+            if let on = body["on"] as? Bool { Haptics.isOn = on }
+            else if let kind = Haptics.Kind(rawValue: (body["kind"] as? String) ?? "") { Haptics.play(kind) }
         case "open":
             if let s = body["url"] as? String, let url = URL(string: s), Self.okSchemes.contains(url.scheme ?? "") { UIApplication.shared.open(url) }
         default:

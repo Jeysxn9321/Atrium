@@ -271,6 +271,7 @@ final class PlayerViewController: UIViewController, VLCMediaPlayerDelegate, UIGe
         installAutomaticTabletopDetection()
         buildSyncPanel()
         buildSleepMenu()
+        Haptics.attach(to: view)
         subtitleDelay = SubtitleSync.saved(for: itemKey)
 
         // One tap shows the controls, the next tap hides them, at once. The tap is read from the touches themselves
