@@ -1246,6 +1246,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Manage profiles': 'Gérer les profils',
     'Add a profile': 'Ajouter un profil',
     'Edit profile': 'Modifier le profil',
+    'Edit my profile': 'Modifier mon profil',
     'Choose a picture': 'Choisir un avatar',
     'Name': 'Nom',
     'Me': 'Moi',
@@ -1398,7 +1399,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-02 · settings for each profile';
+  const BUILD = '2027-01-02 · everyone adds their own profile';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -10956,7 +10957,8 @@ function profiles() {
   return { list: list.slice(0, PROFILE_MAX), on: s && list.some(x => x.id === s.on) ? s.on : 'main' };
 }
 const profileNow = () => { const s = profiles(); return s.list.find(x => x.id === s.on); };
-function profileGo(id) {
+// leave: the profile being left is deleted instead of put aside; the next start asks who is watching
+function profileGo(id, leave) {
   const s = profiles();
   if (id === s.on || !s.list.some(x => x.id === id)) { whoHide(); return; }
   const aside = {}, mine = [];
@@ -10964,16 +10966,17 @@ function profileGo(id) {
   mine.forEach(k => { aside[k] = localStorage.getItem(k); });
   let theirs = {};
   try { theirs = JSON.parse(localStorage.getItem('atrium.p.' + id) || '{}') || {}; } catch (e) {}
-  try { if (s.on) localStorage.setItem('atrium.p.' + s.on, JSON.stringify(aside)); }
+  try { if (s.on && !leave) localStorage.setItem('atrium.p.' + s.on, JSON.stringify(aside)); }
   catch (e) { toast(t('Not enough room on this device to change profile.'), { ms: 6000 }); return; }
   mine.forEach(k => localStorage.removeItem(k));
   Object.keys(theirs).forEach(k => { if (PROFILE_KEYS(k)) localStorage.setItem(k, theirs[k]); });
   localStorage.removeItem('atrium.p.' + id);
+  if (leave) { s.list = s.list.filter(x => x.id !== s.on); localStorage.removeItem('atrium.lib.' + s.on); }
   s.on = id;
   localStorage.setItem(PROFILES, JSON.stringify(s));
   // the app keeps the episode alerts itself: it is told what this person chose
   if (window.AtriumHost.appCan('alerts')) window.AtriumHost.appSend({ cmd: 'alerts', on: theirs['atrium.m.alerts'] === '1' });
-  try { sessionStorage.setItem('atrium.who', '1'); } catch (e) {}
+  try { if (leave) sessionStorage.removeItem('atrium.who'); else sessionStorage.setItem('atrium.who', '1'); } catch (e) {}
   // from here to the new page nothing of the previous person may be written under the new one
   try { Storage.prototype.setItem = () => {}; Storage.prototype.removeItem = () => {}; } catch (e) {}
   const box = $('#who'); if (box) box.classList.add('going');
@@ -11082,7 +11085,8 @@ function pinChoose() {
   });
 }
 const hexRandom = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
-// the first profile is the owner's; guests (their own phone) look after their own
+// Anybody may add a profile. The first one is the owner's, who looks after them all; the others look after the one they are in.
+// Guests (their own phone) look after their own.
 const mayManage = () => window.AtriumHost.isGuest() || profiles().on === 'main';
 // at the start, the owner's profile stays shut until the PIN is given
 const profileLocked = () => { const b = $('#who'); return !!b && !!b.dataset.start && profiles().on === 'main' && !!pinSaved(); };
@@ -11107,10 +11111,10 @@ function whoShow(manage, start) {
       b.onclick = () => (edit ? profileEdit(box, x, () => draw(true)) : profileOpen(x.id));
       $('.ppl', inn).appendChild(b);
     });
-    if (list.list.length < PROFILE_MAX && edit) {
+    if (list.list.length < PROFILE_MAX) {
       const b = el('<button class="per add"><span class="av">' + svg('<path d="M12 5v14M5 12h14"/>') + '</span><b></b></button>');
       $('b', b).textContent = t('Add a profile');
-      b.onclick = () => profileEdit(box, null, () => draw(true));
+      b.onclick = () => profileEdit(box, null, () => draw(edit));
       $('.ppl', inn).appendChild(b);
     }
     const foot = $('.foot', inn), add = (label, act, main) => { const b = el('<button class="btn ' + (main ? 'play' : 'more') + '"></button>'); b.textContent = t(label); b.onclick = act; foot.appendChild(b); };
@@ -11122,6 +11126,7 @@ function whoShow(manage, start) {
       }
     } else {
       if (mayManage()) { add('Manage profiles', async () => { if (await pinAsk()) { delete box.dataset.start; draw(true); } }); foot.lastChild.classList.add('line'); }
+      else if (!start && profileNow()) add('Edit my profile', () => profileEdit(box, profileNow(), () => { profileButton(); draw(false); }));
       if (!start) { add('Settings', () => { whoHide(); window.AtriumSettings(false); }); add('Close', whoHide); }
     }
     if (nav.keys || document.documentElement.classList.contains('tv')) { const b = $('.per.on', inn) || $('.per', inn); if (b) b.focus({ preventScroll: true }); }
@@ -11186,11 +11191,13 @@ function profileEdit(box, x, back) {
   add('Save', save, 'play');
   add('Cancel', back, 'more');
   if (x && x.id !== 'main') {
-    if (x.id === profiles().on) { const h = el('<p class="hint"></p>'); h.textContent = t('To delete this profile, change to another one first.'); foot.after(h); }
+    if (x.id === profiles().on && window.AtriumHost.isGuest()) { const h = el('<p class="hint"></p>'); h.textContent = t('To delete this profile, change to another one first.'); foot.after(h); }
     else {
       const d = add('Delete profile', () => {
         if (!armed) { armed = setTimeout(() => { armed = 0; d.textContent = t('Delete profile'); }, 4000); d.textContent = t('Tap again: list and history go too'); return; }
-        clearTimeout(armed); profileDelete(x.id); back();
+        clearTimeout(armed);
+        if (x.id === profiles().on) { profileGo('main', true); return; }
+        profileDelete(x.id); back();
       }, 'more del');
     }
   }
@@ -11212,7 +11219,7 @@ window.AtriumProfiles = () => whoShow(false);      // from Settings
 document.addEventListener('keydown', ev => {
   const b = $('#who');
   if ($('#pin')) return;
-  if (ev.key === 'Escape' && b && !$('.ppl', b)) { ev.stopPropagation(); ev.preventDefault(); whoShow(false); }
+  if (ev.key === 'Escape' && b && !$('.ppl', b)) { ev.stopPropagation(); ev.preventDefault(); whoShow(false, !!b.dataset.start); }
   else if (ev.key === 'Escape' && b) { ev.stopPropagation(); ev.preventDefault(); whoHide(); }
 }, true);
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
@@ -11238,7 +11245,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     localStorage.removeItem('atrium.newcomer');
   }
   let said = false; try { said = sessionStorage.getItem('atrium.who') === '1'; } catch (e) {}
-  if (!said && profiles().list.length > 1 && window.AtriumHost.stremioKey()) whoShow(false, true);
+  if (!said && (profiles().list.length > 1 || pinSaved()) && window.AtriumHost.stremioKey()) whoShow(false, true);
 }, 0));
 
 // ---------- start-up ----------
