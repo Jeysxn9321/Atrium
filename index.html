@@ -1475,7 +1475,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-02 · one Atrium for the phone and the PC';
+  const BUILD = '2027-01-02 · films go straight to the television';
   window.AtriumBuild = BUILD;
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   // On the PC the Stremio key stays with the home server, which adds it to what goes to Stremio: the page only knows there is one.
@@ -2241,7 +2241,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
       if (!/^https:\/\/[A-Za-z0-9.\-]+\//.test(u) || /["\s]/.test(u)) return;
       upcoming = nv;
       appSend({ cmd: 'next', key: nv.videoId, after: after, url: u, title: title, start: 0,
-        lang: lang, subs: subs, air: airAddress(key, urls, u), auto: auto, more: handOver(key, u) });
+        lang: lang, subs: subs, air: airAddress(key, urls, u), auto: auto, more: handOver(key, u), cast: castVersions(key, lang) });
     };
     // what the app was given, so that it can name the ones that did not play by their place
     const given = {};
@@ -2280,7 +2280,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
       subs = es ? 'eng,fre' : '';
     }
     const msg = { cmd: file ? 'playfile' : 'play', key: videoId, title: [name, sub].filter(Boolean).join(' · '), start: start, lang: lang, subs: subs };
-    if (!file) { msg.url = url; msg.air = air || ''; msg.more = handOver(type + '/' + videoId, url); }
+    if (!file) { msg.url = url; msg.air = air || ''; msg.more = handOver(type + '/' + videoId, url); msg.cast = castVersions(type + '/' + videoId, lang); }
     if (appCan('skips')) msg.skip = mem.get('atrium.m.autoskip', '0') === '1';
     if (!appSend(msg)) { ownOpen = false; window.AtriumNative.on = null; }
   }
@@ -2413,6 +2413,32 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
       if (/^https:\/\/[A-Za-z0-9.\-]+\//.test(u) && !/["\s]/.test(u) && /^(mp4|m4v)$/.test(ext(u, s.file))) return u;
     }
     return '';
+  }
+
+  // For a television, which fetches the film by itself: the versions it is most likely to play, best first. Every one plays an
+  // MP4 with H.264 picture and AAC sound; the heavy disc copies and their sound formats, few do.
+  function castVersions(key, lang) {
+    const urls = streamUrls.get(key) || [];
+    return ((window.AtriumReady && window.AtriumReady[key]) || []).map((s, i) => {
+      const url = String(urls[s.n] || ''), t = (s.file + ' ' + (s.about || '')).toLowerCase();
+      const m = /\.(mkv|mp4|m4v|mov|webm|m3u8|avi|ts)\b/.exec(String(s.file || '').toLowerCase()) || /\.(mkv|mp4|m4v|mov|webm|m3u8|avi|ts)$/.exec(url.toLowerCase().split(/[?#]/)[0]);
+      const ext = m ? m[1] : '', has = re => re.test(t);
+      let n = -i / 10;
+      if (/^(mp4|m4v)$/.test(ext)) n += 60;
+      if (/^(avi|ts)$/.test(ext)) n -= 200;
+      if (has(/\b(x264|h\.?264|avc)\b/)) n += 40;
+      if (has(/\b(x265|h\.?265|hevc)\b/)) n += 15;
+      if (has(/\baac\b/)) n += 30;
+      if (has(/\b(ddp?|e?ac-?3|dd\+?5)/)) n += 12;
+      if (has(/remux|dts|truehd|\bav1\b|\bdv\b|dolby.?vision|\bdovi\b/)) n -= 120;
+      if (has(/1080p/)) n += 25; else if (has(/720p/)) n += 15; else if (has(/2160p|4k/)) n += 5;
+      if (has(/web/)) n += 10;
+      if (lang === 'spa') { if (has(/spanish|espa[nñ]ol|castellano|latino|\besp\b/)) n += 80; }
+      else if (has(/\b(multi|dual)\b/)) n -= 10;      // it may start in another language, and a television cannot switch
+      const gb = /([\d.]+)\s*gb/.exec(t);
+      if (gb && +gb[1] > 25) n -= 40;
+      return { url: url, ext: ext, n: n };
+    }).filter((x, i, all) => goodAddress(x.url) && all.findIndex(y => y.url === x.url) === i).sort((a, b) => b.n - a.n).slice(0, 4).map(x => ({ url: x.url, ext: x.ext }));
   }
 
   // Versions with both English and French sound come first where the player can switch between them (the iPhone app's own player).
@@ -4927,7 +4953,7 @@ function getStreams(type, id) {
       list.sort((a, b) => off(a) - off(b));      // those that did not play today come last
       // the versions ready now, best first (for AirPlay in the iPhone app)
       (window.AtriumReady = window.AtriumReady || {})[type + '/' + id] = list.filter(s => !!s.direct || /\[tb\+\]|instant/i.test(s.name || ''))
-        .map(s => ({ n: s.n, file: (s.behaviorHints || {}).filename || '' }));
+        .map(s => ({ n: s.n, file: (s.behaviorHints || {}).filename || '', about: [s.name, s.title, s.description].filter(Boolean).join(' ') }));
       list.error = j.error;
       return list;
     }).catch(e => { streamsCache.delete(key); throw e; }));
