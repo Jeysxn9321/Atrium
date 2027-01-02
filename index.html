@@ -1349,7 +1349,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // The keys are also kept in IndexedDB, a second place on the device. If the browser empties
   // one of them (it does that to sites it thinks are unused) the other brings the sign-in back.
   const copy = {
-    keys: ['atrium.m.stremio', 'atrium.m.tmdb', 'atrium.m.max', 'atrium.guest', 'atrium.had'],
+    keys: ['atrium.m.stremio', 'atrium.m.tmdb', 'atrium.guest', 'atrium.had'],
     open() {
       return new Promise((res, rej) => {
         try {
@@ -1398,7 +1398,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-02 · PIN and photos on profiles';
+  const BUILD = '2027-01-02 · settings for each profile';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -10932,7 +10932,19 @@ const avatarSvg = (a, name) => {
   return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="' + x[1] + '"/>' + x[2] + '</svg>';
 };
 const PROFILES = 'atrium.profiles', PROFILE_MAX = 6;
-const PROFILE_KEYS = k => /^atrium\.(trakt\.|sr\.|keep$|resume$|upcoming$|m\.(pending|lang|ui|autonext|autoskip)$)/.test(k) || /^jey\.(hidden|sr\.)/.test(k);
+// the choices in Settings: each person has their own
+const SETTING_KEYS = ['lang', 'ui', 'autonext', 'autoskip', 'max', 'player', 'prefer', 'fit', 'dlto', 'dlto.app', 'dlmax', 'dlwifi', 'alerts'].map(k => 'atrium.m.' + k).concat('jey.trailers', 'jey.trailerSound');
+const PROFILE_KEYS = k => SETTING_KEYS.includes(k) || /^atrium\.(trakt\.|sr\.|keep$|resume$|upcoming$|m\.pending$)/.test(k) || /^jey\.(hidden|sr\.)/.test(k);
+const settingsNow = but => { const o = {}; SETTING_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v != null && k !== but) o[k] = v; }); return o; };
+// Most of them were shared until 2 January 2027: once, everybody takes along the ones they have been using.
+try {
+  if (!localStorage.getItem('atrium.sets')) {
+    for (let i = 0, all = Object.keys(localStorage); i < all.length; i++) {
+      if (all[i].indexOf('atrium.p.') === 0) localStorage.setItem(all[i], JSON.stringify(Object.assign(settingsNow(), JSON.parse(localStorage.getItem(all[i])))));
+    }
+    localStorage.setItem('atrium.sets', '1');
+  }
+} catch (e) {}
 function profiles() {
   const s = store.get(PROFILES, null);
   const list = s && Array.isArray(s.list) ? s.list.filter(x => x && typeof x.id === 'string' && /^[a-z0-9]{1,20}$/.test(x.id)) : [];
@@ -10959,6 +10971,8 @@ function profileGo(id) {
   localStorage.removeItem('atrium.p.' + id);
   s.on = id;
   localStorage.setItem(PROFILES, JSON.stringify(s));
+  // the app keeps the episode alerts itself: it is told what this person chose
+  if (window.AtriumHost.appCan('alerts')) window.AtriumHost.appSend({ cmd: 'alerts', on: theirs['atrium.m.alerts'] === '1' });
   try { sessionStorage.setItem('atrium.who', '1'); } catch (e) {}
   // from here to the new page nothing of the previous person may be written under the new one
   try { Storage.prototype.setItem = () => {}; Storage.prototype.removeItem = () => {}; } catch (e) {}
@@ -10971,10 +10985,8 @@ function profileSave(x) {
   else {
     if (s.list.length >= PROFILE_MAX) return;
     s.list.push(x);
-    // starts with the same languages; the rest is their own
-    const first = {};
-    ['atrium.m.lang', 'atrium.m.ui', 'atrium.m.autonext', 'atrium.m.autoskip'].forEach(k => { const v = localStorage.getItem(k); if (v != null) first[k] = v; });
-    localStorage.setItem('atrium.p.' + x.id, JSON.stringify(first));
+    // starts with the same settings, except for the alerts; from there on they are their own
+    localStorage.setItem('atrium.p.' + x.id, JSON.stringify(settingsNow('atrium.m.alerts')));
   }
   try { localStorage.setItem(PROFILES, JSON.stringify(s)); } catch (e) { toast(t('Not enough room on this device to change profile.'), { ms: 6000 }); }
   profileButton();
