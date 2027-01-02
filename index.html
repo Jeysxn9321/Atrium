@@ -851,6 +851,10 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
 #who .avs .av{width:100%;aspect-ratio:1;border:.3rem solid transparent}
 #who .avs .av.on{border-color:#fff}
 #who .avs .av:focus-visible{border-color:var(--red)}
+/* the intro plays first and fades out onto "Who's watching?" */
+html.atrium-intro-running:not(.tv) #who{z-index:190}
+#pin .keep{display:flex;align-items:center;justify-content:center;gap:.6rem;margin:1.1rem 0 0;min-height:44px;font-size:1.3rem;color:#c9c9cf;cursor:pointer}
+#pin .keep input{width:1.35rem;height:1.35rem;margin:0;accent-color:var(--red)}
 #pin{position:fixed;inset:0;z-index:330;background:#0b0b0d;overflow-y:auto;display:flex;padding:calc(env(safe-area-inset-top) + 1.6rem) max(1.6rem,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 1.6rem) max(1.6rem,env(safe-area-inset-left))}
 #pin .in{margin:auto;width:min(100%,34rem);text-align:center}
 #pin h2{font-size:2.4rem;font-weight:600;margin:0 0 1.8rem}
@@ -1229,6 +1233,9 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Type it again': 'Le taper de nouveau',
     'Enter your PIN': 'Entrer le NIP',
     'Wrong PIN.': 'NIP incorrect.',
+    'Don’t ask again on this device': 'Ne plus demander sur cet appareil',
+    'Ask for the PIN on this device again': 'Redemander le NIP sur cet appareil',
+    'The PIN is asked again on this device.': 'Le NIP est de nouveau demandé sur cet appareil.',
     'Too many tries. Wait a minute.': 'Trop d’essais. Attendre une minute.',
     'The two were different.': 'Les deux étaient différents.',
     'Forgot the PIN?': 'NIP oublié ?',
@@ -1399,7 +1406,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-02 · everyone adds their own profile';
+  const BUILD = '2027-01-02 · intro first, PIN once';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -11007,13 +11014,15 @@ function whoHide() { if (profileLocked()) return; const b = $('#who'); if (b) b.
 // a salted hash; it keeps the household honest, it is not a safe.
 const PIN = 'atrium.pin';
 const pinSaved = () => { const x = store.get(PIN, null); return x && x.h && x.s && !window.AtriumHost.isGuest() ? x : null; };
+// Typed once with "Don't ask again on this device" ticked, it is not asked there any more, until the owner wants it back.
+const pinWanted = () => { const x = pinSaved(); return x && !x.kept ? x : null; };
 async function pinHash(code, salt) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
   const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode('atrium-pin' + salt), iterations: 150000, hash: 'SHA-256' }, k, 256));
   return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
 }
 // Shows the keypad. check(code) says what is wrong, or '' when it is right. Gives true, or false when closed.
-function pinPad(title, check, forgot) {
+function pinPad(title, check, forgot, keep) {
   return new Promise(end => {
     const old = $('#pin'); if (old) old.remove();
     const box = el('<div id="pin" role="dialog" aria-modal="true"><div class="in"><h2></h2><div class="dots" aria-live="polite"></div><p class="msg"></p><div class="keys"></div><div class="foot"></div></div></div>');
@@ -11044,6 +11053,12 @@ function pinPad(title, check, forgot) {
       if (d === '<') b.setAttribute('aria-label', t('Delete the last digit'));
       $('.keys', box).appendChild(b);
     });
+    if (keep) {
+      const l = el('<label class="keep"><input type="checkbox"><span></span></label>');
+      $('span', l).textContent = t('Don’t ask again on this device');
+      $('input', l).checked = !document.documentElement.classList.contains('tv');      // a TV is shared
+      $('.keys', box).after(l);
+    }
     const foot = (label, act) => { const b = el('<button class="btn more"></button>'); b.textContent = t(label); b.onclick = act; $('.foot', box).appendChild(b); };
     foot('Cancel', () => close(false));
     if (forgot) foot('Forgot the PIN?', async () => {
@@ -11061,17 +11076,21 @@ function pinPad(title, check, forgot) {
 }
 // true at once without a PIN. Five mistakes: a minute's wait.
 function pinAsk() {
-  if (!pinSaved()) return Promise.resolve(true);
+  if (!pinWanted()) return Promise.resolve(true);
   return pinPad('Enter your PIN', async code => {
     const x = pinSaved();
     if (!x) return '';
     if (x.until > Date.now()) return 'Too many tries. Wait a minute.';
-    if (await pinHash(code, x.s) === x.h) { if (x.bad) { x.bad = 0; store.set(PIN, x); } return ''; }
+    if (await pinHash(code, x.s) === x.h) {
+      const k = $('#pin .keep input');
+      x.bad = 0; if (k && k.checked) x.kept = 1;
+      store.set(PIN, x); return '';
+    }
     x.bad = (x.bad || 0) + 1;
     if (x.bad >= 5) { x.bad = 0; x.until = Date.now() + 60000; }
     store.set(PIN, x);
     return 'Wrong PIN.';
-  }, true);
+  }, true, true);
 }
 window.AtriumPin = pinAsk;
 function pinChoose() {
@@ -11089,7 +11108,7 @@ const hexRandom = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b
 // Guests (their own phone) look after their own.
 const mayManage = () => window.AtriumHost.isGuest() || profiles().on === 'main';
 // at the start, the owner's profile stays shut until the PIN is given
-const profileLocked = () => { const b = $('#who'); return !!b && !!b.dataset.start && profiles().on === 'main' && !!pinSaved(); };
+const profileLocked = () => { const b = $('#who'); return !!b && !!b.dataset.start && profiles().on === 'main' && !!pinWanted(); };
 async function profileOpen(id) {
   if (id === 'main' && (profiles().on !== 'main' || profileLocked()) && !(await pinAsk())) return;
   const b = $('#who'); if (b) delete b.dataset.start;
@@ -11121,6 +11140,7 @@ function whoShow(manage, start) {
     if (edit) {
       add('Done', () => draw(false), true);
       if (!window.AtriumHost.isGuest()) {
+        if (pinSaved() && !pinWanted()) add('Ask for the PIN on this device again', () => { const x = pinSaved(); delete x.kept; store.set(PIN, x); toast(t('The PIN is asked again on this device.'), { ms: 4000 }); draw(true); });
         if (!pinSaved()) add('Set a PIN', async () => { if (await pinChoose()) { toast(t('PIN set. It is asked to open your profile, to manage profiles and to touch the account.'), { ms: 7000 }); draw(true); } });
         else { add('Change the PIN', async () => { if (await pinChoose()) toast(t('PIN changed.'), { ms: 4000 }); draw(true); }); add('Remove the PIN', () => { localStorage.removeItem(PIN); draw(true); }); }
       }
@@ -11245,7 +11265,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     localStorage.removeItem('atrium.newcomer');
   }
   let said = false; try { said = sessionStorage.getItem('atrium.who') === '1'; } catch (e) {}
-  if (!said && (profiles().list.length > 1 || pinSaved()) && window.AtriumHost.stremioKey()) whoShow(false, true);
+  if (!said && (profiles().list.length > 1 || pinWanted()) && window.AtriumHost.stremioKey()) whoShow(false, true);
 }, 0));
 
 // ---------- start-up ----------
