@@ -1,5 +1,39 @@
 {
   "sourceLanguage": "en",
-  "strings": {"NSLocalNetworkUsageDescription": {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Atrium looks for Chromecast devices on your Wi-Fi."}}, "fr": {"stringUnit": {"state": "translated", "value": "Atrium recherche les appareils Chromecast sur le réseau Wi-Fi."}}}}},
+  "strings": {
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To take a photo for your Atrium profile. It stays on this device."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour prendre la photo d’un profil Atrium. Elle reste sur cet appareil."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrium looks for Chromecast devices on your Wi-Fi."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrium recherche les appareils Chromecast sur le réseau Wi-Fi."
+          }
+        }
+      }
+    }
+  },
   "version": "1.0"
 }
