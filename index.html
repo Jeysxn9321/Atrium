@@ -75,10 +75,13 @@ img{display:block}
   filter:blur(5rem) saturate(1.3) brightness(.55);transform:scale(1.1)}
 #hero .art{position:absolute;top:0;right:0;height:100%;width:min(100%,calc(66vh * 2.7));
   background-size:cover;background-position:center 22%;
-  -webkit-mask-image:linear-gradient(90deg,#0000 0,#000 34%);mask-image:linear-gradient(90deg,#0000 0,#000 34%)}
+  -webkit-mask-image:linear-gradient(90deg,#0000 0,#00000014 5%,#00000045 12%,#00000099 21%,#000000d9 30%,#000 40%);mask-image:linear-gradient(90deg,#0000 0,#00000014 5%,#00000045 12%,#00000099 21%,#000000d9 30%,#000 40%)}
 #hero .vid{position:absolute;top:0;right:0;height:100%;width:min(100%,calc(66vh * 2.7));overflow:hidden;opacity:0;pointer-events:none;
-  transition:opacity 1.2s;-webkit-mask-image:linear-gradient(90deg,#0000 0,#000 34%);mask-image:linear-gradient(90deg,#0000 0,#000 34%)}
+  transition:opacity 1.2s;-webkit-mask-image:linear-gradient(90deg,#0000 0,#00000014 5%,#00000045 12%,#00000099 21%,#000000d9 30%,#000 40%);mask-image:linear-gradient(90deg,#0000 0,#00000014 5%,#00000045 12%,#00000099 21%,#000000d9 30%,#000 40%)}
 #hero .vid.on.go{opacity:1}
+/* once the trailer shows, the still goes: where the trailer fades out there is then only the page behind it, not a second picture */
+#hero .art,#hero .glow{transition:opacity 1.2s}
+#hero:has(.vid.on.go) .art,#hero:has(.vid.on.go) .glow{opacity:0}
 #hero .vid iframe{position:absolute;left:0;top:50%;width:100%;aspect-ratio:16/9;border:0;transform:translateY(-50%) scale(1.16)}
 #hero .shade{position:absolute;inset:0;background:
   linear-gradient(90deg,#0b0b0dcc 0,#0b0b0d66 28%,#0b0b0d00 60%),
@@ -162,6 +165,18 @@ img{display:block}
 .card .infob svg{width:1.2rem;height:1.2rem}
 .card .xb svg{width:1.05rem;height:1.05rem}
 .card.tile .bg{position:absolute;inset:0}
+/* ten choices as five stars cut in halves */
+.stars{display:inline-flex;vertical-align:middle}
+.stars .star{position:relative;width:28px;height:44px;overflow:hidden;padding:0;border:0;background:none;color:#fff4;cursor:pointer}
+.stars .star span{position:absolute;top:0;left:0;width:56px;text-align:center;font-size:48px;line-height:44px}
+.stars .star.r span{left:-28px}
+.stars .star.on{color:#f5c518}
+.stars .star:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.yours{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;margin:0 0 1rem;color:var(--dim);font-size:1.23rem}
+.yours .lnk{text-decoration:underline;text-underline-offset:.2em}
+#rateAsk{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 72px);width:min(26rem,calc(100vw - 24px));min-width:min(320px,calc(100vw - 24px));
+  box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:.6rem;padding:1rem;border-radius:1rem;background:#1c1c22;border:1px solid var(--line);box-shadow:0 .8rem 3rem #000c;text-align:center}
+#rateAsk b{font-size:1.35rem}
 .card.tile .bg.pv{object-position:center 18%}
 .card.tile .tl{position:absolute;left:1rem;bottom:.9rem;width:auto;height:auto;max-width:56%;max-height:40%;object-fit:contain;
   object-position:left bottom;border-radius:0;z-index:1;filter:drop-shadow(0 .1rem .6rem #000)}
@@ -646,7 +661,8 @@ html.tv .credit{padding-bottom:5vh}
   /* banner: the picture (and the trailer) on top, the title and the buttons under it */
   #hero{height:auto;min-height:0;padding-top:min(70vw,38vh)}
   #hero .art,#hero .vid{left:0;right:0;width:100%;height:min(78vw,42vh);
-    -webkit-mask-image:linear-gradient(180deg,#000 62%,#0000 100%);mask-image:linear-gradient(180deg,#000 62%,#0000 100%)}
+    -webkit-mask-image:linear-gradient(180deg,#000 50%,#000000d9 62%,#00000099 74%,#00000045 86%,#00000014 95%,#0000 100%);mask-image:linear-gradient(180deg,#000 50%,#000000d9 62%,#00000099 74%,#00000045 86%,#00000014 95%,#0000 100%)}
+  #hero{background:var(--bg)}
   #hero .shade{background:linear-gradient(0deg,var(--bg) 0,#0b0b0d00 45%),linear-gradient(180deg,#0b0b0d99 0,#0b0b0d00 22%)}
   #hero .info{position:relative;left:auto;bottom:auto;width:auto;padding:0 var(--pad) 8rem;text-align:center}
   #hero .logo{max-width:62vw;max-height:8rem;margin:0 auto 1.1rem;object-position:center bottom}
@@ -1072,6 +1088,9 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Download quality': 'Qualité des téléchargements', '1080p at most (smaller files)': '1080p au maximum (fichiers plus petits)', '4K when there is one (very large)': '4K si elle existe (très volumineux)',
     'Clear this list': 'Effacer cette liste', 'Cleared': 'Effacée', 'Player': 'Lecteur', 'Play videos in': 'Lire les vidéos dans', 'Sound language': 'Langue audio', 'English': 'Anglais', 'French': 'Français', 'Spanish': 'Espagnol',
     'Prefer': 'Privilégier', 'English + French sound': 'Son anglais et français', 'Best picture': 'Meilleure image', 'Play the next episode automatically': 'Lire automatiquement l’épisode suivant',
+    'Nothing to resume': 'Rien à reprendre', 'Rate {title}': 'Noter {title}', '{n} out of 10': '{n} sur 10', 'Skip': 'Ignorer', 'Your rating': 'Ma note',
+    'Remove rating': 'Retirer la note', 'Ask for a rating at the end': 'Proposer une note à la fin', 'Recommended for you': 'Recommandations', 'from Trakt': 'par Trakt',
+    'Not interested': 'Ne plus proposer', 'Removed from recommendations.': 'Retiré des recommandations.',
     'Skip intros automatically': 'Passer les intros automatiquement', 'New episode alerts': 'Alertes de nouveaux épisodes',
     'Notifications are off for Atrium. Allow them in iOS Settings.': 'Les notifications sont désactivées pour Atrium. Les autoriser dans les réglages d’iOS.', 'Open iOS Settings': 'Ouvrir les réglages d’iOS',
     'Mark as watched': 'Marquer comme vu', 'Mark as unwatched': 'Marquer comme non vu', 'Mark season as watched': 'Marquer la saison comme vue',
@@ -1223,7 +1242,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Bigger Somnia';
+  const BUILD = '2027-01-01 · Siri, Lock Screen, 25 Somnia categories';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -1717,6 +1736,8 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       v.removeAttribute('src'); try { v.load(); } catch (e) {}
       box.remove(); ownOpen = false;
       try { if (back && back.isConnected) back.focus({ preventScroll: true }); } catch (e) {}
+      if (window.AtriumTL) window.AtriumTL.back();
+      if (window.AtriumAfterPlay) window.AtriumAfterPlay();
     };
     const jump = d => { const dur = isFinite(v.duration) ? v.duration : 1e9; v.currentTime = Math.min(Math.max(0, v.currentTime + d), Math.max(0, dur - 1)); show(); };
     const toggle = () => { if (v.paused) v.play().catch(() => {}); else v.pause(); show(); };
@@ -1847,7 +1868,11 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
       else if (event === 'switched') {
         if (d && upcoming && d.key === upcoming.videoId) { if (tl) tl.close(); tl = follow(upcoming.videoId); current = upcoming.videoId; upcoming = null; lastTick = Date.now(); save(0, 0, false, true); }
       }
-      else if (event === 'closed') { if (tl) tl.close(); closed = true; ownOpen = false; window.AtriumNative.on = null; }
+      else if (event === 'closed') {
+        if (tl) tl.close(); closed = true; ownOpen = false; window.AtriumNative.on = null;
+        if (window.AtriumTL) window.AtriumTL.back();
+        queue.then(() => window.AtriumAfterPlay && window.AtriumAfterPlay());
+      }
       else if (event === 'playfailed') { closed = true; ownOpen = false; window.AtriumNative.on = null; if (window.AtriumDlGone) window.AtriumDlGone(); }
     };
     // A Spanish series or film plays in Spanish with English subtitles (French when there are none); the rest as set in Settings.
@@ -2342,7 +2367,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   }
   window.AtriumLocal = (path, opt) => answer(path, opt || {});
   // what the Trakt script, further down, needs from here. Tests give their own Trakt id, on this machine only.
-  window.AtriumHost = { isApp, isTV, appCan, appSend, offline, stremioKey, traktRedirect: TRAKT_REDIRECT,
+  window.AtriumHost = { isApp, isTV, appCan, appSend, offline, stremioKey, traktRedirect: TRAKT_REDIRECT, playing: () => ownOpen,
     traktId: location.hostname === '127.0.0.1' && typeof window.__traktId === 'string' ? window.__traktId : TRAKT_ID };
 
   // ---------- settings ----------
@@ -3030,6 +3055,7 @@ async function fromStremio(x) {
   const v = vs.find(y => y.id === it.videoId) || vs.find(y => (!imdb || y.season === season) && (y.episode || y.number) === ep);
   if (!v || (v.released && Date.parse(v.released) > Date.now())) return null;   // that episode is not out yet
   it.season = season; it.episode = ep;
+  it.epName = String(v.name || v.title || '');
   it.sub = (imdb ? 'S' + season + ' : ' : '') + 'E' + ep;
   it.thumb = v.thumbnail || (imdb ? 'https://episodes.metahub.space/' + id + '/' + season + '/' + ep + '/w780.jpg' : null);
   if (!imdb && m.background) it.back = m.background;
@@ -3123,6 +3149,7 @@ function wideCard(it) {
     hidden[it.id] = Math.max(it.stamp, Math.floor(Date.now() / 1000));
     store.set('jey.hidden', hidden);
     contCache = contCache.filter(x => x !== it);
+    resumeSend(); indexSoon();
     const row = c.closest('.row'), n = c.nextElementSibling || c.previousElementSibling;
     c.remove();
     if (n && nav.keys) n.focus({ preventScroll: true });
@@ -3558,6 +3585,8 @@ async function render() {
     // Do not rely on pointer:coarse: WKWebView can report a fine pointer on Duo.
     // The separate Asian Dramas navigation destination remains unchanged.
     rows.appendChild(topRow('Top 10 trending', ['series', 'movie']));
+    const recs = window.AtriumTL && window.AtriumTL.recsRow();
+    if (recs) rows.appendChild(recs);
     const mine = library.filter(x => !x.removed && !x.temp).sort((a, b) => String(b._mtime || '').localeCompare(String(a._mtime || ''))).slice(0, 40);
     if (mine.length) {
       const row = makeRow('My list');
@@ -3851,6 +3880,7 @@ async function markWatched(type, id, m, eps, on) {
   keys.forEach(k => { const x = marking.get(id + '|' + k); if (x && x.turn === turn) marking.delete(id + '|' + k); });
   contCache = await continueItems();
   redrawContinue();
+  resumeSend(); indexSoon();
   if (detailMarks) await detailMarks();
 }
 const filmSeen = id => { const s = (library.find(x => x._id === id) || {}).state; return !!s && (s.timesWatched > 0 || s.flaggedWatched > 0); };
@@ -3982,6 +4012,10 @@ async function openDetail(type, id, known, wantSeason, keep) { detailNow = { typ
   const body = $('.body', sheet);
   body.innerHTML = '<div class="metaline">' + bits.join('') + '</div><div class="about"><p>' + esc(m.description || '') + '</p><dl>' +
     kv('Cast', m.cast, 'person') + kv('Genres', m.genres || m.genre, 'genre') + kv(isSeries ? 'Creators' : 'Director', isSeries ? m.writer : m.director, 'crew') + '</dl></div>';
+  const mine = window.AtriumTL && window.AtriumTL.ratingRow(id, type);
+  if (mine) $('.metaline', body).after(mine);
+  const no = window.AtriumTL && known.rec && window.AtriumTL.dismissButton(id, type);
+  if (no) { no.style.order = 5; btns.appendChild(no); }
   $$('.lnk', body).forEach(b => { b.onclick = () => (b.dataset.person ? personGo(b.dataset.person) : b.dataset.crew ? personGo(b.dataset.crew, 'crew') : genreGo(type, id, b.dataset.genre)); });
 
   const vid = v => v.id || (id + ':' + v.season + ':' + numberOf(v));
@@ -6712,18 +6746,1690 @@ const SR_DATA = `#Thriller
 0455967|2006|John Tucker Must Die
 11771594|2020|American Pie Presents: Girls' Rules
 1592873|2012|LOL
-7957694|2019|The Last Summer`;
-const SR_GENRES = [['Thriller', 'Thriller'], ['Psychological', 'Psychological'], ['Surreal', 'Surreal'], ['Noir Thriller', 'Noir'], ['Crime', 'Crime'],
-  ['Erotic Thriller', 'Erotic'], ['Drama', 'Drama'], ['Horror', 'Horror'], ['Comedy', 'Comedy'], ['Teen', 'Teen'], ['Superhero', 'Superhero']];
+7957694|2019|The Last Summer
+#Western
+0060196|1966|The Good, the Bad and the Ugly
+0059578|1965|For a Few Dollars More
+0105695|1992|Unforgiven
+0099348|1990|Dances with Wolves
+0058461|1964|A Fistful of Dollars
+0040897|1948|The Treasure of the Sierra Madre
+1663202|2015|The Revenant
+0056217|1962|The Man Who Shot Liberty Valance
+0053221|1959|Rio Bravo
+0108358|1993|Tombstone
+0049730|1956|The Searchers
+0044706|1952|High Noon
+0067140|1971|Duck, You Sucker
+0054047|1960|The Magnificent Seven
+11365186|2022|Redeeming Love
+0065214|1969|The Wild Bunch
+0031971|1939|Stagecoach
+0075029|1976|The Outlaw Josey Wales
+0381849|2007|3:10 to Yuma
+0049261|1956|Giant
+0112817|1995|Dead Man
+0068699|1973|High Plains Drifter
+0065988|1970|Little Big Man
+0036244|1943|The Ox-Bow Incident
+12731980|2021|Old Henry
+0065126|1969|True Grit
+0316356|2003|Open Range
+0443680|2007|The Assassination of Jesse James by the Coward Robert Ford
+0089767|1985|Pale Rider
+0060315|1966|Django
+0051411|1958|The Big Country
+0063032|1968|The Great Silence
+0038762|1946|My Darling Clementine
+0046303|1953|Shane
+0061619|1966|El Dorado
+0068762|1972|Jeremiah Johnson
+0040724|1948|Red River
+0047136|1954|Johnny Guitar
+5478478|2017|Hostiles
+6217608|2018|The Rider
+0050086|1957|3:10 to Yuma
+0043137|1950|Winchester '73
+0067411|1971|McCabe & Mrs. Miller
+0070518|1973|Pat Garrett & Billy the Kid
+6878306|2020|News of the World
+4068576|2018|The Nightingale
+0317648|2004|Hidalgo
+0057163|1963|Hud
+0047472|1954|Seven Brides for Seven Brothers
+0421238|2005|The Proposition
+0042965|1951|El Siete Machos
+4971344|2018|The Sisters Brothers
+0065134|1970|Two Mules for Sister Sara
+9231040|2020|First Cow
+0075213|1976|The Shootist
+0090022|1985|Silverado
+0116905|1996|Lone Star
+0056085|1962|How the West Was Won
+0042531|1950|The Gunfighter
+0061747|1968|Hang 'em High
+0040369|1948|Fort Apache
+0070909|1973|Westworld
+0060862|1966|The Professionals
+10293406|2021|The Power of the Dog
+0050468|1957|Gunfight at the O.K. Corral
+0055184|1961|The Misfits
+9738716|2021|The World to Come
+9340860|2020|Let Him Go
+0048342|1955|The Man from Laramie
+0129332|1999|Ravenous
+0111756|1994|Wyatt Earp
+0056195|1962|Lonely are the Brave
+17505010|2024|Horizon: An American Saga - Chapter 1
+0063501|1967|The Big Gundown
+0031225|1939|Destry Rides Again
+0248408|2001|Manitou's Shoe
+0068421|1972|The Cowboys
+0041866|1949|She Wore a Yellow Ribbon
+0052993|1959|Last Train from Gun Hill
+0029747|1937|Way Out West
+0059740|1965|The Sons of Katie Elder
+0067919|1971|The Emigrants
+0056412|1962|Ride the High Country
+0069035|1972|The New Land
+0019585|1928|The Wind
+5340300|2018|Lean on Pete
+0061770|1967|Hombre
+0044953|1953|The Naked Spur
+3205376|2015|Slow West
+0044413|1952|Bend of the River
+0096487|1988|Young Guns
+4943998|2019|Deadwood: The Movie
+0052902|1959|The Horse Soldiers
+1567448|2009|Yahşi Batı
+0064208|1967|Death Rides a Horse
+0065446|1970|The Ballad of Cable Hogue
+0061709|1967|Day of Anger
+0065163|1969|The Valley of Gwangi
+0080855|1980|Heaven's Gate
+32801387|2025|Thieves Highway
+0042895|1950|Rio Grande
+0158131|1999|Purgatory
+0065051|1969|Support Your Local Sheriff!
+0045591|1953|Calamity Jane
+0067770|1971|Red Sun
+0033253|1940|The Westerner
+0059711|1965|Shenandoah
+0045296|1952|Viva Zapata!
+0051087|1957|The Tin Star
+0047422|1954|River of No Return
+0102744|1990|Quigley Down Under
+10696784|2021|The Harder They Fall
+0051047|1957|The Tall T
+0048055|1954|The Far Country
+0092745|1987|A Man from the Boulevard des Capucines
+0114214|1995|The Quick and the Dead
+0800308|2008|Appaloosa
+0056452|1962|Treasure of Silver Lake
+0054292|1960|Sergeant Rutledge
+0015863|1925|Go West
+0062472|1967|The War Wagon
+0109021|1994|8 Seconds
+0062713|1967|Guns for San Sebastian
+0069436|1972|Ulzana's Raid
+0066390|1970|Soldier Blue
+0040978|1948|Yellow Sky
+0066831|1971|Big Jake
+0063293|1968|The Mercenary
+11001074|2024|Rust
+0055257|1961|One-Eyed Jacks
+5436228|2018|Woman Walks Ahead
+0061636|1967|Face to Face
+0057687|1963|Apache Gold
+0040064|1948|3 Godfathers
+0081071|1980|The Long Riders
+0074740|1976|Keoma
+0047647|1954|Vera Cruz
+0060748|1966|Nevada Smith
+0031235|1939|Dodge City
+2404435|2016|The Magnificent Seven
+0066448|1970|There Was a Crooked Man...
+0053434|1959|Warlock
+0059915|1965|The Desperado Trail
+0054757|1961|The Comancheros
+0057812|1964|7 Faces of Dr. Lao
+8859236|2022|Hostile Territory
+0042286|1950|Broken Arrow
+0049743|1956|7 Men from Now
++1853728 0064116 3460252 0099088 0064115 0067355 0110322 1403865 2582782 0071230 0068154 6412452 0070215 1895315 0047849 2494362 0067866
+#War
+0120815|1998|Saving Private Ryan
+0078788|1979|Apocalypse Now
+0050825|1957|Paths of Glory
+0112573|1995|Braveheart
+0091251|1985|Come and See
+0056172|1962|Lawrence of Arabia
+0057115|1963|The Great Escape
+0091763|1986|Platoon
+1016150|2022|All Quiet on the Western Front
+0325710|2003|The Last Samurai
+2713180|2014|Fury
+3841424|2015|Land of Mine
+5013056|2017|Dunkirk
+2179136|2014|American Sniper
+0387914|2005|Innocent Voices
+0265086|2001|Black Hawk Down
+1091191|2013|Lone Survivor
+0498380|2006|Letters from Iwo Jima
+0215750|2001|Enemy at the Gates
+0028950|1937|Grand Illusion
+5091612|2017|A Bag of Marbles
+6048922|2020|Greyhound
+0110081|1994|To Live
+0061578|1967|The Dirty Dozen
+0104691|1992|The Last of the Mohicans
+19465630|2022|Sniper: The White Raven
+0056197|1962|The Longest Day
+0036868|1946|The Best Years of Our Lives
+14846026|2022|Sisu
+0114787|1995|Underground
+1568911|2011|War Horse
+4172430|2016|13 Hours: The Secret Soldiers of Benghazi
+3450958|2017|War for the Planet of the Apes
+1235187|2018|Where Hands Touch
+0054749|1960|Two Women
+0050634|1957|The Cranes Are Flying
+0065207|1968|Where Eagles Dare
+0066206|1970|Patton
+9170516|2021|The Shadow in My Eye
+0046359|1953|Stalag 17
+0187393|2000|The Patriot
+0052861|1959|The Great War
+2991224|2013|Tangerines
+0311113|2003|Master and Commander: The Far Side of the World
+6316138|2017|Ayla: The Daughter of War
+24458622|2024|The Six Triple Eight
+0092593|1987|Au Revoir les Enfants
+0053114|1959|The Human Condition I: No Greater Love
+0087553|1984|The Killing Fields
+32547691|2026|Pressure
+35511966|2026|LA BOLA NEGRA
+19864802|2024|Land of Bad
+0055233|1961|The Human Condition III: A Soldier's Prayer
+0065938|1970|Kelly's Heroes
+0043265|1952|The African Queen
+8633462|2021|Quo Vadis, Aida?
+0277434|2002|We Were Soldiers
+9738784|2020|Persian Lessons
+0090163|1984|Threads
+0460989|2006|The Wind That Shakes the Barley
+0053115|1959|The Human Condition II: Road to Eternity
+0813547|2007|The Counterfeiters
+6924650|2019|Midway
+0054953|1961|The Guns of Navarone
+0043686|1952|Forbidden Games
+0283509|2001|No Man's Land
+0900387|2015|Suite Française
+4882376|2017|First They Killed My Father
+28553375|2026|De Gaulle: Résistance
+31844586|2025|Sisu: Road to Revenge
+35856133|2026|De Gaulle: Liberté
+11547520|2020|Kalashnikov AK-47
+4899370|2017|Megan Leavey
+0108211|1993|Stalingrad
+0075404|1977|The Ascent
+0059825|1964|The Train
+0075784|1977|A Bridge Too Far
+15767808|2023|The Last Kingdom: Seven Kings Must Die
+1668200|2010|Sarah's Key
+5951188|2019|Balkan Line
+0097027|1989|Casualties of War
+1441953|2015|Testament of Youth
+0058777|1964|Zulu
+8820590|2018|T-34
+0245929|2001|Devils on the Doorstep
+3808342|2015|Son of Saul
+0067277|1971|Johnny Got His Gun
+0045793|1953|From Here to Eternity
+0037017|1944|Lifeboat
+0052600|1959|Ballad of a Soldier
+5827916|2019|A Hidden Life
+0075968|1977|The Duellists
+31434639|2025|Warfare
+0099426|1990|Bullet in the Head
+0096969|1989|Born on the Fourth of July
+0213149|2001|Pearl Harbor
+11068094|2023|White Bird
+0018192|1927|Napoleon
+0038823|1946|Paisan
+1810683|2015|Little Boy
+0425637|2008|Red Cliff
+0085933|1983|Merry Christmas, Mr. Lawrence
+3922798|2016|The Siege of Jadotville
+0266425|2001|Conspiracy
+0066473|1970|Tora! Tora! Tora!
+1326972|2009|Red Cliff II
+6878882|2018|Operation Red Sea
+0783640|2020|The Last Full Measure
+5263116|2016|At War for Love
+0159365|2003|Cold Mountain
+0314353|2003|Tears of the Sun
+0073864|1975|The Old Gun
+6763252|2018|The Captain
+0080610|1980|The Last Metro
+10521092|2021|The Forgotten Battle
+1396226|2012|Twice Born
+4084744|2015|Battle for Sevastopol
+7693316|2022|Devotion
+0059274|1965|The Hill
+0070356|1973|Now Where Did the Seventh Company Get to?
+3300980|2017|The 12th Man
+11369540|2021|The Champion
+0036112|1943|The Life and Death of Colonel Blimp
+3361792|2019|Tolkien
+0052080|1958|Ashes and Diamonds
+0086969|1984|Birdy
+0046816|1954|The Caine Mutiny
+3640424|2016|Allied
+0066026|1970|M*A*S*H
+0462504|2007|Rescue Dawn
+0053143|1959|Operation Petticoat
+0418689|2006|Flags of Our Fathers
+0114671|1995|Land and Freedom
+3833480|2020|The Outpost
+0091187|1986|Heartbreak Ridge
+0989757|2010|Dear John
+0082432|1981|Gallipoli
+0018578|1927|Wings
+6679794|2018|Outlaw King
+16527824|2023|Warhorse One
+0083284|1981|Escape to Victory
+36413910|2026|The Mosquito Bowl
+0097499|1989|Henry V
+1034303|2008|Defiance
+5112584|2024|Lee
+0053580|1960|The Alamo
+0091886|1986|Salvador
+0060934|1966|The Sand Pebbles
+0081059|1981|Lion of the Desert
+3007512|2014|The Water Diviner
+0067372|1971|Macbeth
+6914122|2020|Resistance
+0034167|1941|Sergeant York
+1019454|2009|Taking Chance
+0418763|2005|Jarhead
+0035093|1942|Mrs. Miniver
+0892255|2008|Che: Part One
+4721124|2017|The Exception
+0050356|1957|The Enemy Below
+0107007|1993|Gettysburg
+0092978|1987|Escape from Sobibor
+0117039|1996|Michael Collins
+0066549|1970|Waterloo
+0094716|1988|The Beast of War
+0059885|1965|Von Ryan's Express
+0120188|1999|Three Kings
+0023458|1932|Shanghai Express
+33057137|2025|Prisoner of War
+2368254|2018|A Private War
+0064072|1969|Battle of Britain
+2557276|2014|Against the Sun
+3577624|2015|A Perfect Day
+0077362|1978|Coming Home
+0052151|1958|Run Silent, Run Deep
+0100133|1990|Memphis Belle
+0441881|2019|Danger Close: The Battle of Long Tan
+0790712|2009|The Messenger
+0485985|2012|Red Tails
++0108052 0253474 0361748 2119532 0032553 0093058 0057012 15398776 1255953 2584384 0082096 0077416 0031381 0914798 0363163 0457430 0050212 0395169 0060474 4873118 0017925 0038890 5258850 0058946 12530246 1365050 0020629 0120863 0035446 0092965 1809398 0056111 0097441 0015648 0059113 0102426 0765010 0887912 0093105 0389557 1382725 1730768 10268488 0344510 7984766 1410063 0424205 0116209 0023969 0037382 7160372 4190530 0985699 5177120 2057392 0499097 17279496 0942385 0462499 4530422 5761544 0052902
+#Sport
+1950186|2019|Ford v Ferrari
+0081398|1980|Raging Bull
+16311594|2025|F1
+1979320|2013|Rush
+1220719|2008|Ip Man
+5074352|2016|Dangal
+0352248|2005|Cinderella Man
+1386932|2010|Ip Man 2
+1798684|2015|Southpaw
+0108037|1993|The Sandlot
+0095250|1988|The Big Blue
+4364194|2019|The Peanut Butter Falcon
+0433035|2011|Real Steel
+6793580|2018|Champions
+0316465|2003|Radio
+0089927|1985|Rocky IV
+0385726|2006|Glory Road
+3344680|2016|Boyka: Undisputed IV
+0805526|2006|Facing the Giants
+3322364|2015|Concussion
+0108002|1993|Rudy
+6343314|2018|Creed II
+11145118|2023|Creed III
+0092675|1988|Bloodsport
+12226632|2023|Big George Foreman
+0169102|2001|Lagaan: Once Upon a Time in India
+0181536|2000|Finding Forrester
+1226271|2009|The Damned United
+8186318|2019|Overcomer
+8051894|2023|The Hill
+3200980|2014|Where Hope Grows
+0388980|2005|The Greatest Game Ever Played
+0084602|1982|Rocky III
+2083383|2012|Trouble with the Curve
+0479143|2006|Rocky Balboa
+0349825|2004|Miracle
+11242162|2022|Rise
+0445990|2006|Invincible
+0104040|1992|The Cutting Edge
+4341582|2016|Queen of Katwe
+0871510|2007|Chak De! India
+5089786|2016|100 Meters
+1856080|2023|The Boys in the Boat
+3715152|2023|Shooting Stars
+0090863|1986|The Color of Money
+6513120|2019|Fighting with My Family
+5727282|2017|Borg vs McEnroe
+0146838|1999|Any Given Sunday
+1629757|2012|Chasing Mavericks
+3977462|2015|Full Out
+4642192|2018|The Keeper
+0097815|1989|Major League
+11729298|2021|American Underdog
+37180686|2026|Drive - The Pretenders
+0059243|1965|The Great Race
+0418647|2005|Dreamer: Inspired By a True Story
+10649016|2020|Safety
+0758794|2006|We Are Marshall
+0060472|1966|Grand Prix
+1023111|2008|Never Back Down
+0087781|1984|The Natural
+4790268|2016|Never Back Down: No Surrender
+0083580|1982|Ace of Aces
+0473102|2009|The Perfect Game
+0380389|2005|Goal!
+0078902|1979|Breaking Away
+4169250|2016|M.S. Dhoni: The Untold Story
+0078872|1979|The Black Stallion
+0469903|2008|The Express
+3920820|2019|Brian Banks
+0248667|2001|Ali
+4622512|2017|Battle of the Sexes
+36313062|2026|The American Dream
+8482584|2021|12 Mighty Orphans
+0405393|2008|Rudo & Cursi
+0105159|1992|The Power of One
+0082158|1981|Chariots of Fire
+1620933|2012|Paan Singh Tomar
+1620935|2016|Bleed for This
+0398165|2005|The Longest Yard
+0116483|1996|Happy Gilmore
+0295671|2001|One Man Up
+0049778|1956|Somebody Up There Likes Me
+0191397|2000|The Replacements
+0109035|1994|Above the Rim
+0116767|1996|Kids Return
+7600382|2019|Ride Like a Girl
+0124718|1998|He Got Game
+0035211|1942|The Pride of the Yankees
+8266452|2019|Lev Yashin. The Dream Goalkeeper
+0840322|2008|Forever Strong
+1606392|2011|Win Win
+0074174|1976|The Bad News Bears
+2223990|2014|Draft Day
+32323252|2025|Christy
++0405159 0075148 0878804 4495098 8009428 0210945 0393162 9620288 5580036 3076658 1809398 0964517 1210166 21064584 0079817 1596343 32916440 0174856 2820852 16419074 4300480 1057500 0995868 3499096 1083452 0104694 0232500 0116695 0106611 5433140 0421206 0199725 16426418 1905041 0091217 0454945 0097659 0083284 0490822 36413910 5427194 0390022 0041859 1013752 1349482 0430634
+#Documentary
+1424432|2010|Senna
+7775622|2018|Free Solo
+0103767|1992|Baraka
+11337862|2021|Friends: The Reunion
+2545118|2013|Blackfish
+12888462|2020|My Octopus Teacher
+4044364|2014|Citizenfour
+11989890|2020|David Attenborough: A Life on Our Planet
+3674140|2014|The Salt of the Earth
+0770802|2011|Samsara
+1152758|2008|Dear Zachary: A Letter to a Son About His Father
+0019760|1929|Man with a Movie Camera
+1313104|2009|The Cove
+1645089|2010|Inside Job
+5895028|2016|13th
+8760684|2019|Apollo 11
+7681902|2018|Won't You Be My Neighbor?
+0310793|2002|Bowling for Columbine
+0100332|1991|Paris Is Burning
+1935156|2013|Jodorowsky's Dune
+11464826|2020|The Social Dilemma
+7905466|2018|They Shall Not Grow Old
+1772925|2011|Jiro Dreams of Sushi
+13206564|2020|The Three Deaths of Marisela Escobedo
+5929776|2016|Before the Flood
+6333060|2017|Icarus
+16116174|2022|Harry Potter 20th Anniversary: Return to Hogwarts
+2375605|2012|The Act of Killing
+3327994|2015|Human
+1014762|2009|Home
+1587707|2010|Exit Through the Gift Shop
+9617716|2019|Everybody’s Everything
+0427312|2005|Grizzly Man
+4257858|2015|Going Clear: Scientology and the Prison of Belief
+0102015|1991|Hearts of Darkness: A Filmmaker's Apocalypse
+9617456|2019|For Sama
+5275892|2016|O.J.: Made in America
+3268458|2014|The Internet's Own Boy: The Story of Aaron Swartz
+0358456|2005|Earthlings
+7286916|2017|The Dawn Wall
+5804038|2017|I Am Not Your Negro
+14152756|2021|Seaspiracy
+30953759|2024|No Other Land
+24082438|2023|20 Days in Mariupol
+0057960|1965|Love Meetings
+0923752|2007|The King of Kong: A Fistful of Quarters
+1155592|2008|Man on Wire
+7214762|2017|Jim & Andy: The Great Beyond - Featuring a Very Special, Contractually Obligated Mention of Tony Clifton
+3302820|2014|Cowspiracy: The Sustainability Secret
+0386032|2007|Sicko
+4908644|2015|Winter on Fire: Ukraine's Fight for Freedom
+8430054|2021|Flee
+8991268|2019|Honeyland
+0379557|2003|Touching the Void
+0090015|1985|Shoah
+9098872|2021|The Rescue
+7664504|2018|Three Identical Strangers
+1286537|2008|Food, Inc.
+1942884|2012|Indie Game: The Movie
+0393597|2007|Earth
+5598102|2017|Faces Places
+1966604|2012|The Imposter
+6016744|2019|The Edge of Democracy
+27902121|2024|Super/Man: The Christopher Reeve Story
+7689966|2018|Robin Williams: Come Inside My Mind
+0361596|2004|Fahrenheit 9/11
+0317910|2003|The Fog of War
+0110057|1994|Hoop Dreams
+3455224|2014|Virunga
+19853258|2023|STILL: A Michael J. Fox Movie
+4449576|2015|Tomorrow
+0428803|2005|March of the Penguins
+4420704|2017|Kedi
+11394298|2020|The Mole Agent
+2382298|2014|Life Itself
+5433114|2019|Diego Maradona
+2714900|2014|Finding Vivian Maier
+3088036|2013|No Half Measures: Creating the Final Season of Breaking Bad
+16306510|2022|Rubius X
+0379225|2003|The Corporation
+0072962|1973|F for Fake
+10322274|2021|Schumacher
+14079374|2021|14 Peaks: Nothing Is Impossible
+0765128|2010|Oceans
+4897822|2015|Where to Invade Next
+9328132|2018|Chivas: The Movie
+19811010|2024|The Remarkable Life of Ibelin
+13315308|2020|The Fresh Prince of Bel-Air Reunion
+11905462|2020|Athlete A
+0109508|1995|Crumb
+1093824|2008|Encounters at the End of the World
+0117040|1996|Microcosmos
+7133092|2017|Spielberg
+0181288|1999|American Movie
+16227014|2022|Fire of Love
+7689964|2018|RBG
+0076578|1977|Pumping Iron
+28240284|2023|To End All War: Oppenheimer & the Atomic Bomb
+0118147|1996|When We Were Kings
+9351980|2019|American Factory
+1059955|2007|The Pixar Story
+0247380|2000|The Gleaners and I
+0084628|1983|Sans Soleil
+11790780|2021|The Alpinist
+14992922|2022|The Tinder Swindler
+1510985|2010|Never Sleep Again: The Elm Street Legacy
+0416716|2004|Empire of Dreams: The Story of the Star Wars Trilogy
+3270538|2015|Requiem for the American Dream
+7476236|2018|Minding the Gap
+5278506|2016|Tickled
+0815241|2008|Religulous
+3162938|2015|The True Cost
+3538766|2014|Messi
+5446858|2016|Zero Days
+6238896|2017|Earth: One Amazing Day
+17041964|2022|Navalny
+9412098|2018|FYRE: The Greatest Party That Never Happened
+0301727|2001|Winged Migration
+0497116|2006|An Inconvenient Truth
+0117293|1996|Paradise Lost: The Child Murders at Robin Hood Hills
+5773402|2018|Dominion
+2545428|2015|Meru
+10915286|2019|Tell Me Who I Am
+1440266|2011|Pina
+0097372|1989|For All Mankind
+2014338|2012|Side by Side
+1232207|2009|Capitalism: A Love Story
+7455754|2019|The Game Changers
+11937680|2021|The Velvet Queen
+8637504|2020|Disclosure
+8632862|2018|Fahrenheit 11/9
+10706602|2019|Collective
+24132732|2023|The Deepest Breath
+33565722|2026|A Child of My Own
+2608732|2013|TPB AFK: The Pirate Bay - Away from Keyboard
+3204392|2013|The Kingdom of Dreams and Madness
+21819228|2022|Stutz
+6700846|2017|AlphaGo
+2486682|2013|The Square
+1494191|2012|The Untold History Of The United States
+0342172|2003|Capturing the Friedmans
+2381335|2014|Fed Up
+8969332|2019|The Biggest Little Farm
+1223236|2011|African Cats
+#Animation
+0245429|2001|Spirited Away
+5311514|2016|Your Name.
+29552248|2026|Swapped
+32820897|2025|Demon Slayer: Kimetsu no Yaiba Infinity Castle
+0095327|1988|Grave of the Fireflies
+0347149|2004|Howl's Moving Castle
+18259538|2026|Avatar Aang: The Last Airbender
+9362722|2023|Spider-Man: Across the Spider-Verse
+5323662|2016|A Silent Voice: The Movie
+0110357|1994|The Lion King
+29623480|2024|The Wild Robot
+2380307|2017|Coco
+3915174|2022|Puss in Boots: The Last Wish
+0910970|2008|WALL·E
+0156887|1998|Perfect Blue
+11032374|2020|Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train
+4729430|2019|Klaus
+2948372|2020|Soul
+30472557|2025|Chainsaw Man - The Movie: Reze Arc
+0096283|1988|My Neighbor Totoro
+29355505|2026|Toy Story 5
+1049413|2009|Up
+2140203|2012|Wolf Children
+0327597|2009|Coraline
+7236034|2018|I Want to Eat Your Pancreas
+2096673|2015|Inside Out
+0129167|1999|The Iron Giant
+0169858|1997|Neon Genesis Evangelion: The End of Evangelion
+0120762|1998|Mulan
+0198781|2001|Monsters, Inc.
+4772188|2024|Flow
+0382932|2007|Ratatouille
+26443616|2026|Hoppers
+0094625|1988|Akira
+0107688|1993|The Nightmare Before Christmas
+0266543|2003|Finding Nemo
+1488589|2022|Guillermo del Toro's Pinocchio
+0087544|1984|Warriors of the Wind
+0435761|2010|Toy Story 3
+11079148|2020|Justice League Dark: Apokolips War
+0113568|1995|Ghost in the Shell
+2576852|2013|The Tale of The Princess Kaguya
+32333324|2026|Batman: Knightfall Part 1: Knightfall
+0126029|2001|Shrek
+14331144|2021|Jujutsu Kaisen 0
+3262342|2017|Loving Vincent
+5198068|2020|Wolfwalkers
+0432283|2009|Fantastic Mr. Fox
+2948356|2016|Zootopia
+9426210|2019|Weathering with You
+0097814|1989|Kiki's Delivery Service
+14614892|2022|Dragon Ball Super: Super Hero
+5109280|2021|Raya and the Last Dragon
+6467266|2021|Sing 2
+12801262|2021|Luca
+0113824|1995|Whisper of the Heart
+9580138|2020|Mortal Kombat Legends: Scorpion's Revenge
+11107074|2019|My Hero Academia: Heroes Rising
+8864596|2024|Transformers One
+0104652|1992|Porco Rosso
+0876563|2008|Ponyo
+7979580|2021|The Mitchells vs. the Machines
+0978762|2009|Mary and Max
+2458948|2021|Evangelion: 3.0+1.0 Thrice Upon a Time
+1865505|2014|Song of the Sea
+0851578|2006|Paprika
+2386490|2019|How to Train Your Dragon: The Hidden World
+2013293|2013|The Wind Rises
+0808417|2007|Persepolis
+0103639|1992|Aladdin
+3398268|2014|When Marnie Was There
+2820466|2013|Justice League: The Flashpoint Paradox
+0166813|2002|Spirit: Stallion of the Cimarron
+0120363|1999|Toy Story 2
+12816348|2020|Miraculous World: New York, United HeroeZ
+16428256|2022|Suzume
+0388473|2003|Tokyo Godfathers
+0398286|2010|Tangled
+7504818|2021|Ron's Gone Wrong
+10515852|2019|Steven Universe: The Movie
+34956443|2025|Ne Zha 2
+11112140|2019|How to Train Your Dragon: Homecoming
+7146812|2020|Onward
+0808506|2006|The Girl Who Leapt Through Time
+31711040|2024|Look Back
+1568921|2010|Arrietty
+27613895|2026|GOAT
+4302938|2016|Kubo and the Two Strings
+2953050|2021|Encanto
+0118617|1997|Anastasia
+26443597|2025|Zootopia 2
+7214954|2022|Luck
+11958344|2020|A Whisker Away
+19500164|2023|Nimona
+5562070|2021|Wish Dragon
+10734928|2019|The Legend of Hei
+0120917|2000|The Emperor's New Groove
+0275847|2002|Lilo & Stitch
+15789038|2023|Elemental
+0096438|1988|Who Framed Roger Rabbit
+2321405|2016|My Life as a Zucchini
+23770030|2024|Memoir of a Snail
+22022452|2024|Inside Out 2
+1754656|2015|The Little Prince
+0291350|2002|Millennium Actress
+12879624|2020|Josee, the Tiger and the Fish
+7339826|2018|Maquia: When the Promised Flower Blooms
+7745068|2018|My Hero Academia: Two Heroes
+0119282|1997|Hercules
+2056785|2026|Wildwood
+10627720|2019|Ne Zha
+8652818|2020|Violet Evergarden: The Movie
+9881586|2019|Rascal Does Not Dream of a Dreaming Girl
+13429870|2023|Robot Dreams
+36463894|2025|Predator: Killer of Killers
+2262227|2014|The Book of Life
+1490017|2014|The Lego Movie
+0860906|2009|Evangelion: 2.0 You Can (Not) Advance
+5814534|2019|Spies in Disguise
+3901826|2017|The Breadwinner
+0268380|2002|Ice Age
+0120855|1999|Tarzan
+1772341|2012|Wreck-It Ralph
+9239552|2019|KONOSUBA – God's blessing on this wonderful world! Legend of Crimson
+2850386|2020|The Croods: A New Age
+0275277|2001|Cowboy Bebop: The Movie
+0441773|2008|Kung Fu Panda
+4429160|2019|Red Shoes and the Seven Dwarfs
+0298148|2004|Shrek 2
+0097757|1989|The Little Mermaid
+1798188|2011|From Up on Poppy Hill
+10474606|2020|We Bare Bears: The Movie
+1185616|2008|Waltz with Bashir
+4769824|2016|In This Corner of the World
+0859594|2006|Barbie in the 12 Dancing Princesses
+0216651|2001|Vampire Hunter D: Bloodlust
+0070544|1973|Fantastic Planet
+13269670|2021|New Gods: Nezha Reborn
+6324278|2019|Abominable
+0107692|1993|Ninja Scroll
+1323594|2010|Despicable Me
+0923811|2007|Evangelion: 1.0 You Are (Not) Alone
+4823776|2020|The SpongeBob Movie: Sponge on the Run
+0032455|1940|Fantasia
+6587046|2023|The Boy and the Heron
+0120794|1998|The Prince of Egypt
+0061852|1967|The Jungle Book
+0070608|1973|Robin Hood
+0426955|2004|Barbie as The Princess & the Pauper
+2294629|2013|Frozen
+0065421|1970|The Aristocats
+0166792|1998|Scooby-Doo on Zombie Island
+0106364|1993|Batman: Mask of the Phantasm
+0328880|2003|Brother Bear
+0060345|1966|How the Grinch Stole Christmas!
+10364034|2023|Miraculous: Ladybug & Cat Noir, The Movie
+1816518|2012|Ernest & Celestine
+5544384|2017|Sword Art Online the Movie: Ordinal Scale
+9430698|2019|One Piece: Stampede
+9806192|2019|I Lost My Body
+32890033|2026|Minions & Monsters
+4116284|2017|The Lego Batman Movie
+0079833|1979|The Castle of Cagliostro
+0780521|2009|The Princess and the Frog
+13651628|2021|Belle
+0158983|1999|South Park: Bigger, Longer & Uncut
+0112453|1995|Balto
+6932874|2021|The Boss Baby: Family Business
+4520988|2019|Frozen II
+15242330|2022|The First Slam Dunk
+1474276|2009|Summer Wars
+9177882|2018|Constantine: City of Demons - The Movie
+15339456|2022|Marcel the Shell with Shoes On
+5113044|2022|Minions: The Rise of Gru
+3666024|2016|The Red Turtle
+0983213|2007|5 Centimeters per Second
+0439123|2006|Azur & Asmar: The Princes' Quest
+0057546|1963|The Sword in the Stone
+2066832|2011|Barbie: Princess Charm School
+0368667|2003|Interstella 5555: The 5tory of the 5ecret 5tar 5ystem
+0043274|1951|Alice in Wonderland
+3060952|2014|Justice League: War
+0102587|1991|Only Yesterday
+0208502|1985|Angel's Egg
+0055254|1961|One Hundred and One Dalmatians
+0046183|1953|Peter Pan
+13575806|2021|Back to the Outback
+9288046|2022|The Sea Beast
+3120408|2014|Tinker Bell and the Legend of the NeverBeast
+0243017|2001|Waking Life
+1294138|2008|Barbie and the Diamond Castle
+11657662|2021|The Witcher: Nightmare of the Wolf
+9288776|2019|White Snake
+0122735|1998|Lucky and Zorba
+2290828|2012|Road to Ninja: Naruto the Movie
+0084649|1982|The Secret of NIMH
+0072901|1976|The Twelve Tasks of Asterix
+3411444|2017|Ferdinand
+5755238|2023|Leo
+10687116|2022|Entergalactic
+0988982|2007|Naruto Shippuden the Movie
+0029583|1938|Snow White and the Seven Dwarfs
+0286244|2003|The Triplets of Belleville
+3470600|2016|Sing
+0082406|1981|The Fox and the Hound
+0233298|2000|Batman Beyond: Return of the Joker
+13544716|2021|My Hero Academia: World Heroes' Mission
+0116583|1996|The Hunchback of Notre Dame
+0048280|1955|Lady and the Tramp
+6587640|2020|Trolls World Tour
+1217213|2012|Secret of the Wings
+0032910|1940|Pinocchio
+2027128|2012|Justice League: Doom
+5848272|2018|Ralph Breaks the Internet
+3139086|2014|Batman: Assault on Arkham
+0347246|2004|Ghost in the Shell 2: Innocence
+1483797|2009|Redline
+0095489|1988|The Land Before Time
+1302011|2011|Kung Fu Panda 2
+0312004|2005|Wallace & Gromit: The Curse of the Were-Rabbit
+2261287|2016|Ballerina
+13884144|2021|The Seven Deadly Sins: Cursed by Light
+0317219|2006|Cars
+5923962|2016|GANTZ:O
+17163970|2024|Wallace & Gromit: Vengeance Most Fowl
+0328832|2003|The Animatrix
+26674627|2023|Resident Evil: Death Island
+2494376|2017|Justice League Dark
+1453405|2013|Monsters University
+8589698|2023|Teenage Mutant Ninja Turtles: Mutant Mayhem
+14324650|2021|Batman: The Long Halloween, Part One
+0345950|2004|The SpongeBob SquarePants Movie
+1672723|2011|Batman: Year One
+2277860|2016|Finding Dory
+1217209|2012|Brave
+0485601|2009|The Secret of Kells
+0471711|2007|Futurama: Bender's Big Score
+14901058|2021|Mortal Kombat Legends: Battle of the Realms
++4633694 8097030
+#Biography
+11378946|2026|Michael
+2084970|2014|The Imitation Game
+1727824|2018|Bohemian Rhapsody
+0758758|2007|Into the Wild
+3606888|2016|A Street Cat Named Bob
+31514146|2025|I Swear
+8105234|2023|Flamin' Hot
+1226837|2018|Beautiful Boy
+0120094|1997|Selena
+0132477|1999|October Sky
+0358273|2005|Walk the Line
+13097932|2023|One Life
+3704428|2022|Elvis
+1295085|2009|Gifted Hands: The Ben Carson Story
+0350258|2004|Ray
+0446059|2006|Fearless
+9779516|2020|I Still Believe
+2066051|2019|Rocketman
+0238891|2000|One Hundred Steps
+1278469|2010|Temple Grandin
+14260836|2024|Better Man
+0120679|2002|Frida
+0450188|2007|La Vie en Rose
+6293516|2017|Bingo: The King of the Mornings
+6262770|2026|Tenzing
+5177114|2024|Young Woman and the Sea
+1013753|2008|Milk
+13389730|2022|Simone: Woman of the Century
+0416508|2007|Becoming Jane
+1542344|2010|127 Hours
+5716464|2017|Breathe
+0386792|2004|Something the Lord Made
+3774114|2016|Snowden
+0056241|1962|The Miracle Worker
+0117631|1996|Shine
+4648786|2019|Harriet
+1213641|2018|First Man
+0787524|2016|The Man Who Knew Infinity
+8745676|2022|The Swimmers
+0986233|2008|Hunger
+1028576|2010|Secretariat
+0101761|1991|The Doors
+0093378|1987|La Bamba
+6294822|2017|The Post
+0427309|2007|The Great Debaters
+6266538|2018|Vice
+3488710|2015|The Walk
+5932728|2019|The Professor and the Madman
+2305051|2014|Wild
+2888046|2015|Ip Man 3
+0962736|2009|The Young Victoria
+11563598|2024|A Complete Unknown
+1126590|2014|Big Eyes
+6133130|2017|Professor Marston and the Wonder Women
+0058715|1965|The Gospel According to St. Matthew
+1266029|2009|Nowhere Boy
+11198810|2022|She Said
+7925800|2018|Fabrizio De André: Principe libero
+1172570|2009|Bronson
+0048624|1955|Sissi
+0055798|1962|Birdman of Alcatraz
+3704700|2017|Brain on Fire
+0864761|2008|The Duchess
+0123865|1998|Gia
+8236336|2019|The Report
+2356180|2013|Bhaag Milkha Bhaag
+0903657|2015|Love & Mercy
+0436697|2006|The Queen
+1653665|2017|Goodbye Christopher Robin
+0305206|2003|American Splendor
+0099669|1990|My Father's Glory
+3906082|2017|Mary Shelley
+7218518|2018|Pad Man
+3385524|2018|Stan & Ollie
+0095243|1988|Gorillas in the Mist
+0071746|1974|Lenny
+5302918|2023|NYAD
+26743414|2024|Monsieur Aznavour
+0168122|1999|Pirates of Silicon Valley
+0426578|2005|Sophie Scholl: The Final Days
+5816682|2017|Victoria & Abdul
+0052738|1959|The Diary of Anne Frank
+2080374|2015|Steve Jobs
+37042085|2026|Elize: Shadows of a Woman
+0449994|2008|Jodhaa Akbar
+0110116|1994|Immortal Beloved
+0106770|1993|Dragon: The Bruce Lee Story
+0099266|1990|My Mother's Castle
+2018079|2013|Jappeloup
+6394270|2019|Bombshell
+0080549|1980|Coal Miner's Daughter
+6704776|2018|The Photographer of Mauthausen
+0168786|2002|Antwone Fisher
+5437928|2018|Colette
+12193804|2022|Whitney Houston: I Wanna Dance with Somebody
+0108551|1993|What's Love Got to Do with It
+8368368|2024|The Apprentice
+0050974|1957|Sissi: The Fateful Years of an Empress
+1132623|2010|You Don't Know Jack
+6141246|2019|The Aeronauts
+5286444|2016|Neerja
+0049762|1956|Sissi: The Young Empress
+7983894|2020|Ammonite
+2167266|2013|Tracks
+4950110|2016|I'm Not Ashamed
+0055047|1961|King of Kings
+2304771|2013|Mandela: Long Walk to Freedom
+4645330|2016|Denial
+6113488|2017|The Case for Christ
+0120684|1998|Gods and Monsters
+12536294|2021|Spencer
+3152602|2014|Leopardi
+1416801|2011|Kill the Irishman
+1666185|2017|All Eyez on Me
+4669296|2018|Lords of Chaos
+1355631|2016|The Infiltrator
+3541262|2014|The Admiral: Roaring Currents
+0318590|2004|Cazuza: Time Doesn't Stop
+3263946|2019|Trial by Fire
+4666726|2016|Christine
+1742044|2014|Jersey Boys
+1329457|2010|Gainsbourg: A Heroic Life
+2140507|2018|The Current War
+0082979|1981|Reds
+10618286|2020|Mank
+2473602|2014|Get On Up
+0108101|1993|Shadowlands
++0108052 0099685 0253474 2119532 0993846 4846340 15398776 0264464 1950186 3741834 0080678 0790636 0454921 0081398 2980516 1485796 7121252 0463998 1504320 0107207 5074352 0166896 0824747 0060107 7349662 0352248 5580036 2179136 0083987 0093389 9071322 1285016 1596363 1091191 0104797 0070666 0195685 1809398 0964517 4555426 3513548 0221027 1023490 1024648 0455590 21064584 2140373 0369702 0174856 4172430 0097937 0066206 0338751 5093026 2431286 0103939 1730768 0092593 4276820 4209788 0086197 7984766 0995868 0125664 3499096 0316465 4669788 1083452 3521126 3077214 3203606 3322364 0108002 5431890 3569230 4882376 0092675 21867434 4899370 12226632 7160372 2481498 4686844 4190530 1226271 5827916 0096969 0388980 11242162 0379725 8526872 4341582 3361792 5089786 0317648 6513120 5727282 6679794 3977462 11729298 5112584 4595882 0469903 3920820 0248667 4622512 1152836 0892255 1620935 1596345 0117039 1100089 0099763
+#Sci-Fi
+12042730|2026|Project Hail Mary
+1375666|2010|Inception
+0133093|1999|The Matrix
+15239678|2024|Dune: Part Two
+0062622|1968|2001: A Space Odyssey
+0107290|1993|Jurassic Park
+0017136|1927|Metropolis
+1798709|2013|Her
+1160419|2021|Dune
+3659388|2015|The Martian
+31227572|2025|Predator: Badlands
+3420504|2021|Finch
+2543164|2016|Arrival
+1631867|2014|Edge of Tomorrow
+0499549|2009|Avatar
+1856101|2017|Blade Runner 2049
+13654226|2025|The Gorge
+0063442|1968|Planet of the Apes
+0119116|1997|The Fifth Element
+0470752|2015|Ex Machina
+0093773|1987|Predator
+0289879|2004|The Butterfly Effect
+1757678|2025|Avatar: Fire and Ash
+2779318|2013|Doctor Who: The Day of the Doctor
+0119177|1997|Gattaca
+0083866|1982|E.T. the Extra-Terrestrial
+18259086|2024|Sonic the Hedgehog 3
+0756683|2007|The Man from Earth
+5034838|2021|Godzilla vs. Kong
+1136608|2009|District 9
+2884206|2014|I Origins
+9777666|2021|The Tomorrow War
+0796366|2009|Star Trek
+0118884|1997|Contact
+2397535|2014|Predestination
+12037194|2024|Furiosa: A Mad Max Saga
+0181689|2002|Minority Report
+15940132|2026|War Machine
+2103281|2014|Dawn of the Planet of the Apes
+0073629|1975|The Rocky Horror Picture Show
+0945513|2011|Source Code
+0075860|1977|Close Encounters of the Third Kind
+0379786|2005|Serenity
+15047880|2026|Disclosure Day
+0437086|2019|Alita: Battle Angel
+3794354|2020|Sonic the Hedgehog
+1392170|2012|The Hunger Games
+0480249|2007|I Am Legend
+2351310|2013|The Flu
+0096256|1988|They Live
+0043456|1951|The Day the Earth Stood Still
+1454468|2013|Gravity
+0117731|1996|Star Trek: First Contact
+4262980|2016|Shin Godzilla
+0272152|2001|K-PAX
+1536537|2017|What Happened to Monday
+5090568|2023|Transformers: Rise of the Beasts
+0212720|2001|A.I. Artificial Intelligence
+0092007|1986|Star Trek IV: The Voyage Home
+4500922|2018|Maze Runner: The Death Cure
+11655566|2025|Lilo & Stitch
+0112682|1995|The City of Lost Children
+0049223|1956|Forbidden Planet
+0238380|2002|Equilibrium
+8851148|2022|The In Between
+11389872|2024|Kingdom of the Planet of the Apes
+13539646|2023|The Wandering Earth II
+0343818|2004|I, Robot
+11858890|2023|The Creator
+0086567|1983|WarGames
+1663662|2013|Pacific Rim
+8228288|2019|The Platform
+3922818|2017|The Space Between Us
+0448134|2007|Sunshine
+2463208|2022|The Adam Project
+27369017|2026|Hope
+26342662|2025|M3GAN 2.0
+31050594|2026|Mercy
+0060390|1966|Fahrenheit 451
+1706620|2013|Snowpiercer
+0102975|1991|Star Trek VI: The Undiscovered Country
+1341338|2026|Good Luck, Have Fun, Don't Die
+10545296|2023|The Hunger Games: The Ballad of Songbirds & Snakes
+1371111|2012|Cloud Atlas
+0046672|1954|20,000 Leagues Under the Sea
+0418279|2007|Transformers
+0414993|2006|The Fountain
+0089092|1985|Enemy Mine
+0134847|2000|Pitch Black
+1343727|2012|Dredd
+27165187|2026|The End of Oak Street
+0120902|1998|The X-Files
+0120591|1998|Armageddon
+0066769|1971|The Andromeda Strain
+1951265|2014|The Hunger Games: Mockingjay - Part 1
+0091059|1986|Flight of the Navigator
+0123755|1998|Cube
+0070723|1973|Soylent Green
+7638348|2021|Boss Level
+12299608|2025|Mickey 17
+1385826|2011|The Adjustment Bureau
+0088172|1984|Starman
+0096251|1989|Tetsuo: The Iron Man
+1439572|2011|Perfect Sense
+1650062|2011|Super 8
+2436386|2015|Project Almanac
+1990314|2012|Robot & Frank
+9495224|2018|Black Mirror: Bandersnatch
+0286106|2002|Signs
+0087803|1984|Nineteen Eighty-Four
+4046784|2015|Maze Runner: The Scorch Trials
+0369610|2015|Jurassic World
+1483013|2013|Oblivion
+0910554|2009|Frequently Asked Questions About Time Travel
+0070707|1973|Sleeper
+6292852|2019|I Am Mother
+8060328|2020|Invasion
+3741700|2019|Godzilla: King of the Monsters
+8781414|2019|Freaks
+0046534|1953|The War of the Worlds
+1549572|2011|Another Earth
+2239822|2017|Valerian and the City of a Thousand Planets
+1446714|2012|Prometheus
+0091949|1986|Short Circuit
+0106912|1993|Fire in the Sky
+0084827|1982|Tron
+4006302|2018|Level 16
+1731141|2013|Ender's Game
+0088933|1985|Cocoon
+11097384|2024|Spaceman
+7605074|2019|The Wandering Earth
+0319262|2004|The Day After Tomorrow
+6341832|2021|Oxygen
+14856980|2024|Atlas
+0088170|1984|Star Trek III: The Search for Spock
+0296572|2004|The Chronicles of Riddick
+8041270|2022|Jurassic World Dominion
+0074812|1976|Logan's Run
+2106651|2016|Spectral
+0435651|2014|The Giver
+3778644|2018|Solo: A Star Wars Story
+0087597|1984|The Last Starfighter
+1535108|2013|Elysium
+2076822|2021|Chaos Walking
+4881806|2018|Jurassic World: Fallen Kingdom
+6654210|2021|Infinite
+2669336|2014|Time Lapse
+11905962|2020|Sputnik
++22084616 4154796 0078748 0066921 0848228 0338013 0083658 2015381 6791350 0079944 0485947 0371746 3896198 0114746 0206634 14230458 0088846 23289160 1182345 0069293 0099088 0063350 0091064 8332922 0145487 35538033 0077402 1270798 5950044 3775086 0118929 20969586 3450958 0074486 0026138 12300742 0049366 0024184 0186151 0433035 0086541 2866360 0101700 0078346 18412256 17526714 1527186 0478970 1051906 0077745 11286314 0177789 1179933 8760708 0089885 0139809 0884328 26584495 0114558 0480669 10676052 1706593 0094012 1270797 10954984 10374610 0094761 5688932 9032400 10731256 7097896 0070909 0390384 0081573 0100758 32268156 14509110 1634106 0081455 16366836 0078908 0080360 13433802 5500218 0119081 24871974 0439572 9362930 8879928 0133751 0087995 3385516
+#Fantasy
+0167260|2003|The Lord of the Rings: The Return of the King
+0120689|1999|The Green Mile
+0120737|2001|The Lord of the Rings: The Fellowship of the Ring
+0167261|2002|The Lord of the Rings: The Two Towers
+0038650|1946|It's a Wonderful Life
+1201607|2011|Harry Potter and the Deathly Hallows: Part 2
+0304141|2004|Harry Potter and the Prisoner of Azkaban
+33764258|2026|The Odyssey
+0050976|1957|The Seventh Seal
+0241527|2001|Harry Potter and the Philosopher's Stone
+2194499|2013|About Time
+0325980|2003|Pirates of the Caribbean: The Curse of the Black Pearl
+0330373|2005|Harry Potter and the Goblet of Fire
+26743210|2025|How to Train Your Dragon
+0926084|2010|Harry Potter and the Deathly Hallows: Part 1
+0295297|2002|Harry Potter and the Chamber of Secrets
+0099487|1990|Edward Scissorhands
+0319061|2003|Big Fish
+0417741|2009|Harry Potter and the Half-Blood Prince
+0373889|2007|Harry Potter and the Order of the Phoenix
+0421715|2008|The Curious Case of Benjamin Button
+1170358|2013|The Hobbit: The Desolation of Smaug
+1753383|2017|A Dog's Purpose
+0032138|1939|The Wizard of Oz
+17490712|2026|Mortal Kombat II
+1312221|2025|Frankenstein
+0058331|1964|Mary Poppins
+0093191|1987|Wings of Desire
+8116428|2018|Along with the Gods: The Last 49 Days
+1655441|2015|The Age of Adaline
+0067992|1971|Willy Wonka & the Chocolate Factory
+0903624|2012|The Hobbit: An Unexpected Journey
+0383574|2006|Pirates of the Caribbean: Dead Man's Chest
+0460791|2008|The Fall
+0024216|1933|King Kong
+2310332|2014|The Hobbit: The Battle of the Five Armies
+0119643|1998|Meet Joe Black
+3183660|2016|Fantastic Beasts and Where to Find Them
+2906216|2023|Dungeons & Dragons: Honor Among Thieves
+0250223|2002|Asterix & Obelix: Mission Cleopatra
+0449088|2007|Pirates of the Caribbean: At World's End
+0083922|1982|Fanny and Alexander
+0113670|1995|A Little Princess
+0443543|2006|The Illusionist
+4777008|2019|Maleficent: Mistress of Evil
+0113497|1995|Jumanji
+0486655|2007|Stardust
+3416532|2016|A Monster Calls
+0308644|2004|Finding Neverland
+5580390|2017|The Shape of Water
+0099653|1990|Ghost
+2222042|2020|Love and Monsters
+0042546|1950|Harvey
+5117876|2017|Descendants 2
+0162661|1999|Sleepy Hollow
+1979319|2012|Rurouni Kenshin Part I: Origins
+0088323|1984|The NeverEnding Story
+0117008|1996|Matilda
+0120889|1998|What Dreams May Come
+0363771|2005|The Chronicles of Narnia: The Lion, the Witch and the Wardrobe
+0101765|1991|The Double Life of Véronique
+4849438|2017|Bāhubali 2: The Conclusion
+0108071|1993|The Secret Garden
+27419466|2026|Moana
+7026672|2018|Every Day
+15486810|2023|Teen Wolf: The Movie
+1714915|2013|Only Lovers Left Alive
+1587310|2014|Maleficent
+3440298|2015|Descendants
+0038348|1946|Beauty and the Beast
+12908150|2025|The Life of Chuck
+0054387|1960|The Time Machine
+0081534|1980|Somewhere in Time
+6139732|2019|Aladdin
+0316396|2003|Peter Pan
+6752992|2018|Happy as Lazzaro
+0380510|2009|The Lovely Bones
+0076162|1977|House
+0120616|1999|The Mummy
+0107120|1993|Hocus Pocus
+11138512|2022|The Northman
+7270808|2021|Freaks Out
+0097351|1989|Field of Dreams
+0293429|2021|Mortal Kombat
+0083791|1982|The Dark Crystal
+6166392|2023|Wonka
+2771200|2017|Beauty and the Beast
+6265828|2017|A Ghost Story
+0410297|2006|The Lake House
+10187208|2021|A Boy Called Christmas
+0445922|2007|Across the Universe
+0427340|2026|Masters of the Universe
+0106220|1993|Addams Family Values
+0096446|1988|Willow
+6878820|2018|Z-O-M-B-I-E-S
+1691916|2017|Before I Fall
+0452694|2009|The Time Traveler's Wife
+5822648|2016|A Cinderella Story: If the Shoe Fits
+13452446|2024|Damsel
+11080108|2021|The Map of Tiny Perfect Things
+0057197|1963|Jason and the Argonauts
+3260022|2014|Sapphire Blue
+3040964|2016|The Jungle Book
+5884052|2019|Pokémon Detective Pikachu
+0089457|1985|Ladyhawke
+7975244|2019|Jumanji: The Next Level
+12838766|2021|Space Sweepers
+2049403|2024|Beetlejuice Beetlejuice
+1262426|2024|Wicked
+1462769|2012|The Odd Life of Timothy Green
+15318872|2022|Werewolf by Night
+0320691|2003|Underworld
+2076220|2012|Holy Motors
+0758742|2006|Death Note
+0461770|2007|Enchanted
+1935859|2016|Miss Peregrine's Home for Peculiar Children
+0100944|1990|The Witches
+0095655|1988|Moonwalker
+0102057|1991|Hook
+2283362|2017|Jumanji: Welcome to the Jungle
+0082348|1981|Excalibur
+4123430|2018|Fantastic Beasts: The Crimes of Grindelwald
+0473444|2006|Curse of the Golden Flower
+0114168|1995|Powder
+1661199|2015|Cinderella
+0091203|1986|Highlander
+11152168|2024|IF
+0110005|1994|Heavenly Creatures
+8265928|2019|Love at Second Sight
+4566758|2020|Mulan
+0332136|2004|If Only
+0170016|2000|How the Grinch Stole Christmas
+0120632|1998|City of Angels
+0354899|2006|The Science of Sleep
+9198364|2022|Three Thousand Years of Longing
+0082198|1982|Conan the Barbarian
+0104070|1992|Death Becomes Her
+2418558|2013|Ruby Red
+0120791|1998|Practical Magic
+4960934|2016|Emerald Green
+0337563|2004|13 Going on 30
+0082186|1981|Clash of the Titans
+2328678|2022|The King's Daughter
+2125435|2012|Beasts of the Southern Wild
+0315327|2003|Bruce Almighty
+0365830|2006|Tenacious D in The Pick of Destiny
+0093493|1987|Mannequin
+0119528|1997|Liar Liar
+0096061|1988|Scrooged
+0219854|2000|The Kid
+27543578|2025|Good Fortune
+0110527|1994|Miracle on 34th Street
+0319343|2003|Elf
+0416236|2008|The Spiderwick Chronicles
+0396752|2005|Nanny McPhee
+0062803|1968|Chitty Chitty Bang Bang
+0472160|2006|Penelope
+3447590|2022|Roald Dahl's Matilda the Musical
+1790809|2017|Pirates of the Caribbean: Dead Men Tell No Tales
+8085790|2019|Little
+8079248|2019|Yesterday
+1014759|2010|Alice in Wonderland
+13406136|2022|The Princess
+0499448|2008|The Chronicles of Narnia: Prince Caspian
++12361974 0271383 0457430 0246578 0071853 0093779 0107048 1757678 0087332 1605783 0109506 9376612 0013442 1211837 0092991 7984734 0120601 0087814 0110148 0056732 0094721 0396171 4513678 0096895 0870154 0360486 9419884 0451279 0091369 1191111 0112817 0101700 0094737 0106308 0087363 0286112 0120789 0089853 21192142 0068361 5606664 0256009 31434030 0165832 0101272 0112682 7556122 0108500 0110475 4263482 11909878 1839492 0448115 0103776 0862856 0425123 1517268 0110074 0120655 2935622 0046672 1477834 0096764 0210070 0800369 0411477 4028464 5040012 5688932 0115963 0093629 0167190 0478304 1001520 1740707 13521006
+#Mystery
+0033467|1941|Citizen Kane
+0051201|1957|Witness for the Prosecution
+1305806|2009|The Secret in Their Eyes
+0032976|1940|Rebecca
+5284492|2016|Sherlock: The Abominable Bride
+32565993|2026|The Sheep Detectives
+7668870|2018|Searching
+0074119|1976|All the President's Men
+0046478|1953|Ugetsu
+2762506|2019|Bacurau
+14641788|2022|Enola Holmes 2
+0988045|2009|Sherlock Holmes
+0049470|1956|The Man Who Knew Too Much
+7282468|2018|Burning
+1219289|2011|Limitless
+0069281|1972|Sleuth
+1790864|2014|The Maze Runner
+10855768|2023|Missing
+7846844|2020|Enola Holmes
+10530176|2020|The Call
+1515091|2011|Sherlock Holmes: A Game of Shadows
+0053619|1960|L'Avventura
+8108198|2018|Andhadhun
+0048728|1955|To Catch a Thief
+0038109|1945|Spellbound
+0025878|1934|The Thin Man
+3704050|2015|Remember
+13229894|2022|God's Crooked Lines
+1964624|2012|In the House
+3531824|2016|Nerve
+0376968|2003|The Return
+0073540|1975|Picnic at Hanging Rock
+13721828|2022|The Witch: Part 2. The Other One
+0105151|1992|The Player
+0077413|1978|Death on the Nile
+2404461|2013|The Past
+0058586|1964|A Shot in the Dark
+0073580|1975|The Passenger
+0326977|2003|I'm Not Scared
+0118607|1997|Amistad
+15552142|2024|Caddo Lake
+0058567|1964|Blood and Black Lace
+1464335|2022|Uncharted
+2438644|2013|The Keeper of Lost Causes
+6916362|2018|The Purity of Vengeance
+1808454|2011|Suicide Room
+0048750|1955|The Trouble with Harry
+3697626|2014|A Hard Day
+7095482|2018|The Realm
+0810827|2006|Death Note: The Last Name
++0114369 0054215 0047396 0482571 1130884 0364569 0209144 0052357 0084787 0062622 4857264 0167404 1255953 2267998 8946378 0042876 0071315 0166924 3460252 0246578 0119488 33100314 0327056 1877830 0041959 2543164 5052448 0114746 32612507 0230600 0111495 0119174 0443706 7057496 0069293 0090756 0824747 0258463 23736044 0033870 0052561 1216496 0095647 0046911 0118971 0120663 0073582 0440963 0116922 0117571 0387564 1189073 17009710 0056923 5362988 0118884 0091605 0260991 1568346 0061811 0105665 0409459 9411972 0076786 0071360 0945513 0038355 0083922 7784604 6908274 0074811 7069210 0765443 1937149 5215952 0037008 0118929 0452623 1590089 0123948 4572792 0036342 27802490 0099871 0111507 1149362 1038988 26581740 0162661 9639470 0082085 0104348 27543632 0086541 0217869 0030341 12477480 0309698 8772262 14364480 5886440 10341034 0068699 0440803 0272152 0088930 1536537 0070334 0096163 0060176 0373469 0113409 0055018 0073802 1772250 0026029 0036855 9701940 21807222 0107507 8119752 0138704 4263482 11564570 0040525 0071877 0092563 0109642 1966604 0057427 5715874 9619824 9701942 0139809 0365376 7068946 27369017 0103772 0058329 5109784 26657236 0074937 0023649 0088993 3864056 0034248 0387131 36491653 0065143 3253930 6079516 1922777 0387898 15791034 1767354 0758742 1034415 27165187 2704998 0228786 0120902 3289956 0460829 2316411 0259711 6571548 6628394 0123755 5774450 0118771 0070723 11390036 1772264 2024469 13446168 0366627 35222590 1650062 0080661 1139328 0145681 4960934 0283832 4273800 0473705 1228987 0055830 9495224 0382625 8542964
+#History
+0056058|1962|Harakiri
+0086879|1984|Amadeus
+5116302|2019|Togo
+0089881|1985|Ran
+0052618|1959|Ben-Hur
+1398426|2015|Straight Outta Compton
+0472043|2006|Apocalypto
+6878038|2017|A Taxi Driver
+0245844|2002|The Count of Monte Cristo
+8178634|2022|RRR
+5083738|2018|The Favourite
+1073510|2009|Prayers for Bobby
+0054331|1960|Spartacus
+8093700|2022|The Woman King
+0346336|2003|The Best of Youth
+29567915|2025|Nuremberg
+15301048|2022|Argentina 1985
+0401383|2007|The Diving Bell and the Butterfly
+0080979|1980|Kagemusha
+0217505|2002|Gangs of New York
+0053976|1960|The Virgin Spring
+5311542|2018|Never Look Away
+1707386|2012|Les Misérables
+1020072|2014|Selma
+36943034|2025|The Voice of Hind Rajab
+0068182|1972|Aguirre, the Wrath of God
+3721954|2016|Maudie
+1606384|2011|My Way
+0048473|1955|Pather Panchali
+20561198|2023|The Promised Land
+1289403|2018|The Guernsey Literary & Potato Peel Pie Society
+2076298|2019|Ip Man 4: The Finale
+11809034|2021|Rurouni Kenshin: The Final
+2101473|2013|The Physician
+0120102|1997|Seven Years in Tibet
+21940010|2023|A Million Miles Away
+0067108|1971|Delusions of Grandeur
+0099334|1990|Cyrano de Bergerac
+5797184|2020|Escape from Pretoria
+36983905|2026|The Uprising
+0110932|1994|Quiz Show
+0089755|1985|Out of Africa
+5029608|2016|Frantz
+0475276|2006|United 93
+7388562|2018|Paul, Apostle of Christ
+10236164|2024|The Girl with the Needle
+7125774|2018|Balloon
+6398184|2019|Downton Abbey
+0318411|2002|The Magdalene Sisters
+3202202|2015|Palm Trees in the Snow
+7201846|2018|Cyrano, My Love
+4807408|2019|The Best of Enemies
+16425284|2023|Mixed by Erry
+10505316|2021|Lost Illusions
+2398149|2019|An Officer and a Spy
+12789558|2021|Belfast
+0051994|1958|A Night to Remember
+7278824|2019|The First King
+1023114|2010|The Way Back
+0433383|2005|Good Night, and Good Luck.
+0060665|1966|A Man for All Seasons
+1186830|2009|Agora
+6938828|2018|At Eternity's Gate
+5151570|2022|Mrs. Harris Goes to Paris
+0056937|1963|Cleopatra
+0329575|2003|Seabiscuit
+0026752|1935|Mutiny on the Bounty
++0108052 0120815 6966692 2119532 4846340 15398776 2084970 1950186 0112573 0080678 2024544 0091251 0082096 0790636 0056172 0072684 16277242 0081398 1895587 0914798 0363163 1504320 0094226 21800162 1220719 4916630 0050212 7533152 0395169 31514146 0049833 0019254 1070874 1302006 12758060 14961016 0055031 0397535 0072443 3841424 0050613 0393162 0060107 5013056 7349662 9620288 0102138 0058946 8105234 0352248 0112384 12530246 0083987 0120094 0132477 0093389 0265086 1649419 8404614 0104797 0215750 13097932 0120863 3704428 0092965 0109707 0028950 5537002 1386932 5461944 4244994 4555426 3829920 3513548 0097441 0104691 0015648 0412080 0052893 21064584 0056197 0238891 1278469 2140373 1568911 2381111 3263904 0066206 9170516 1382725 0187393 16419074 6316138 6262770 24458622 5177114 1057500 1730768 0053114 4276820 9784798 4005402 0087553 1013753 32547691 0086197 7984766 1410063 3499096 13389730 5390504 3774114 0870111 4669788 0056241 0385726 8633462 1083452 0490215 0408306 1276419 0277434 0127536 3077214 0066993 4648786 6924650 1213641 0787524 8745676 0108002 0986233 5431890 0283509 4882376 28553375 11547520 6294822 21867434 12226632 0108211 0075784 0097027 7160372 1441953 0058777 0169102 8820590 0181536 4686844 3488710 4190530 5932728 1226271 2888046 0962736 5827916 0119683 8051894 8368512 5478478 7280898 0425637 0085933 0118607 11198810 7925800 0266425 0055798 0066473 0864761 1326972 0349825
+#Romance
+6472976|2019|Five Feet Apart
+11316854|2020|Gabriel's Inferno
+5726616|2017|Call Me by Your Name
+13535454|2020|Gabriel's Inferno: Part II
+0332280|2004|The Notebook
+0817177|2010|Flipped
+4614584|2022|Purple Hearts
+13535456|2020|Gabriel's Inferno: Part III
+1638002|2014|Love, Rosie
+1924396|2013|The Best Offer
+21909764|2023|My Fault
+15340724|2022|20th Century Girl
+1648216|2010|Three Steps Above Heaven
+0108550|1993|What's Eating Gilbert Grape
+0061722|1967|The Graduate
+3907584|2020|All the Bright Places
+0076085|1977|A Special Day
+1517451|2018|A Star Is Born
+0446029|2010|Scott Pilgrim vs. the World
+0423866|2004|3-Iron
+0203009|2001|Moulin Rouge!
+0040725|1948|The Red Shoes
+2402927|2015|Carol
+0112913|1995|Fallen Angels
+2209418|2013|Before Midnight
+0054248|1960|Rocco and His Brothers
+0054130|1961|La Notte
+0190332|2000|Crouching Tiger, Hidden Dragon
+1499666|2009|Castaway on the Moon
+4103724|2018|Forever My Girl
+5635086|2017|God's Own Country
+22526100|2026|The Love Hypothesis
+0092890|1987|Dirty Dancing
+0120631|1998|EverAfter
+10370710|2021|The Worst Person in the World
+1129423|2008|Fireproof
+2617828|2013|Free Fall
+1981677|2012|Pitch Perfect
+0118843|1998|Black Cat, White Cat
+0037558|1945|Brief Encounter
+6543652|2018|Cold War
+3318220|2014|Boys
+0069762|1973|Badlands
+0907657|2007|Once
+0067093|1971|Fiddler on the Roof
+0182789|1999|Bicentennial Man
+1071358|2008|Another Cinderella Story
+0067328|1971|The Last Picture Show
+0118845|1997|Happy Together
+1980929|2014|Begin Again
+0120783|1998|The Parent Trap
+1294226|2010|The Last Song
+0029843|1938|The Adventures of Robin Hood
+0068327|1972|Cabaret
+0293508|2004|The Phantom of the Opera
+13139228|2022|My Policeman
+10457128|2020|Summer of 85
+0032599|1940|His Girl Friday
+0293715|2001|My Sassy Girl
+3374966|2013|The Mafia Kills Only in Summer
+2350496|2013|The Lunchbox
+0092099|1986|Top Gun
+0031885|1939|The Rules of the Game
+8652728|2019|Waves
+0446755|2006|The Painted Veil
++0109830 0112870 0095765 0027977 0338013 0034583 0052357 4016934 0414387 0021749 0053604 0045152 0053291 0118694 0120338 2674426 0211915 8613070 6598238 3783958 5164432 0112471 2194499 0268978 1798709 1478839 3281548 2980516 0031381 0109424 0388795 0485947 0099487 1010048 10375624 0381681 10366460 1188996 0046250 4799066 3544112 0281358 0093779 0032976 1748122 0107048 0075686 10172266 13654226 0421715 0047296 0111495 0017925 2582846 0147800 14230458 3846674 0079522 0783233 0054698 13238346 0112579 9784456 0110877 2726560 0397535 0025316 1602620 14905854 0033045 1605783 0038787 0093191 1702014 1125849 0352248 1655441 0108399 0018773 0100405 0056923 0103874 0358273 0018455 0976051 0098635 0335266 1563738 0035446 1972779 9411972 1655442 1343092 0077631 0119643 0119822 0054997 0441909 11365186 1797504 0287467 10676012 1022603 4226388 0053472 0416320 0110322 0067185 0059113 0052893 0421994 1570728 0245574 9484998 0102426 9779516 0036868 5311542 0047437 14463484 0114388 0486655 5776858 0095250 0120679 0125439 5580390 1650048 0099653 0061735 5462602 2205697 0032904 2381111 1440292 0077405 0029947 0115751 0055032 0420223 0112697 0107822 4682786 1606389 0107943 1041829 1045658 1289403 0042593 0120889 0073312 12477480 5001718 0053619 0089853 3799232 21192142 1327194 0114887 1702439 7026672 0344510 0431308 1714915 0048728 31434030 1315981 1126591 0058450 0309987 0055614 0805564 0314331 0113627 0416508 4126476 0159097 8623904 0084805 0060522 0038348 5716464 9466114 0364517 0457939 0081534 3797868 0110367 6139732 0043265 0038559 1937264 0061395
+#Family
+2543472|2017|Wonder
+0114709|1995|Toy Story
+28650488|2026|The Super Mario Galaxy Movie
+1028532|2009|Hachi: A Dog's Tale
+1756855|2026|Coyote vs. Acme
+2245084|2014|Big Hero 6
+8385474|2019|A Dog's Journey
+0101414|1991|Beauty and the Beast
+0059742|1965|The Sound of Music
+3521164|2016|Moana
+6718170|2023|The Super Mario Bros. Movie
+0099785|1990|Home Alone
+2448374|2013|The Wizards Return: Alex vs. Alex
+0089218|1985|The Goonies
+1979376|2019|Toy Story 4
+8022928|2019|Descendants 3
+7504726|2020|The Call of the Wild
+4468740|2017|Paddington 2
+12412888|2022|Sonic the Hedgehog 2
+2872518|2017|The Shack
+0118849|1997|Children of Heaven
+0426931|2007|August Rush
+0398808|2007|Bridge to Terabithia
+0138749|2000|The Road to El Dorado
+9427166|2019|Father There Is Only One
+0104940|1992|The Muppet Christmas Carol
+30017619|2025|The Bad Guys 2
+6495056|2023|Migration
+4257926|2016|Miracles from Heaven
+4575576|2018|Christopher Robin
+1369845|2009|Wizards of Waverly Place: The Movie
+0107614|1993|Mrs. Doubtfire
+2097298|2015|McFarland, USA
+13186482|2024|Mufasa: The Lion King
+0970179|2011|Hugo
+7616798|2019|A Dog's Way Home
+0822832|2008|Marley & Me
+0478566|2006|Those Happy Days
+1109624|2014|Paddington
+6105098|2019|The Lion King
+0332379|2003|The School of Rock
+0085334|1983|A Christmas Story
+2990140|2018|The Christmas Chronicles
+0039628|1947|Miracle on 34th Street
+0367594|2005|Charlie and the Chocolate Factory
+0042332|1950|Cinderella
+0416212|2008|The Secret Life of Bees
+0076363|1977|The Many Adventures of Winnie the Pooh
+0230011|2001|Atlantis: The Lost Empire
+0462538|2007|The Simpsons Movie
+10816484|2020|18 Presents
+2397461|2021|Clifford the Big Red Dog
+0940709|2008|CJ7
+7488208|2020|Over the Moon
+8096832|2019|Lady and the Tramp
+0034492|1942|Bambi
+14362112|2023|Trolls Band Together
+1623288|2012|ParaNorman
+8912936|2022|DC League of Super-Pets
+1725929|2010|Barbie: A Fashion Fairytale
+1092053|2007|Barbie as the Island Princess
+13320662|2022|Slumberland
+0837562|2012|Hotel Transylvania
+1484922|2009|Barbie and the Three Musketeers
+0033563|1941|Dumbo
+1610301|2010|Barbie in A Mermaid Tale
+0327137|2003|Secondhand Lions
+1690953|2013|Despicable Me 2
+0480345|2005|Barbie and the Magic of Pegasus
+6336356|2017|Mary and The Witch's Flower
+3369806|2015|Max
+4844148|2018|Mia and the White Lion
+3661394|2020|The One and Only Ivan
+9848626|2022|Hotel Transylvania: Transformania
+0481499|2013|The Croods
+6338498|2021|Vivo
+0084237|1982|The Last Unicorn
+0091149|1986|The Great Mouse Detective
+3858372|2015|Mune: Guardian of the Moon
+1192628|2011|Rango
+27155038|2023|Ruby Gillman, Teenage Kraken
+0338512|2004|Two Brothers
+0079588|1979|The Muppet Movie
+2452042|2015|The Peanuts Movie
+6685538|2023|Mavka: The Forest Song
+6900448|2018|Mirai
+0396555|2007|Meet the Robinsons
+0397313|2006|Eight Below
+1067106|2009|A Christmas Carol
+5113040|2019|The Secret Life of Pets 2
+0114148|1995|Pocahontas
+3606752|2017|Cars 3
+4191054|2015|Strange Magic
+0238414|1999|Mickey's Once Upon a Christmas
+2872750|2015|Shaun the Sheep Movie
+0383206|2003|Barbie of Swan Lake
+30795948|2024|A Little Something Extra
+0190641|1998|Pokémon: The First Movie
+0066817|1971|Bedknobs and Broomsticks
++0245429 29552248 0110357 29623480 2380307 0038650 0910970 4729430 2948372 0096283 29355505 1049413 2140203 2096673 0129167 0120762 0198781 4772188 0382932 0107688 0266543 0435761 5198068 2948356 26743210 0097814 6467266 12801262 0113824 0876563 1865505 2386490 0103639 3398268 0120363 12816348 0398286 7504818 10515852 3606888 32565993 1568921 27613895 4302938 2953050 0118617 19500164 5562070 1753383 0032138 0275847 5074352 15789038 0083866 0058331 0119282 2262227 1490017 0067992 0132477 0268380 0120855 1772341 2850386 4429160 0298148 0097757 10474606 0859594 0108037 0250223 6324278 0113670 8097030 0032455 0061852 0070608 0426955 2294629 0065421 4777008 0113497 0328880 0060345 1816518 3416532 4520988 0091369 5117876 0087538 0088323 0439123 0057546 2066832 0043274 0120783 0046183 13575806 0117008 3120408 1294226 0363771 1294138 0108071 0122735 0084649 0072901 27419466 3411444 6793580 5755238 0029583 3470600 0116583 0048280 6587640 1217213 0032910 3440298 0095489 1302011 2261287 17163970 1453405 11655566 0316396 2277860 1217209 0485601 0107120 0083791 6166392 2771200 10187208 0106220 0247638 5822648 0428803 0057197 3040964
+#Action
+0080684|1980|The Empire Strikes Back
+0047478|1954|Seven Samurai
+0172495|2000|Gladiator
+0076759|1977|Star Wars
+0103064|1991|Terminator 2: Judgment Day
+1745960|2022|Top Gun: Maverick
+0090605|1986|Aliens
+0082971|1981|Raiders of the Lost Ark
+0086190|1983|Return of the Jedi
+0434409|2006|V for Vendetta
+0861739|2007|Elite Squad
+0097576|1989|Indiana Jones and the Last Crusade
+1291584|2011|Warrior
+7599146|2023|Sound of Freedom
+0088247|1984|The Terminator
+1392190|2015|Mad Max: Fury Road
+26446278|2024|The Count of Monte Cristo
+1555149|2010|Elite Squad: The Enemy Within
+11866324|2022|Prey
+1677720|2018|Ready Player One
+1630029|2022|Avatar: The Way of Water
+3748528|2016|Rogue One: A Star Wars Story
+17009348|2023|Dogman
+0121766|2005|Star Wars: Episode III - Revenge of the Sith
+31193180|2025|Sinners
+6499752|2018|Upgrade
+9603212|2023|Mission: Impossible - Dead Reckoning Part One
+1951264|2013|The Hunger Games: Catching Fire
+4912910|2018|Mission: Impossible - Fallout
+0373074|2004|Kung Fu Hustle
+12593682|2022|Bullet Train
+1318514|2011|Rise of the Planet of the Apes
+0093870|1987|RoboCop
+0082694|1981|Mad Max 2
+1408101|2013|Star Trek Into Darkness
+0084726|1982|Star Trek II: The Wrath of Khan
+0100802|1990|Total Recall
+0087469|1984|Indiana Jones and the Temple of Doom
+0058150|1964|Goldfinger
+1074638|2012|Skyfall
+0070034|1973|Enter the Dragon
+0310775|2002|Sympathy for Mr. Vengeance
+0067023|1971|Duel
+2488496|2015|Star Wars: The Force Awakens
+30825738|2026|The Mandalorian and Grogu
+0119654|1997|Men in Black
+4919268|2024|Bad Boys: Ride or Die
+2381249|2015|Mission: Impossible - Rogue Nation
+0332452|2004|Troy
+0130827|1998|Run Lola Run
+6723592|2020|Tenet
+0090728|1986|Big Trouble in Little China
+0117500|1996|The Rock
+0822854|2007|Shooter
+0120201|1997|Starship Troopers
+0234215|2003|The Matrix Reloaded
+0320661|2005|Kingdom of Heaven
+7737786|2020|Greenland
+0120812|1998|Rush Hour
+0117060|1996|Mission: Impossible
+0272020|2001|The Last Castle
+0406816|2006|The Guardian
+0111282|1994|Stargate
+0082340|1981|Escape from New York
+14539740|2024|Godzilla x Kong: The New Empire
+1637688|2011|In Time
+0055928|1962|Dr. No
+4073790|2018|The Darkest Minds
+5433138|2021|F9
+0116629|1996|Independence Day
+1951266|2015|The Hunger Games: Mockingjay - Part 2
+1840309|2014|Divergent
++0468569 1375666 22084616 0133093 4154756 0086250 0848228 12361974 0266697 33764258 10872600 34610311 2015381 0378194 3315342 1345836 0095016 7888964 34385135 0089881 16311594 6019206 5700672 1979320 31227572 0371746 6710474 10366206 1220719 1843866 1631867 1431045 0499549 0472043 0119116 3501632 4873118 0325710 0381061 10208198 0093773 6263850 0425112 1877832 0080120 1535109 0139654 5463162 17490712 18259086 0083944 0258463 2911666 5034838 8178634 3498820 0109506 0446029 2265171 5013056 9376612 3890160 32357218 9777666 0106977 0440963 3397884 1527788 0108358 6146586 0796366 0328107 0108399 0936501 6334354 2179136 6320628 12037194 8093700 0145487 0265086 1091191 1825683 0498380 12412888 0316654 0181689 4425200 15940132 2310332 2250912 1899353 2103281 0409459 0066999 7458762 0067116 1386932 0372183 1798684 6048922 0054047 1270798 2382320 0099810 0067355 2395427 0379786 0455944 0446059 12263384 0437086 0093409 0112864 3775086 14846026 3794354 8936646 0988045 0096256 1596343 0096895 4172430 20969586 15314262 17024450 0360486 9419884 0451279 2820852 1790864 0117731 7181546 0433035 0144117 1515091 0111257 2076298 0286112 4262980 3480822 1250777 1229238 0078346 0102685 19864802 9603208 1502397 0464913 12003946 0112740 0092099 1638355 10620868 0111503 0363547 16431870 0277434 4500922 0290334 0368909 0113118 0120660 0119094 0120768 7556122 0116367 0238380 3344680 0120903 0458339 0232500 0097733 0100263 0120616 0057076 4572514 11138512 0293429 0343818 0092675 11858890 0099423 9114286 1663662 0448115 0427340 32642706 1167660 1300854 0103776 2888046 5433140 26342662 1615160 1343097 1276104 5052474 31434639 1706620 0102975 0122690 1032755 1684562 13452446 2312718 10545296 5177120
+#Adventure
+0816692|2014|Interstellar
+0088763|1985|Back to the Future
+0096874|1989|Back to the Future Part II
+0015864|1925|The Gold Rush
+0162222|2000|Cast Away
+7160070|2017|Along with the Gods: The Two Worlds
+4698684|2016|Hunt for the Wilderpeople
+0454876|2012|Life of Pi
+0299977|2002|Hero
+0096754|1989|The Abyss
+0190590|2000|O Brother, Where Art Thou?
+3967856|2017|Okja
+0359950|2013|The Secret Life of Walter Mitty
+0091530|1986|The Mission
+10720352|2024|Arthur the King
+0068473|1972|Deliverance
+0385004|2004|House of Flying Daggers
+0838221|2007|The Darjeeling Limited
+1436045|2010|13 Assassins
+0362270|2004|The Life Aquatic with Steve Zissou
+0363226|2003|Zatoichi
+0898367|2009|The Road
+0127357|1998|Who Am I?
+0064276|1969|Easy Rider
+0069113|1972|The Poseidon Adventure
+0360717|2005|King Kong
+0113189|1995|GoldenEye
+0102798|1991|Robin Hood: Prince of Thieves
+14948432|2024|Red One
+0183790|2001|A Knight's Tale
+0107131|1993|Homeward Bound: The Incredible Journey
+5884796|2023|Plane
+1674782|2025|Karate Kid: Legends
+2719848|2015|Everest
+0110478|1994|Maverick
+0311289|2003|Holes
+0339291|2004|Lemony Snicket's A Series of Unfortunate Events
+0106246|1993|Alive
+6806448|2019|Fast & Furious Presents: Hobbs & Shaw
+0119051|1997|The Edge
+12672536|2023|The Three Musketeers: D'Artagnan
+2660888|2016|Star Trek Beyond
+0096928|1989|Bill & Ted's Excellent Adventure
++12042730 0167260 0120737 0167261 0080684 4154756 4154796 0076759 15239678 1201607 12361974 0304141 0107290 33764258 10872600 0082971 0241527 0086190 6791350 5116302 0056172 0053125 0325980 0097576 0330373 1160419 0092005 0758758 0057115 0099348 0071853 0926084 0295297 8385474 0319061 0417741 0373889 6710474 1843866 1392190 26446278 1431045 3896198 0063442 0040897 3501632 7775622 1677720 1170358 1630029 7526136 1877832 1757678 1753383 0032138 3748528 0083866 0245844 0121766 3498820 0089218 9376612 9603212 1211837 1951264 4912910 7504726 0903624 0383574 6264654 6320628 0460791 4468740 1825683 12412888 0024216 0316654 2310332 2250912 3183660 0061578 0398808 1408101 0084726 0100802 0087469 2906216 2395427 0058150 0449088 1074638 14641788 1403865 5950044 1821549 2488496 0113497 0486655 30825738 1392170 0119654 3416532 0095250 2381249 0451279 2222042 4364194 0332452 4575576 0065207 0091369 0068182 0088323 5093026 7846844 0120669 0970179 0311113 0363771 1515091 0090728 7616798 3480822 0117500 5090568 2101473 0120201 1587310 0120102 1109624 1542344 3440298 0478970 6139732 0043265 2990140 0092007 0290334 0316396 0367594 0117060 0049223 0120903 0458339 2397461 0120616 11389872 0406816 11138512 0111282 0083791 14539740 13320662 0085995 3531824 0435625 9114286 3369806 0055928 0106611 1300854 4073790 2463208 15153532 5433138 0096446 0116629 1023114 1951266 1517268 0397313 1840309 5095030 1186830 10676052 3040964 5884052 0046672 1228705 10287954 0089457 0418279 1477834 7975244 1935859 1464335 0102057 2283362 0082348 4123430 1951265 0091203 0096764 0462504 0317648 4566758 0800369`;
+const SR_GENRES = [['Action', 'Action'], ['Adventure', 'Adventure'], ['Animation', 'Animation'], ['Biography', 'Biography'], ['Comedy', 'Comedy'],
+  ['Crime', 'Crime'], ['Documentary', 'Documentary'], ['Drama', 'Drama'], ['Erotic Thriller', 'Erotic'], ['Family', 'Family'],
+  ['Fantasy', 'Fantasy'], ['History', 'History'], ['Horror', 'Horror'], ['Mystery', 'Mystery'], ['Noir Thriller', 'Noir'],
+  ['Psychological', 'Psychological'], ['Romance', 'Romance'], ['Sci-Fi', 'Sci-Fi'], ['Sport', 'Sport'], ['Superhero', 'Superhero'],
+  ['Surreal', 'Surreal'], ['Teen', 'Teen'], ['Thriller', 'Thriller'], ['War', 'War'], ['Western', 'Western']];
 const SR = [];
 (function () {
+  // A film is written once, under its first category; "+" lists, by number, the films of the others that belong here too.
   let g = '';
+  const byId = new Map();
   SR_DATA.split('\n').forEach(line => {
     if (line[0] === '#') { g = line.slice(1); return; }
+    if (line[0] === '+') { line.slice(1).split(' ').forEach(n => { const m = byId.get('tt' + n); if (m && m.genres.indexOf(g) < 0) m.genres.push(g); }); return; }
     const p = line.split('|');
     if (p.length < 3) return;
     const id = 'tt' + p[0];
-    SR.push({ id: id, type: 'movie', name: p.slice(2).join('|'), year: p[1], genre: g, poster: 'https://images.metahub.space/poster/medium/' + id + '/img' });
+    const film = { id: id, type: 'movie', name: p.slice(2).join('|'), year: p[1], genre: g, genres: [g], poster: 'https://images.metahub.space/poster/medium/' + id + '/img' };
+    byId.set(id, film); SR.push(film);
   });
 })();
 let srSel = new Set(store.get('jey.sr.genres', []));
@@ -6746,7 +8452,9 @@ function srDraw(pool) {
   store.set(SR_DEALT, Array.from(srDealt));
   return pick;
 }
-function srPool() { return srSel.size ? SR.filter(m => srSel.has(m.genre)) : SR; }
+function srPool() { return srSel.size ? SR.filter(m => m.genres.some(g => srSel.has(g))) : SR; }
+// the category a pick is shown under: one of those chosen, when some are
+const srGenre = m => m.genres.find(g => srSel.has(g)) || m.genre;
 function srBar() {
   const t = $('#srTally');
   if (t) { const p = srPool(); t.textContent = p.filter(m => srDealt.has(m.id)).length + ' / ' + p.length; }
@@ -6763,10 +8471,10 @@ function srRows(pick) {
     list.forEach(m => { const c = tileCard(m); if (onPick) c.onclick = () => onPick(m); $('.strip', row).appendChild(c); });
     box.appendChild(row);
   };
-  const label = (SR_GENRES.find(g => g[0] === pick.genre) || [0, pick.genre])[1];
-  add(t('More {genre} from your list', { genre: t(label) }), '', mix(SR.filter(m => m.genre === pick.genre && m !== pick)));
+  const genre = srGenre(pick), label = (SR_GENRES.find(g => g[0] === genre) || [0, genre])[1];
+  add(t('More {genre} from your list', { genre: t(label) }), '', mix(SR.filter(m => m.genres.indexOf(genre) >= 0 && m !== pick)));
   add('Recently pulled', '', srHistory.slice(1), m => { window.scrollTo({ top: 0, behavior: 'smooth' }); srShow(m); });
-  add('Also in the pool', 'shuffled', mix(srPool().filter(m => m.genre !== pick.genre)));
+  add('Also in the pool', 'shuffled', mix(srPool().filter(m => m.genres.indexOf(genre) < 0)));
 }
 async function srShow(pick) {
   const seq = ++srSeq;
@@ -6782,7 +8490,7 @@ async function srShow(pick) {
   const back = 'https://images.metahub.space/background/medium/' + pick.id + '/img';
   h.innerHTML = '<div class="glow" style="background-image:url(\'' + back + '\')"></div>' +
     '<div class="art" style="background-image:url(\'' + back + '\')"></div><div class="shade"></div>' +
-    '<div class="info"><div class="kicker">' + esc(pick.genre) + ' <span>· Somnia</span></div>' +
+    '<div class="info"><div class="kicker">' + esc(srGenre(pick)) + ' <span>· Somnia</span></div>' +
     '<img class="logo" alt=""><h1 hidden>' + esc(pick.name) + '</h1>' +
     '<div class="metaline"><span>' + pick.year + '</span></div><p></p>' +
     '<div class="btns"><button class="btn play">' + I.play + 'Play</button>' +
@@ -6845,7 +8553,7 @@ function renderSR() {
 const inList = id => library.some(x => x._id === id && !x.removed && !x.temp);
 async function setInList(m, on) {
   await inItemOrder(m.id, () => writeInList(m, on));
-  upcomingSoon();
+  upcomingSoon(); indexSoon();
 }
 async function writeInList(m, on) {
   const now = new Date().toISOString();
@@ -7215,8 +8923,15 @@ const UPCOMING = 'atrium.upcoming', DAY = 86400000;
 let upcomingTimer = 0, upcomingRun = null, upcomingHanded = false;
 const upcomingOn = () => { const H = window.AtriumHost; return !H.isTV && H.appCan('alerts'); };
 const upcomingSend = items => window.AtriumHost.appSend({ cmd: 'upcoming', items: items });
-// signed out: nothing is to be announced any more
-window.AtriumUpcomingClear = () => { try { localStorage.removeItem(UPCOMING); } catch (e) {} clearTimeout(upcomingTimer); if (upcomingOn()) upcomingSend([]); };
+// signed out: nothing is to be announced, offered to resume or found in the phone's search any more
+window.AtriumUpcomingClear = () => {
+  try { localStorage.removeItem(UPCOMING); localStorage.removeItem(RESUME); } catch (e) {}
+  clearTimeout(upcomingTimer); clearTimeout(indexTimer);
+  if (upcomingOn()) upcomingSend([]);
+  resumeSent = 'null'; indexText = '[]'; indexIds = new Set();
+  if (appHas('resume')) window.AtriumHost.appSend({ cmd: 'resume', item: null });
+  if (appHas('index')) window.AtriumHost.appSend({ cmd: 'index', items: [] });
+};
 function upcomingSoon() {
   if (!upcomingOn()) return;
   clearTimeout(upcomingTimer);
@@ -7269,6 +8984,103 @@ async function upcoming() {
   upcomingSend(out);
 }
 
+// ---------- resume, the phone's search and shortcuts (the app) ----------
+// The app is told what "resume" would play (for the Lock Screen widget) and which titles to offer in the phone's
+// search: titles and pictures only. Its shortcuts, controls and links come back through the functions below.
+const RESUME = 'atrium.resume', INDEX_GAP = (location.hostname === '127.0.0.1' && window.__indexGap) || 180000;
+const appHas = what => !window.AtriumHost.isTV && window.AtriumHost.appCan(what);
+const httpsOnly = u => (/^https:\/\//.test(u || '') ? u : '');
+let bootDone = false, resumeSent = null, indexText = null, indexIds = new Set(), indexAt = 0, indexTimer = 0;
+function resumeSend() {
+  if (!appHas('resume') || !libraryOk) return;
+  const c = contCache[0];
+  const item = c ? { id: c.id, vid: c.videoId, type: c.type, title: String(c.name || ''),
+    sub: c.episode ? c.sub + (c.epName ? ' · ' + c.epName : '') : '',
+    progress: c.resume.dur ? Math.round(Math.max(0, Math.min(1, c.resume.pos / c.resume.dur)) * 1000) / 1000 : 0,
+    art: httpsOnly(c.thumb) || httpsOnly(c.back) || httpsOnly(c.poster) } : null;
+  // also kept here, for a start with no network
+  store.set(RESUME, c ? { type: c.type, videoId: c.videoId, name: c.name, sub: c.sub, episode: c.episode, startAt: c.startAt, back: c.back } : null);
+  const text = JSON.stringify(item);
+  if (text === resumeSent) return;
+  resumeSent = text;
+  window.AtriumHost.appSend({ cmd: 'resume', item: item });
+}
+function indexList() {
+  const out = new Map();
+  const add = (id, type, name, year, poster) => {
+    if (out.has(id) || out.size >= 500 || !name || !/^(tt\d{7,8}|kitsu:\d+)$/.test(id)) return;
+    out.set(id, { id: id, type: type, title: String(name), year: (String(year || '').match(/\d{4}/) || [''])[0],
+      art: isImdb(id) ? 'https://images.metahub.space/poster/small/' + id + '/img' : httpsOnly(poster) });
+  };
+  library.filter(x => !x.removed && !x.temp).sort((a, b) => changedAt(b) - changedAt(a)).forEach(x => add(x._id, x.type, x.name, x.year, x.poster));
+  contCache.forEach(c => add(c.id, c.type, c.name, '', c.poster));
+  return Array.from(out.values());
+}
+// At most every few minutes; something taken out goes at once.
+function indexSoon() {
+  if (!appHas('index') || !libraryOk) return;
+  clearTimeout(indexTimer);
+  const list = indexList(), text = JSON.stringify(list);
+  if (text === indexText) return;
+  const now = new Set(list.map(x => x.id)), gone = Array.from(indexIds).some(id => !now.has(id));
+  indexTimer = setTimeout(() => {
+    const items = indexList();
+    indexText = JSON.stringify(items); indexIds = new Set(items.map(x => x.id)); indexAt = Date.now();
+    window.AtriumHost.appSend({ cmd: 'index', items: items });
+  }, gone || indexText === null ? 300 : Math.max(300, indexAt + INDEX_GAP - Date.now()));
+}
+// back from the player: "Continue watching", and what the app shows of it, are brought up to date
+window.AtriumAfterPlay = async () => {
+  if (!appHas('resume')) return;
+  try {
+    const j = await local('/api/library');
+    if (j && Array.isArray(j.result) && !j.nokey) { await loadLibrary(); }
+  } catch (e) {}
+  await refreshResume();
+  redrawContinue();
+};
+// Whatever is open on top is put away first.
+function clearWay() {
+  closeDetail(); launch.hide();
+  const setup = $('#setup');
+  if (setup && !setup.dataset.first) setup.remove();
+  $('#catMenu').classList.remove('on');
+}
+function goTab(name) { person = null; $('#q').value = ''; tab = name; render(); }
+// Each answers false while the page is still starting: the app then asks again.
+window.AtriumResume = () => {
+  if (!bootDone) return false;
+  if (window.AtriumHost.playing() || ($('#launch').classList.contains('on') && launch.state === 'busy')) return true;
+  const c = contCache[0] || (libraryOk ? null : store.get(RESUME, null));
+  clearWay();
+  if (!c) { goTab('home'); toast(t('Nothing to resume')); return true; }
+  play(c.type, c.videoId, contInfo(c));
+  return true;
+};
+window.AtriumOpenSomnia = () => {
+  if (!bootDone) return false;
+  clearWay();
+  const had = !!srLast;      // the first visit deals a film by itself
+  goTab('sr');
+  if (had) srRoll();
+  return true;
+};
+window.AtriumOpenDownloads = () => {
+  if (!bootDone) return false;
+  clearWay();
+  goDownloads();
+  return true;
+};
+window.AtriumSearch = text => {
+  if (!bootDone) return false;
+  clearWay();
+  goTab('home');
+  const value = String(text || '').trim().slice(0, 100);
+  $('#q').value = value;
+  if (value) { $('#search').classList.add('search-open'); doSearch(value); }
+  return true;
+};
+
 // ---------- start-up ----------
 let libraryOk = false;
 async function loadLibrary() {
@@ -7281,6 +9093,7 @@ async function loadLibrary() {
 async function refreshResume() {
   try { resume = await local('/api/resume'); } catch (e) { resume = {}; }
   contCache = await continueItems();
+  resumeSend(); indexSoon();
 }
 const contMark = () => JSON.stringify(contCache.map(c => [c.videoId, Math.round(c.resume.pos), c.stamp]));
 async function boot() {
@@ -7335,6 +9148,7 @@ async function boot() {
   render();   // catalogue rows straight away
   if (window.AtriumDlNative) await offlineStart(); else { loadDownloads(); await loadLibrary(); }
   await refreshResume();
+  bootDone = true;
   if (!$('#q').value) render();
   if (window.AtriumHost.stremioKey()) upcomingSoon(); else window.AtriumUpcomingClear();
   if (location.pathname === '/') local('/api/ok').catch(() => {});      // up and running: the server keeps a copy of this version
@@ -8140,7 +9954,8 @@ boot();
   const SIX_HOURS = 6 * 3600 * 1000;
   const ID = H.traktId;
   const K = { tok: 'atrium.trakt.token', msg: 'atrium.trakt.msg', sync: 'atrium.trakt.sync', at: 'atrium.trakt.at', snap: 'atrium.trakt.snap',
-    ops: 'atrium.trakt.ops', queue: 'atrium.trakt.queue', watched: 'atrium.trakt.watched', eps: 'atrium.trakt.eps', played: 'atrium.trakt.played' };
+    ops: 'atrium.trakt.ops', queue: 'atrium.trakt.queue', watched: 'atrium.trakt.watched', eps: 'atrium.trakt.eps', played: 'atrium.trakt.played',
+    ratings: 'atrium.trakt.ratings', rates: 'atrium.trakt.rates', asked: 'atrium.trakt.asked', ask: 'atrium.trakt.ask', recs: 'atrium.trakt.recs', hidden: 'atrium.trakt.hidden' };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const drop = k => { try { localStorage.removeItem(k); } catch (e) {} };
@@ -8192,7 +10007,10 @@ boot();
   }
   function forget(message) {
     generation++;
-    [K.tok, K.at, K.snap, K.ops, K.queue, K.watched, K.eps, K.played].forEach(drop);
+    [K.tok, K.at, K.snap, K.ops, K.queue, K.watched, K.eps, K.played, K.ratings, K.rates, K.recs, K.hidden].forEach(drop);
+    ratings = null;
+    rated = [];
+    unask();
     seen = null;
     hand = [];
     if (message) { write(K.msg, message); toast(t(message), { ms: 6000 }); } else drop(K.msg);
@@ -8369,6 +10187,7 @@ boot();
     const usable = isTT(root) && (!episode || p.length === 3);
     const s = episode ? +p[1] : null, e = episode ? +p[2] : null;
     const quiet = tab === 'sr';      // nothing from Somnia goes to Trakt
+    plays++; unask();      // a question left on the screen goes when something else starts
     let state = 'idle', pos = 0, dur = 0, turn = 0, over = false;
     const at = (a, b) => { if (+b > 0) { dur = +b; pos = Math.max(0, +a || 0); } };
     const percent = () => (dur > 0 ? Math.min(100, Math.round(pos / dur * 10000) / 100) : 0);
@@ -8403,6 +10222,8 @@ boot();
         over = true;
         const pct = percent();
         if (state !== 'idle' && pct >= 1) scrobble('stop', pct);
+        // seen to the end: asked about once back on the page
+        if ((state !== 'idle' || ended) && pct >= 90 && !quiet && usable && connected() && (episode || type === 'movie')) toRate = { id: root, type: episode ? 'series' : 'movie', s: s, e: e, name: name };
       },
       close(a, b, ended) { me.stop(a, b, ended); }
     };
@@ -8531,6 +10352,7 @@ boot();
     const gen = generation, started = Date.now();
     const r = await api('GET', '/sync/last_activities'), a = r.status === 200 ? parse(r.text) : null;
     if (!a) return false;
+    await pullRatings(a);      // one that fails is asked again next time
     const act = String((a.movies || {}).watched_at) + '|' + String((a.episodes || {}).watched_at);
     if (seenCache().act === act) return true;
     const lists = [];
@@ -8561,6 +10383,210 @@ boot();
     return true;
   }
 
+  // ---------- ratings, 1 to 10 ----------
+  // k: 'm' for a film, 's' for a series (the series itself is rated). r 0: taken away.
+  let ratings = null, rated = [];
+  const ratingCache = () => ratings || (ratings = read(K.ratings, null) || { act: '', m: {}, s: {} });
+  const rateList = () => { const l = read(K.rates, []); return Array.isArray(l) ? l.filter(x => x && isTT(x.id) && (x.k === 'm' || x.k === 's') && x.at) : []; };
+  const ratingOf = (id, k) => +ratingCache()[k][id] || 0;
+  const applyRate = (cache, x) => { if (x.r) cache[x.k][x.id] = x.r; else delete cache[x.k][x.id]; };
+  function rate(id, k, r) {
+    if (!connected() || !isTT(id)) return;
+    const x = { id: id, k: k, r: r, at: new Date().toISOString() };
+    keep(K.rates, rateList().filter(y => !(y.id === id && y.k === k)).concat([x]).slice(-200));
+    applyRate(ratingCache(), x);
+    keep(K.ratings, ratingCache());
+    rated.push(Object.assign({ when: Date.now() }, x));
+    rated = rated.slice(-200);
+    flushRates();
+  }
+  const sentRate = x => x.k + x.id + x.at;
+  let flushingRates = null;
+  function flushRates() {
+    if (!flushingRates) flushingRates = (async () => {
+      const tried = new Set();
+      for (;;) {
+        const items = rateList().filter(x => !tried.has(sentRate(x)));
+        if (!items.length || !connected() || H.offline()) return;
+        const off = !items[0].r, batch = items.filter(x => !x.r === off);
+        batch.forEach(x => tried.add(sentRate(x)));
+        const body = { movies: [], shows: [] };
+        batch.forEach(x => body[x.k === 'm' ? 'movies' : 'shows'].push(off ? { ids: { imdb: x.id } } : { ids: { imdb: x.id }, rating: x.r, rated_at: x.at }));
+        const r = await api('POST', off ? '/sync/ratings/remove' : '/sync/ratings', body);
+        if (later(r)) return;
+        const sent = new Set(batch.map(sentRate)), left = rateList().filter(x => !sent.has(sentRate(x)));
+        if (left.length) keep(K.rates, left); else drop(K.rates);
+      }
+    })().catch(() => {}).then(() => { flushingRates = null; });
+    return flushingRates;
+  }
+  async function pullRatings(a) {
+    const gen = generation, started = Date.now();
+    const act = String((a.movies || {}).rated_at) + '|' + String((a.shows || {}).rated_at);
+    if (ratingCache().act === act) return;
+    const next = { act: act, m: {}, s: {} };
+    for (const [kind, k, key] of [['movies', 'm', 'movie'], ['shows', 's', 'show']]) {
+      for (let page = 1, count = 1; page <= Math.min(count, 100); page++) {
+        const r = await api('GET', '/sync/ratings/' + kind + (page > 1 ? '?page=' + page : '')), j = r.status === 200 ? parse(r.text) : null;
+        if (!Array.isArray(j)) return;
+        count = +r.headers['x-pagination-page-count'] || 1;
+        j.forEach(x => { const id = x && x[key] && x[key].ids && x[key].ids.imdb; if (isTT(id) && +x.rating) next[k][id] = +x.rating; });
+      }
+    }
+    if (gen !== generation) return;
+    // what was chosen here and Trakt may not know yet stays
+    rateList().concat(rated.filter(x => x.when >= started)).forEach(x => applyRate(next, x));
+    ratings = next;
+    keep(K.ratings, next);
+  }
+  // Ten choices as five stars with halves.
+  function stars(value, pick) {
+    const box = el('<div class="stars" role="group"></div>');
+    for (let n = 1; n <= 10; n++) {
+      const b = el('<button class="star ' + (n % 2 ? 'l' : 'r') + (n <= value ? ' on' : '') + '" data-n="' + n + '"><span>★</span></button>');
+      b.setAttribute('aria-label', t('{n} out of 10', { n: n }));
+      b.setAttribute('aria-pressed', String(n === value));
+      b.onclick = () => pick(n);
+      box.appendChild(b);
+    }
+    return box;
+  }
+  // "Your rating" on an info page.
+  function ratingRow(id, type) {
+    if (!connected() || !isTT(id)) return null;
+    const k = type === 'movie' ? 'm' : 's', box = el('<div class="yours" data-own></div>');
+    const draw = () => {
+      const value = ratingOf(id, k);
+      box.innerHTML = '';
+      box.appendChild(el('<span></span>')).textContent = t('Your rating');
+      box.appendChild(stars(value, n => { rate(id, k, n); draw(); }));
+      if (value) {
+        const out = box.appendChild(el('<button class="lnk" data-a="unrate"></button>'));
+        out.textContent = t('Remove rating');
+        out.onclick = () => { rate(id, k, 0); draw(); };
+      }
+    };
+    draw();
+    return box;
+  }
+
+  // ---------- asking for a rating at the end ----------
+  let toRate = null, plays = 0;
+  const unask = () => { const p = document.getElementById('rateAsk'); if (p) p.remove(); };
+  const askOn = () => read(K.ask, true) !== false;
+  const askedList = () => [].concat(read(K.asked, [])).filter(isTT);
+  // Called when the player closes: never between two episodes, and once for a title.
+  async function back() {
+    const x = toRate, mine = plays;
+    toRate = null;
+    if (!x || !connected() || !askOn()) return;
+    const k = x.type === 'movie' ? 'm' : 's';
+    const done = () => ratingOf(x.id, k) || askedList().indexOf(x.id) >= 0;
+    if (done()) return;
+    let name = x.name;
+    if (k === 's') {      // a series: only after the last episode of a season that has aired
+      const m = await within(getMeta('series', x.id).catch(() => null), 6000);
+      const aired = m ? episodesOf(m).filter(v => seasonOf(v) === x.s && !(v.released && Date.parse(v.released) > Date.now())).map(numberOf) : [];
+      if (!x.s || !aired.length || x.e < Math.max.apply(null, aired)) return;
+      name = m.name || name;
+    } else if (!name) {
+      const m = await within(getMeta('movie', x.id).catch(() => null), 6000);
+      name = m && m.name;
+    }
+    if (!name || mine !== plays || H.playing() || done()) return;
+    unask();
+    keep(K.asked, askedList().concat([x.id]).slice(-500));
+    const panel = el('<div id="rateAsk" role="dialog" data-own><b></b></div>');
+    $('b', panel).textContent = t('Rate {title}', { title: name });
+    panel.setAttribute('aria-label', $('b', panel).textContent);
+    panel.appendChild(stars(0, n => { rate(x.id, k, n); unask(); }));
+    const skip = panel.appendChild(el('<button class="btn more" data-a="skip"></button>'));
+    skip.textContent = t('Skip');
+    skip.onclick = unask;
+    document.body.appendChild(panel);
+  }
+
+  // ---------- recommendations ----------
+  const RECS_AGE = 24 * 3600 * 1000;
+  const kindPath = k => (k === 'm' ? 'movies' : 'shows');
+  const hiddenList = () => { const l = read(K.hidden, []); return Array.isArray(l) ? l.filter(x => x && isTT(x.id)) : []; };
+  const recsCache = () => { const c = read(K.recs, null); return c && Array.isArray(c.items) ? c : null; };
+  // not what is watched, in My list, or turned down
+  function recsList() {
+    const no = new Set(hiddenList().map(x => x.id));
+    return ((recsCache() || {}).items || []).filter(x => x && isTT(x.id) && !no.has(x.id) && !inList(x.id) && !watchedAny(x.id) && !filmSeen(x.id) &&
+      !library.some(y => y._id === x.id && y.state && y.state.watched));
+  }
+  let fetching = null;
+  function fetchRecs() {
+    if (!fetching) fetching = (async () => {
+      const gen = generation, lists = [];
+      for (const k of ['m', 's']) {
+        const r = await api('GET', '/recommendations/' + kindPath(k) + '?limit=30&ignore_collected=true&ignore_watchlisted=true');
+        const j = r.status === 200 ? parse(r.text) : null;
+        if (!Array.isArray(j)) return false;
+        lists.push(j.filter(x => x && x.ids && isTT(x.ids.imdb)).map(x => ({ id: x.ids.imdb, type: k === 'm' ? 'movie' : 'series', name: String(x.title || x.ids.imdb) })));
+      }
+      if (gen !== generation) return false;
+      const items = [];      // a film, a series, and so on
+      for (let i = 0; i < 30; i++) lists.forEach(l => { if (l[i]) items.push(l[i]); });
+      keep(K.recs, { at: Date.now(), items: items });
+      return true;
+    })().catch(() => false).then(v => { fetching = null; return v; });
+    return fetching;
+  }
+  function recsRow() {
+    if (!connected()) return null;
+    const row = makeRow('Recommended for you', t('from Trakt')), strip = $('.strip', row);
+    const draw = () => {
+      strip.innerHTML = '';
+      recsList().forEach(x => {
+        const poster = 'https://images.metahub.space/poster/medium/' + x.id + '/img';
+        const c = tileCard({ id: x.id, type: x.type, name: x.name, poster: poster });
+        c.dataset.rec = x.id;
+        c.onclick = () => openDetail(x.type, x.id, { name: x.name, poster: poster, rec: true });
+        const no = c.appendChild(el('<button class="xb">' + I.close + '</button>'));
+        no.title = t('Not interested');
+        no.onclick = ev => { ev.stopPropagation(); dismiss(x.id, x.type); };
+        strip.appendChild(c);
+      });
+      row.hidden = !strip.children.length;
+    };
+    draw();
+    const c = recsCache();
+    if (!c || Date.now() - c.at > RECS_AGE) fetchRecs().then(good => { if (good) draw(); });
+    return row;
+  }
+  function dismiss(id, type) {
+    if (!connected() || !isTT(id)) return;
+    keep(K.hidden, hiddenList().filter(x => x.id !== id).concat([{ id: id, k: type === 'movie' ? 'm' : 's', sent: false }]).slice(-500));
+    $$('[data-rec="' + id + '"]').forEach(c => { const row = c.closest('.row'); c.remove(); if (row && !$('.card', row)) row.hidden = true; });
+    toast(t('Removed from recommendations.'));
+    flushHidden();
+  }
+  let flushingHidden = null;
+  function flushHidden() {
+    if (!flushingHidden) flushingHidden = (async () => {
+      const tried = new Set();
+      for (;;) {
+        const x = hiddenList().find(y => !y.sent && !tried.has(y.id));
+        if (!x || !connected() || H.offline()) return;
+        tried.add(x.id);
+        const r = await api('DELETE', '/recommendations/' + kindPath(x.k) + '/' + x.id);
+        if (later(r)) return;
+        keep(K.hidden, hiddenList().map(y => (y.id === x.id ? Object.assign(y, { sent: true }) : y)));
+      }
+    })().catch(() => {}).then(() => { flushingHidden = null; });
+    return flushingHidden;
+  }
+  function dismissButton(id, type) {
+    if (!connected() || !isTT(id)) return null;
+    const b = el('<button class="btn more" data-a="norec"></button>');
+    b.textContent = t('Not interested');
+    b.onclick = () => { dismiss(id, type); closeDetail(); };
+    return b;
+  }
+
   // ---------- Trakt: when to sync ----------
   let syncing = null;
   function sync(force) {
@@ -8571,6 +10597,8 @@ boot();
       if (force) full = {};
       await flushHistory();
       await flushList();
+      await flushRates();
+      await flushHidden();
       if (!force && Date.now() - read(K.at, 0) < SIX_HOURS) return true;
       let good = await pullWatched();
       if (syncOn()) good = (await syncList(good)) && good;
@@ -8621,7 +10649,7 @@ boot();
         const me = await api('GET', '/users/settings'), u = me.status === 200 ? (parse(me.text) || {}).user : null;
         const x = token();
         if (x && u) { x.name = String(u.name || u.username || ''); keep(K.tok, x); redraw(); }
-        sync(true);
+        sync(true).then(listRedraw);      // Home now has Trakt's suggestions
         return;
       }
       if (r.status === 429) { interval += 1; continue; }
@@ -8653,6 +10681,9 @@ boot();
       input.checked = syncOn();
       // turned back on, it starts again by only adding
       input.onchange = () => { write(K.sync, input.checked); if (!input.checked) { drop(K.snap); drop(K.ops); } else sync(true); };
+      const ask = add('<label class="check"><input type="checkbox" id="suTraktAsk"> <span>Ask for a rating at the end</span></label>');
+      $('input', ask).checked = askOn();
+      $('input', ask).onchange = () => write(K.ask, $('input', ask).checked);
       const now = add('<button class="btn more" data-a="sync">Sync now</button>');
       const out = add('<button class="btn more" data-a="disconnect">Disconnect</button>');
       const say = add('<div class="msg"></div>');
@@ -8683,7 +10714,7 @@ boot();
     redraw();
   }
 
-  window.AtriumTL = { settingsHTML, bind, watch, listChanged, seenFilm, seenEpisode, marked };
+  window.AtriumTL = { settingsHTML, bind, watch, listChanged, seenFilm, seenEpisode, marked, ratingRow, back, recsRow, dismissButton };
 
   // ---------- start ----------
   const wake = () => { if (connected()) sync(false); };
