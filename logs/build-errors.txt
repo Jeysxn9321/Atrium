@@ -1,0 +1,13 @@
+** ARCHIVE SUCCEEDED **
+2027-01-02 18:09:37.402 xcodebuild[3623:22304] Progress 0%: Uploading to App Store Connect…
+2027-01-02 18:09:37.403 xcodebuild[3623:22304] Progress 0%: Uploading to App Store Connect…
+2027-01-02 18:09:37.404 xcodebuild[3623:22304] Progress 0%: Uploading to App Store Connect…
+2027-01-02 18:09:40.457 xcodebuild[3623:22304] Progress 0%: Uploading “Atrium.ipa” is complete.
+2027-01-02 18:09:40.458 xcodebuild[3623:22304] Progress 0%: Uploading “Atrium.ipa” is complete.
+2027-01-02 18:09:40.458 xcodebuild[3623:22304] Progress 100%: Uploading “Atrium.ipa” is complete.
+2027-01-02 18:09:40.459 xcodebuild[3623:22304] Progress 100%: Uploading “Atrium.ipa” is complete.
+2027-01-02 18:09:40.710 xcodebuild[3623:22304] Progress 100%: Uploaded package is processing.
+2027-01-02 18:09:40.717 xcodebuild[3623:22304] Progress 100%: Upload succeeded.
+warning: exportArchive Upload Symbols Failed. The archive did not include a dSYM for the VLCKit.framework with the UUIDs [A51BB9BB-EB14-35B0-9F41-2AAF5BEDDAEF]. Ensure that the archive's dSYM folder includes a DWARF file for VLCKit.framework with the expected UUIDs.
+Uploaded Atrium
+** EXPORT SUCCEEDED **
