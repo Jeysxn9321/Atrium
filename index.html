@@ -17,6 +17,25 @@
 <link rel="preconnect" href="https://i.ytimg.com">
 <link rel="preconnect" href="https://www.youtube.com">
 <script>
+// On a PC this same page is given out by the home server next to the player, which puts its token here. Everywhere else the
+// words stay as they are, and the page answers itself (see "answer" below).
+window.AtriumPC = (function (t) { return t.charAt(0) === '_' ? '' : t; })('__HOME_TOKEN__');
+if (location.protocol === 'file:') document.addEventListener('DOMContentLoaded', function () {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#0b0b0b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:20px/1.6 "Segoe UI",sans-serif;text-align:center;padding:40px';
+  d.innerHTML = '<div style="font-size:34px;font-weight:700;margin-bottom:14px">Atrium was opened as a file</div><div>Close this tab, then double-click <b>Start Atrium</b><br>(or <b>Home.vbs</b>, the file of type &quot;VBScript Script File&quot;, in this same folder).</div>';
+  document.body.appendChild(d);
+});
+if (window.AtriumPC) {
+  document.documentElement.classList.add('pc', 'dl-ok');
+  // a page that has not started after a few seconds gives way to the last one that worked
+  setTimeout(function () { if (!window.atriumUp && location.pathname !== '/good') location.replace('/good'); }, 8000);
+  // the sound of the opening is played by the home server, once per start
+  try {
+    if (!sessionStorage.getItem('atrium.intro') && localStorage.getItem('atrium.introSound') !== 'off')
+      fetch('/api/intro', { method: 'POST', headers: { 'X-Home': window.AtriumPC } }).catch(function () {});
+  } catch (e) {}
+}
 try { if (sessionStorage.getItem('atrium.intro')) document.documentElement.classList.add('seen'); else sessionStorage.setItem('atrium.intro', '1'); } catch (e) {}
 if (!document.documentElement.classList.contains('seen')) document.documentElement.classList.add('atrium-intro-running');
 </script>
@@ -483,7 +502,7 @@ html.seen #intro{display:none}
    phone layout (a narrow screen held upright), then touch screens in general. */
 
 /* ---------- every device ---------- */
-#castBtn,#fsBtn,#closeBtn,#updBtn,html:not(.dl-ok) #dlBtn{display:none!important}
+html:not(.pc) #castBtn,html:not(.pc) #fsBtn,html:not(.pc) #closeBtn,html:not(.pc) #updBtn,html:not(.dl-ok) #dlBtn{display:none!important}
 #top #dlBtn{position:relative;margin-left:0}
 /* downloads handed to Safari or VLC: their buttons go under the text at every width */
 .handed h2{padding-right:var(--pad)}
@@ -890,6 +909,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
 .prov.on img{box-shadow:0 0 0 3px #fff}
 html.tv .prov{width:9rem;font-size:1.1rem}html.tv .prov img{width:7rem;height:7rem}
 .provhead{display:flex;align-items:center;gap:12px;margin:0 var(--pad) 1.4rem}
+#rows:not(.flat) .provhead{padding-top:1.6rem}
 .provhead img{width:44px;height:44px;border-radius:11px}
 .provhead b{font-size:22px}
 .provhead button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#ffffff1a;color:var(--text);flex:none}
@@ -1278,6 +1298,8 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     'Type it again': 'Le taper de nouveau',
     'Enter your PIN': 'Entrer le NIP',
     'Wrong PIN.': 'NIP incorrect.',
+    'Atrium was updated. Restart the PC once to finish.': 'Atrium a été mis à jour. Redémarrer le PC une fois pour terminer.',
+    'Stremio ended the sign-in of this PC. Its key (stremio-key.txt) has to be replaced.': 'Stremio a mis fin à la connexion de ce PC. Sa clé (stremio-key.txt) doit être remplacée.',
     'This version does not play. Trying another one…': 'Cette version ne se lit pas. Essai d’une autre…',
     'The same profiles and PIN on every device signed in to this account.': 'Les mêmes profils et le même NIP sur tous les appareils connectés à ce compte.',
     'Don’t ask again on this device': 'Ne plus demander sur cet appareil',
@@ -1453,10 +1475,12 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-02 · the held menu answers taps';
+  const BUILD = '2027-01-02 · one Atrium for the phone and the PC';
   window.AtriumBuild = BUILD;
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
-  const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
+  // On the PC the Stremio key stays with the home server, which adds it to what goes to Stremio: the page only knows there is one.
+  const PC = window.AtriumPC || '';
+  const stremioKey = () => { if (PC) return 'home-server'; const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
   // Trakt: a public client id (a PKCE-era app: no secret exists). While it is empty Trakt is nowhere to be seen.
   // The redirect address must be the very one registered for that app.
@@ -1538,6 +1562,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     const key = 'atrium.lib.' + profileOn;
     let list = mem.json(key, []);
     if (!Array.isArray(list)) list = [];
+    if (method === 'datastorePut') ownShare((body.changes || []));
     if (method === 'datastoreGet') return { result: body.all ? list : list.filter(x => x && (body.ids || []).indexOf(x._id) >= 0) };
     const now = body.changes || [], ids = now.map(x => x._id);
     list = list.filter(x => x && ids.indexOf(x._id) < 0).concat(now);
@@ -1546,11 +1571,101 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) { return { error: { message: 'no room on this device' } }; }
     return { result: { success: true } };
   }
+  // The same list on every device of the account: each title of such a profile is also kept there as a hidden item of its own,
+  // "atrium:<profile>:<title>", with the real entry as text in its name. Outside it says removed, of type "other" and never
+  // played, so that Stremio's own apps show nothing of it. The newest entry wins. Guests stay on their device.
+  const ownShared = () => !!profileOn && profileOn !== 'none' && !isGuest() && !!stremioKey();
+  const ownBox = (pid, x) => ({ _id: 'atrium:' + pid + ':' + x._id, name: JSON.stringify(x), type: 'other', poster: null, posterShape: 'poster', removed: true, temp: false,
+    _ctime: x._ctime || x._mtime, _mtime: x._mtime, state: { lastWatched: null, timeWatched: 0, timeOffset: 0, overallTimeWatched: 0, timesWatched: 0, flaggedWatched: 0, duration: 0, video_id: '', watched: '', noNotif: true },
+    behaviorHints: { defaultVideoId: null, featuredVideoId: null, hasScheduledVideos: false } });
+  const ownOpen1 = (pid, box) => {
+    try {
+      const x = JSON.parse(box.name);
+      return x && box._id === 'atrium:' + pid + ':' + x._id && /^(tt\d+|kitsu:\d+|[A-Za-z0-9][A-Za-z0-9:_-]{1,100})$/.test(x._id) && typeof x.name === 'string' && typeof x.type === 'string' && !isNaN(Date.parse(x._mtime)) &&
+        (!x.poster || /^https?:\/\//.test(x.poster)) && x.state && typeof x.state === 'object' ? x : null;
+    } catch (e) { return null; }
+  };
+  const accountPut = async list => {
+    for (let i = 0; i < list.length; i += 40) {
+      const j = await timeout(askStremio('datastorePut', { authKey: stremioKey(), collection: 'libraryItem', changes: list.slice(i, i + 40) }), 20000);
+      if (!j || j.error || !j.result) throw new Error('not kept');
+    }
+  };
+  let ownQueue = [], ownTimer = 0;
+  // what could not be sent is found again at the next start, by its date
+  function ownShare(changes) {
+    if (!ownShared()) return;
+    const ids = changes.map(x => x._id);
+    ownQueue = ownQueue.filter(x => ids.indexOf(x._id) < 0).concat(changes);
+    clearTimeout(ownTimer);
+    ownTimer = setTimeout(() => { const list = ownQueue.map(x => ownBox(profileOn, x)); ownQueue = []; accountPut(list).catch(() => {}); }, 400);
+  }
+  let ownPulled = null;
+  // Gives true when this device learned something.
+  function ownPull() {
+    if (!ownShared()) return Promise.resolve(false);
+    return ownPulled || (ownPulled = (async () => {
+      const pid = profileOn, key = 'atrium.lib.' + pid, start = 'atrium:' + pid + ':';
+      try {
+        const j = await timeout(askStremio('datastoreGet', { authKey: stremioKey(), collection: 'libraryItem', ids: [], all: true }), 20000);
+        if (!j || !Array.isArray(j.result)) throw new Error('no answer');
+        const far = new Map(), here = mem.json(key, []), all = new Map();
+        j.result.forEach(b => { if (b && typeof b._id === 'string' && b._id.indexOf(start) === 0) { const x = ownOpen1(pid, b); if (x) far.set(x._id, x); } });
+        (Array.isArray(here) ? here : []).forEach(x => { if (x && x._id) all.set(x._id, x); });
+        let news = false;
+        far.forEach((x, id) => { const o = all.get(id); if (!o || String(x._mtime) > String(o._mtime || '')) { all.set(id, x); news = true; } });
+        if (news) localStorage.setItem(key, JSON.stringify(Array.from(all.values())));
+        const send = Array.from(all.values()).filter(x => x._mtime && (!far.has(x._id) || String(x._mtime) > String(far.get(x._id)._mtime)));
+        if (send.length) accountPut(send.map(x => ownBox(pid, x))).catch(() => {});
+        mem.set('atrium.libat.' + pid, '1');
+        return news;
+      } catch (e) { return false; } finally { setTimeout(() => { ownPulled = null; }, 30000); }
+    })());
+  }
+  window.AtriumOwnPull = ownPull;
+  // Of a profile that was deleted, the titles are emptied in the account (it has no way to erase them).
+  function ownClean(items) {
+    const gone = mem.json('atrium.gone', {}) || {};
+    const list = items.filter(b => b && /^atrium:p[a-z0-9]{1,19}:/.test(b._id) && b.name && gone[b._id.split(':')[1]]).slice(0, 400);
+    if (list.length) { const now = new Date().toISOString(); accountPut(list.map(b => Object.assign({}, b, { name: '', _mtime: now }))).catch(() => {}); }
+  }
   async function stremio(method, body) {
-    if (profileOn && body && body.collection === 'libraryItem') return ownLibrary(method, body);
+    if (profileOn && body && body.collection === 'libraryItem') {
+      // the first time on this device: what the other ones know is waited for a moment
+      if (method === 'datastoreGet' && body.all && ownShared() && !mem.get('atrium.libat.' + profileOn, '')) await timeout(ownPull(), 8000);
+      return ownLibrary(method, body);
+    }
     return askStremio(method, body);
   }
+  async function pcAsk(path, opt) {
+    const o = { method: (opt && opt.method) || 'GET', headers: { 'X-Home': PC }, cache: 'no-store' };
+    if (opt && opt.body != null) o.body = opt.body;
+    const r = await fetch(path, o);
+    if (r.status === 403) { location.reload(); return new Promise(() => {}); }      // the server was started again: a new token
+    return r.json();
+  }
+  // The page was updated, but the home server still runs as it was before: it starts itself again from its new file, once.
+  let pcRenewing = null;
+  function pcRenew() {
+    return pcRenewing || (pcRenewing = (async () => {
+      let tried = true; try { tried = sessionStorage.getItem('atrium.renew') === '1'; sessionStorage.setItem('atrium.renew', '1'); } catch (e) {}
+      if (tried) { setTimeout(() => toast(t('Atrium was updated. Restart the PC once to finish.'), { ms: 9000 }), 1500); return { result: [] }; }
+      await pcAsk('/api/restart', { method: 'POST', body: '{}' }).catch(() => {});
+      for (let i = 0; i < 40; i++) {
+        await new Promise(r => setTimeout(r, 500));
+        try { const r = await fetch('/', { cache: 'no-store' }); if (r.ok && (await r.text()).indexOf("'" + PC + "'") < 0) break; } catch (e) {}
+      }
+      location.reload();
+      return new Promise(() => {});
+    })());
+  }
   async function askStremio(method, body) {
+    if (PC) {
+      const b = Object.assign({}, body); delete b.authKey;
+      const j = await pcAsk('/api/stremio?m=' + method, { method: 'POST', body: JSON.stringify(b) });
+      if (j && j.error === 'not found') return pcRenew();
+      return j;
+    }
     const text = JSON.stringify(body);
     let r;
     try { r = await fetch(STREMIO + method, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text }); }
@@ -1583,12 +1698,14 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     // Stremio ended this sign-in (the password was changed, or "log out everywhere" was used).
     // Only then is the sign-in asked for again.
     const why = j && j.error && String(j.error.message || j.error);
+    if (PC && why && /session|auth|token|logged|expired/i.test(why)) { setTimeout(() => toast(t('Stremio ended the sign-in of this PC. Its key (stremio-key.txt) has to be replaced.'), { ms: 9000 }), 1500); return { result: [], nokey: true }; }
     if (why && /session|auth|token|logged|expired/i.test(why)) {
       mem.set(K.stremio, '');
       if (window.AtriumUpcomingClear) window.AtriumUpcomingClear();
       setTimeout(() => openSettings(true, t('Stremio ended this sign-in (it said: "{why}"). ', { why: why.slice(0, 80) }) + (/does not exist/i.test(why) ? t('If you just entered a key, check it was copied as text (a key read from a photo often has a wrong character). ') : '') + t('Sign in again, once.')), 0);
       return { result: [], nokey: true };
     }
+    if (!profileOn && j && Array.isArray(j.result)) { ownClean(j.result); j.result = j.result.filter(x => !(x && /^atrium:/.test(x._id))); }
     return j;
   }
   async function putLibrary(item) {
@@ -2299,7 +2416,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   }
 
   // Versions with both English and French sound come first where the player can switch between them (the iPhone app's own player).
-  window.AtriumBoth = () => useNative();
+  window.AtriumBoth = () => useNative() || !!PC;
   // unless "Best picture" was chosen: then sharpness decides, as everywhere else
   window.AtriumBest = () => mem.get('atrium.m.prefer', 'both') === 'picture';
   // Tests replace this one to see what would be opened.
@@ -2349,13 +2466,13 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     noteDownload(b, 'vlc');
     return { ok: true };
   }
-  window.AtriumDlMax = () => +mem.get('atrium.m.dlmax', '1080') === 2160 ? 2160 : 1080;
+  window.AtriumDlMax = () => PC ? 2160 : +mem.get('atrium.m.dlmax', '1080') === 2160 ? 2160 : 1080;
   // the app has its own choice, so that a Files or VLC one saved before does not hide its downloads
   const dlTo = () => {
     const v = String(nativeDl ? mem.get('atrium.m.dlto.app', 'app') : mem.get('atrium.m.dlto', 'files'));
     return v === 'vlc' ? 'vlc' : v === 'app' && nativeDl ? 'app' : 'files';
   };
-  window.AtriumDlTo = dlTo;
+  window.AtriumDlTo = () => PC ? 'pc' : dlTo();
   window.AtriumSave = (url, name) => {
     if (isApp && /^https:\/\//.test(url)) { appSend({ cmd: 'open', url: url }); return; }
     // From the Home Screen app a link opens in a small in-app Safari sheet that does not offer the download (seen on a real iPhone);
@@ -2674,8 +2791,82 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
 
   // ---------- the answers ----------
   const NOT_HERE = { ok: false, error: 'not available on this device' };
+  // On the PC: what concerns its player, its files, its televisions and the sources is for the home server.
+  const PC_OWN = /^\/api\/(streams|play|playfile|player\/\w+|downloads|download|download\/remove|cast\/\w+|update\/\w+|ok|trace|restart|anime\/[\w-]+)$/;
+  const pcSection = {};      // from which section the sources of a title were asked: Play must name the same one
+  async function pcAnswer(path, opt, q, p) {
+    if (p === '/api/streams') pcSection[q.get('type') + '/' + q.get('id')] = q.get('section') || '';
+    if (p === '/api/play') {
+      const s = pcSection[q.get('type') + '/' + q.get('id')];
+      if (s) path += '&section=' + s;
+      const j = await pcAsk(path, opt);
+      if (j && j.ok) pcPlaying(q.get('type') || '', q.get('id') || '', opt.body);
+      return j;
+    }
+    if (p === '/api/playfile') { const j = await pcAsk(path, opt); if (j && j.ok) pcPlaying('', q.get('key') || '', ''); return j; }
+    return pcAsk(path, opt);
+  }
+  // The player on the PC writes its places in a file of its own. What was watched is copied from there into the account, so that
+  // the phone goes on from the same place. One entry per title, the latest.
+  let pcNow = null;
+  function pcPlaying(type, id, body) {
+    let b = {}; try { b = JSON.parse(body || '{}') || {}; } catch (e) {}
+    pcNow = { type: type, id: id, name: String(b.name || ''), at: Math.floor(Date.now() / 1000) - 2 };
+  }
+  let pcWho = null;
+  async function pcResume() {
+    // the player's file of places is changed for that of the person watching (not while it plays)
+    const me = profileOn || 'main';
+    if (pcWho !== me) { const w = await pcAsk('/api/profile?id=' + me, { method: 'POST', body: '{}' }).catch(() => null); pcWho = w && w.current === me ? me : null; if (!pcWho) return {}; }
+    const j = await pcAsk('/api/resume').catch(() => null);
+    if (pcNow && j && typeof j === 'object') pcKeep(j, pcNow).catch(() => {});
+    return j || {};
+  }
+  const pcSent = {};
+  async function pcKeep(all, now) {
+    const root = rootId(now.id), flatName = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
+    if (!now.name || !/^(tt\d+|kitsu:\d+)$/.test(root)) return;
+    let best = null;
+    for (const k in all) {
+      const v = all[k], m = k.match(/\|(?:s(\d+))?e(\d+)$/);
+      if (!v || typeof v !== 'object' || !(+v.at >= now.at) || !(+v.dur > 0) || !!m !== (root !== now.id)) continue;
+      let n = String(v.name || k.split('|')[0]), s = m && m[1] ? +m[1] : null;
+      const tail = m && n.match(/^(.*?)\s+s(\d+)$/i); if (tail && s == null) { n = tail[1]; s = +tail[2]; }
+      if (!m) n = n.replace(/\s((?:19|20)\d\d)$/, '');
+      if (flatName(n) !== flatName(now.name)) continue;
+      if (!best || +v.at > +best.v.at) best = { v: v, s: s, e: m ? +m[2] : 0 };
+    }
+    if (!best) return;
+    const p = now.id.split(':'), vid = !best.e ? root : p[0] === 'kitsu' ? root + ':' + best.e : root + ':' + (best.s == null ? +p[1] : best.s) + ':' + best.e;
+    const pos = +best.v.pos || 0, dur = +best.v.dur, mark = vid + '|' + Math.round(pos);
+    if (pos < 30 || pcSent[root] === mark) return;
+    pcSent[root] = mark;
+    const got = await timeout(stremio('datastoreGet', { authKey: stremioKey(), collection: 'libraryItem', ids: [root], all: false }), 8000);
+    if (!got || !Array.isArray(got.result)) { delete pcSent[root]; return; }      // no answer: nothing is written over what is there
+    const item = got.result.find(x => x && x._id === root) || null, old = item && item.state && typeof item.state === 'object' ? item.state : {};
+    const when = new Date(+best.v.at * 1000).toISOString(), done = pos >= dur * 0.92;
+    if (String(old.lastWatched || '') >= when) return;      // another device went further since
+    const type = now.type || (best.e ? 'series' : 'movie');
+    const base = item || { _id: root, name: now.name, type: type, poster: /^tt/.test(root) ? 'https://images.metahub.space/poster/small/' + root + '/img' : null, posterShape: 'poster',
+      removed: true, temp: true, _ctime: when, behaviorHints: { defaultVideoId: null, featuredVideoId: null, hasScheduledVideos: false } };
+    const st = Object.assign({ timeWatched: 0, overallTimeWatched: 0, timesWatched: 0, flaggedWatched: 0, watched: '', noNotif: false }, old, {
+      video_id: vid, lastWatched: when, timeOffset: done ? 0 : Math.round(pos * 1000), duration: Math.round(dur * 1000) });
+    if (done && type === 'movie') { st.timesWatched = (+old.timesWatched || 0) + 1; st.flaggedWatched = 1; }
+    await putLibrary(Object.assign({}, base, { _mtime: new Date().toISOString(), state: st }));
+  }
+  async function pcDramas(search) {
+    const j = await pcAsk('/api/asian/catalog?country=all&skip=0' + (search ? '&search=' + encodeURIComponent(search) : ''));
+    return { rows: (j && j.rows) || [], matches: +(j && j.matches) || 0, failures: +(j && j.failures) || 0, error: j && j.error };
+  }
   async function answer(path, opt) {
     const u = new URL(path, 'http://atrium.local'), q = u.searchParams, p = u.pathname;
+    if (PC) {
+      if (PC_OWN.test(p)) return pcAnswer(path, opt, q, p);
+      if (p === '/api/resume') return pcResume();
+      if (p === '/api/dramas') return pcDramas(q.get('search') || '');
+      if (p === '/api/dramas/meta') return pcAsk('/api/asian/meta?type=' + encodeURIComponent(q.get('type') || '') + '&id=' + encodeURIComponent(q.get('id') || ''));
+      if (p === '/api/device') { const d = await pcAsk(path).catch(() => ({})); return Object.assign({}, d, { max: Math.min(+d.max || 2160, +mem.get(K.max, '2160') === 1080 ? 1080 : 2160) }); }
+    }
     switch (p) {
       case '/api/library': return getLibrary();
       case '/api/library/put': { let item = null; try { item = JSON.parse(opt.body || 'null'); } catch (e) {} return putLibrary(item); }
@@ -2884,16 +3075,16 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
       (isTV && first && !signed ? '<details><summary>Sign in from Atrium on your phone</summary><p>On your phone, open Atrium, tap the gear, find <b>Sign in another device</b> and type this code:</p><div class="tvcode" id="tvCode"></div><div class="msg" id="tvMsg">Waiting for your phone…</div></details>' : '') +
       (first ? '' : '<h3>Profiles</h3><button class="btn more" id="suWho">Profiles and pictures</button>') +
       // the account is the owner's business: the other profiles do not see it
-      (first || !owner ? '' : '<h3>Stremio account' + (signed ? ' <span class="okmark">signed in</span>' : '') + '</h3><details id="suOther"><summary>' + (signed ? 'Sign in with another account' : 'Sign in') + '</summary>' + linkHTML + '</details>') +
+      (first || !owner || PC ? '' : '<h3>Stremio account' + (signed ? ' <span class="okmark">signed in</span>' : '') + '</h3><details id="suOther"><summary>' + (signed ? 'Sign in with another account' : 'Sign in') + '</summary>' + linkHTML + '</details>') +
       '<div' + (first ? ' hidden' : '') + '>' +
-      (signed && !isTV && !isGuest() && owner ? '<h3>Sign in another device <small>a TV, or the phone of someone you trust: type the code it shows. It then uses your Stremio account and your add-ons.</small></h3><label>Code on that device<input id="suTv" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH"></label><button class="btn more" id="suTvSend">Sign it in</button>' : '') +
+      (signed && !isTV && !isGuest() && owner && !PC ? '<h3>Sign in another device <small>a TV, or the phone of someone you trust: type the code it shows. It then uses your Stremio account and your add-ons.</small></h3><label>Code on that device<input id="suTv" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH"></label><button class="btn more" id="suTvSend">Sign it in</button>' : '') +
       '<h3>Picture</h3>' +
       '<label>Sharpest version to play<select id="suMax"><option value="2160">4K when there is one</option><option value="1080">1080p at most</option></select></label>' +
       '<label>Trailers behind the banner<select id="suTrail"><option value="1">On</option><option value="0">Off (lighter, steadier on a phone or TV)</option></select></label>' +
       (isTV && /Tizen/.test(ua) ? '<p><button class="btn more" id="suAv">Samsung player test</button></p>' : '') +
       (isIOS && !isTV ? '<h3>Downloads</h3><label>Save downloads to<select id="suDlTo">' + (nativeDl ? '<option value="app">Atrium (watch offline)</option>' : '') + '<option value="files">Files (Safari downloads them: Files, Downloads)</option><option value="vlc">VLC (its own library)</option></select></label>' + (nativeDl ? '<label>Download on Wi-Fi only<select id="suDlWifi"><option value="1">On</option><option value="0">Off</option></select></label>' : '') + '<label>Download quality<select id="suDlMax"><option value="1080">1080p at most (smaller files)</option><option value="2160">4K when there is one (very large)</option></select></label>' : '') +
       (isIOS && !isTV && dlList().length ? '<h3>My downloads <small>' + t('{n} started from this device (the list under My list)', { n: dlList().length }) + '</small></h3><button class="btn more" id="suDlClear">Clear this list</button>' : '') +
-      '<h3>Player</h3><label>Play videos in<select id="suPlayer"><option value="auto">' + t('Automatic ({what})', { what: isTV ? t('Atrium\'s own player on a TV') : isApp ? t('Atrium\'s player in this app') : 'VLC' }) + '</option><option value="vlc">VLC</option>' + (isIOS && !isTV ? '<option value="infuse">Infuse</option>' : '') + '<option value="own">Atrium\'s own player</option></select></label>' + (isApp ? '<label>Sound language<select id="suLang"><option value="eng">English</option><option value="fre">French</option><option value="spa">Spanish</option><option value="jpn">Japanese</option></select></label>' : '') +
+      (PC ? '<div hidden>' : '') + '<h3>Player</h3><label>Play videos in<select id="suPlayer"><option value="auto">' + t('Automatic ({what})', { what: isTV ? t('Atrium\'s own player on a TV') : isApp ? t('Atrium\'s player in this app') : 'VLC' }) + '</option><option value="vlc">VLC</option>' + (isIOS && !isTV ? '<option value="infuse">Infuse</option>' : '') + '<option value="own">Atrium\'s own player</option></select></label>' + (isApp ? '<label>Sound language<select id="suLang"><option value="eng">English</option><option value="fre">French</option><option value="spa">Spanish</option><option value="jpn">Japanese</option></select></label>' : '') +
       (isApp ? '<label>Prefer<select id="suPrefer"><option value="both">English + French sound</option><option value="picture">Best picture</option></select></label>' : '') +
       (appCan('next') ? '<label>Play the next episode automatically<select id="suNext"><option value="1">On</option><option value="0">Off</option></select></label>' : '') +
       (appCan('skips') && !isTV ? '<label>Skip intros automatically<select id="suSkip"><option value="1">On</option><option value="0">Off</option></select></label>' : '') +
@@ -2901,14 +3092,14 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
       (appCan('alerts') && !isTV ? '<label>New episode alerts<select id="suAlerts"><option value="1">On</option><option value="0">Off</option></select></label>' +
         '<div id="suAlertsNo" hidden><p class="hint">Notifications are off for Atrium. Allow them in iOS Settings.</p><button class="btn more" id="suAlertsOpen">Open iOS Settings</button></div>' : '') +
       '<p>' + (isApp ? 'Videos play in the player built into this app: it plays every format, starts on the sound language above (when the version has it), and remembers where you stopped on every device. Choose VLC or Infuse above to use those apps instead.' : isTV ? 'Videos play in Atrium\'s own player, which remembers where you stopped on every device. If a version cannot play on this TV, ' + (isAndroid ? 'press OK to try it in VLC (install VLC on the TV for that), or Back to pick another.' : 'press Back to pick another.') + ' Remote: arrows to move, OK to choose, Back to close, Info (or the menu key) for the info page.' : 'Videos open in VLC (or Infuse if you choose it here). Install the player from the App Store first; set its audio and subtitle languages in its own settings. Infuse starts where Atrium last saw you stop; Atrium cannot see where you stop in either player.') + '</p>' +
-      '<h3>Language</h3><label>Language<select id="suUi"><option value="auto">Automatic</option><option value="en" data-own>English</option><option value="fr">Français</option></select></label>' +
+      (PC ? '</div>' : '') + '<h3>Language</h3><label>Language<select id="suUi"><option value="auto">Automatic</option><option value="en" data-own>English</option><option value="fr">Français</option></select></label>' +
       (window.AtriumTL ? window.AtriumTL.settingsHTML() : '') +
       (appCan('report') ? '<h3>Crash reports</h3><p>Holds only technical details of crashes, nothing watched or listened to.</p><button class="btn more" id="suReport">Send a report</button>' : '') +
       (isIOS && !standalone && !first && !isApp ? '<p class="hint">You are in Safari. For a sign-in that lasts, install Atrium: tap Share, then <b>Add to Home Screen</b>, and sign in in the Home Screen app.</p>' : '') +
       (isIOS && !isTV ? '<p class="ver" id="suFold">' + foldInfo() + '</p>' : '') +
       '<p class="ver">Version ' + BUILD + ' · <a href="#" id="suReload">load the latest</a></p>' +
       '</div><div class="msg" id="suMsg"></div>' +
-      '<div class="foot"' + (first ? ' hidden style="display:none"' : '') + '>' + (signed && owner ? '<button class="btn more" id="suOut">Sign out</button>' : '') + '<button class="btn play" id="suDone">Save</button></div></div>';
+      '<div class="foot"' + (first ? ' hidden style="display:none"' : '') + '>' + (signed && owner && !PC ? '<button class="btn more" id="suOut">Sign out</button>' : '') + '<button class="btn play" id="suDone">Save</button></div></div>';
     document.body.appendChild(box);
     const $ = s => box.querySelector(s), say = (t, bad) => { const m = $('#suMsg'); m.textContent = t; m.classList.toggle('bad', !!bad); };
     $('#suMax').value = +mem.get(K.max, '2160') === 1080 ? '1080' : '2160';
@@ -3298,11 +3489,35 @@ function noteDramas(metas) {
   metas.forEach(m => dramaIds.add(m.id));
   if (dramaIds.size > n) store.set('atrium.dramas', Array.from(dramaIds).slice(-2000));
 }
+// Japanese animation has a section of its own: it is left out of TV Shows. The catalogue usually names the country; when it
+// does not, TMDB says in which language an animated series was made.
+const animeKnown = new Map();
+async function isAnimeShow(m) {
+  const g = [].concat(m.genres || m.genre || []).map(x => String(x).toLowerCase());
+  if (g.includes('anime')) return true;
+  if (g.length && !g.includes('animation')) return false;
+  const land = String(m.country || '');
+  if (land) return /japan/i.test(land) && g.includes('animation');
+  const id = m.id || m._id;
+  if (!isImdb(id)) return false;
+  if (!animeKnown.has(id)) {
+    const i = await within(tmdbInfo('series', id).catch(() => null), 3000), x = i && i.meta;
+    if (!x) return false;
+    const tg = [].concat(x.genres || x.genre || []).map(y => String(y).toLowerCase());
+    animeKnown.set(id, x.origLang === 'ja' && (g.includes('animation') || tg.includes('animation')));
+  }
+  return animeKnown.get(id);
+}
+async function noAnime(type, metas) {
+  if (type !== 'series') return metas;
+  const out = await Promise.all(metas.map(m => isAnimeShow(m).catch(() => false)));
+  return metas.filter((m, i) => !out[i]);
+}
 function topList(type) {
   // this week's ten most watched (TMDB's own chart) first, then the most popular
   if (type === 'dramas' && !topCache.dramas) topCache.dramas = Promise.all([local('/api/dramas/trending').then(j => j.metas || []).catch(() => []), dramaPage('top').then(j => j.metas).catch(() => [])])
     .then(([week, top]) => { const had = new Set(), all = week.slice(0, 10).concat(top).filter(m => !had.has(m.id) && had.add(m.id)); noteDramas(all); if (!all.length) delete topCache.dramas; return all; });
-  if (!topCache[type]) topCache[type] = getJSON(CM + '/catalog/' + type + '/top.json').then(j => j.metas || []).catch(e => { delete topCache[type]; return []; });
+  if (!topCache[type]) topCache[type] = getJSON(CM + '/catalog/' + type + '/top.json').then(j => noAnime(type, j.metas || [])).catch(e => { delete topCache[type]; return []; });
   return topCache[type];
 }
 function metaBits(m) {
@@ -3603,8 +3818,9 @@ function catalogRow(title, type, catalog, genre, base, from) {
   row._load = async () => {
     try {
       const j = type === 'dramas' ? (catalog === 'top' && !genre ? { metas: await topList('dramas') } : await dramaPage(catalog, genre)) : await getJSON((base || CM) + '/catalog/' + type + '/' + catalog + (genre ? '/genre=' + encodeURIComponent(base ? genre.toLowerCase().replace(/ /g, '-') : genre) : '') + '.json');
+      const metas = base ? j.metas || [] : await noAnime(type, j.metas || []);
       strip.innerHTML = '';
-      (j.metas || []).slice(from || 0).forEach(m => strip.appendChild(base ? posterCard(m) : tileCard(m)));
+      metas.slice(from || 0).forEach(m => strip.appendChild(base ? posterCard(m) : tileCard(m)));
       if (!strip.children.length) row.remove();
     } catch (e) { row.remove(); }
   };
@@ -11359,7 +11575,7 @@ function profileGo(id, leave) {
   mine.forEach(k => localStorage.removeItem(k));
   Object.keys(theirs).forEach(k => { if (PROFILE_KEYS(k)) localStorage.setItem(k, theirs[k]); });
   localStorage.removeItem('atrium.p.' + id);
-  if (leave) { profileGone(s.on); s.list = s.list.filter(x => x.id !== s.on); localStorage.removeItem('atrium.lib.' + s.on); }
+  if (leave) { profileGone(s.on); s.list = s.list.filter(x => x.id !== s.on); localStorage.removeItem('atrium.lib.' + s.on); localStorage.removeItem('atrium.libat.' + s.on); }
   s.on = id;
   localStorage.setItem(PROFILES, JSON.stringify(s));
   // the app keeps the episode alerts itself: it is told what this person chose
@@ -11390,13 +11606,13 @@ function profileDelete(id) {
   profileGone(id);
   s.list = s.list.filter(x => x.id !== id);
   store.set(PROFILES, s);
-  ['atrium.p.', 'atrium.lib.'].forEach(k => localStorage.removeItem(k + id));
+  ['atrium.p.', 'atrium.lib.', 'atrium.libat.'].forEach(k => localStorage.removeItem(k + id));
   profileButton();
   profileSync();
 }
 // ---------- the same profiles on every device of the account ----------
 // Each one carries the time of its last change (t): the newest wins. What was deleted is remembered, so that another device does
-// not bring it back. Lists, places and settings stay on each device. Guests are left out: the account is not theirs.
+// not bring it back. Settings stay on each device; the lists and places travel too (see ownPull above). Guests are left out: the account is not theirs.
 const GONE = 'atrium.gone';
 const profileGone = id => { const g = store.get(GONE, {}) || {}; g[id] = Date.now(); store.set(GONE, g); };
 const goneClean = g => { const o = {}; Object.keys(g && typeof g === 'object' ? g : {}).filter(k => /^p[a-z0-9]{1,19}$/.test(k) && +g[k] > 0).sort((a, b) => g[b] - g[a]).slice(0, 60).forEach(k => { o[k] = +g[k]; }); return o; };
@@ -11825,6 +12041,11 @@ async function boot() {
   if (window.AtriumHost.stremioKey()) upcomingSoon(); else window.AtriumUpcomingClear();
   if (location.pathname === '/') local('/api/ok').catch(() => {});      // up and running: the server keeps a copy of this version
 
+  // a profile's list, as the other devices left it
+  const ownNews = async () => { if (!(window.AtriumOwnPull && await window.AtriumOwnPull())) return; await loadLibrary(); await refreshResume(); upcomingSoon();
+    if (tab === 'home' && !$('#q').value && !person && !$('#veil').classList.contains('on') && window.scrollY < 60) render(); else redrawContinue(); };
+  ownNews();
+
   // Back from the player: put the starting screen away and bring "Continue watching" up to date.
   let last = Date.now();
   window.addEventListener('focus', async () => {
@@ -11837,6 +12058,7 @@ async function boot() {
     } catch (e) {}
     if (Date.now() - last < 15000) return;
     last = Date.now();
+    if (window.AtriumOwnPull) await within(window.AtriumOwnPull(), 4000);
     const open = $('#veil').classList.contains('on') ? detailNow : null, before = contMark() + seenMark(open);
     await loadLibrary();
     await refreshResume();
@@ -12054,6 +12276,7 @@ async function download(type, id, info, stream) {
     const r = await dlStart(type, id, info, s);
     if (!r.ok) { streamsCache.delete(type + '/' + id); toast(t('Could not start the download ({why}).', { why: r.error || 'unknown' }), { ms: 6000 }); return; }
     if (window.AtriumDlTo && window.AtriumDlTo() === 'app') { toast(t('Downloading ({q}). Follow it with the Downloads button at the top.', { q: quality(s) }), { ms: 5000 }); return; }
+    if (window.AtriumPC) { toast(t('Downloading ({q}). Follow it with the Downloads button at the top.', { q: quality(s) }), { ms: 5000 }); loadDownloads(); return; }
     toast(t(window.AtriumDlTo && window.AtriumDlTo() === 'vlc' ? 'Sent to VLC ({q}). It downloads there: open VLC to follow it and to watch it offline.' : 'Download started ({q}). If Safari asks, tap Download; it saves to Files, Downloads.', { q: quality(s) }), { ms: 7000 });
     loadDownloads();
   } catch (e) { toast('No answer. Check the connection and try again.', { ms: 6000 }); }
@@ -12309,16 +12532,17 @@ function renderCategory(type, genre) {
         : base + '/catalog/' + type + '/' + sort + '/genre=' + encodeURIComponent(type === 'anime' ? genre.toLowerCase().replace(/ /g, '-') : genre) + (skip ? '&skip=' + skip : '') + '.json';
       const j = await getJSON(url);
       if (seq !== catSeq) return;
-      const metas = j.metas || [];
+      const all = j.metas || [], metas = type === 'series' ? await noAnime(type, all) : all;
+      if (seq !== catSeq) return;
       const fits = m => !latest || [].concat(m.genres || m.genre || []).indexOf(genre) >= 0;
       metas.forEach(m => { if (!seen.has(m.id) && fits(m)) { seen.add(m.id); grid.appendChild(posterCard(m)); } });
-      skip += metas.length;
+      skip += all.length;
       if (latest) {
-        if (!metas.length || skip >= 600) { year--; skip = 0; }
+        if (!all.length || skip >= 600) { year--; skip = 0; }
         if (++pages >= 60 || year < thisYear - 8) done = true;
       } else {
         stale = seen.size > uniq ? 0 : stale + 1; uniq = seen.size;
-        if (!metas.length || stale > 1 || skip >= 1000) done = true;
+        if (!all.length || stale > 1 || skip >= 1000) done = true;
       }
       }
     } catch (e) { if (latest && type !== 'dramas' && year > thisYear - 8) { year--; skip = 0; pages++; } else done = true; }
