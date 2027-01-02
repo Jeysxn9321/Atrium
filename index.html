@@ -1242,7 +1242,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Siri, Lock Screen, 25 Somnia categories';
+  const BUILD = '2027-01-01 · Trailers without subtitles';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -9654,6 +9654,23 @@ function showFrame(source) {
   if (f) (f.closest('.vid') || f).classList.add('go');
 }
 window.addEventListener('resize', () => $$('iframe[data-zoom]').forEach(f => sharp(f, +f.dataset.zoom)));
+// No subtitles on trailers: YouTube turns them on by itself while the sound is off. There is no address option for
+// "never", so the player is told each time it starts to play, and again once its subtitles have had time to load.
+function noCaptions(source) {
+  [['unloadModule', ['captions']], ['unloadModule', ['cc']], ['setOption', ['captions', 'track', {}]]].forEach(c => {
+    try { source.postMessage(JSON.stringify({ event: 'command', func: c[0], args: c[1], id: 'jey', channel: 'widget' }), YT); } catch (e) {}
+  });
+}
+window.addEventListener('message', ev => {
+  if (ev.origin !== YT || !ev.source) return;
+  let d;
+  try { d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
+  const st = d && (d.event === 'onStateChange' ? d.info : (d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number' ? d.info.playerState : null));
+  const f = st === 1 && $$('iframe').find(x => x.contentWindow === ev.source);
+  if (!f || f.dataset.nocc) return;
+  f.dataset.nocc = '1';
+  [0, 700, 2000, 4000, 8000].forEach(ms => setTimeout(() => { if (f.isConnected) noCaptions(f.contentWindow); }, ms));
+});
 window.addEventListener('message', ev => {
   if (ev.origin !== YT) return;
   let d;
