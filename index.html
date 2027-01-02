@@ -1068,7 +1068,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
     'Remove from this list (the file itself stays where it was saved)': 'Retirer de cette liste (le fichier reste où il a été enregistré)',
     'Nothing downloaded yet. Open a movie or an episode and press Download.': 'Aucun téléchargement. Ouvrir un film ou un épisode et appuyer sur Télécharger.',
     // Somnia
-    'Roll again': 'Tirer de nouveau', 'Nothing below IMDb 3.5 · press R to roll': 'Rien sous 3,5 sur IMDb · appuyer sur R pour tirer', 'All': 'Tout', '· Somnia': '· Somnia',
+    'Roll again': 'Tirer de nouveau', '{n} / {of} watched': '{n} / {of} vus', 'Nothing below IMDb 3.5 · press R to roll': 'Rien sous 3,5 sur IMDb · appuyer sur R pour tirer', 'All': 'Tout', '· Somnia': '· Somnia',
     // genres
     'Action': 'Action', 'Adventure': 'Aventure', 'Animation': 'Animation', 'Biography': 'Biographie', 'Comedy': 'Comédie', 'Crime': 'Policier', 'Documentary': 'Documentaire', 'Drama': 'Drame', 'Family': 'Famille',
     'Fantasy': 'Fantastique', 'History': 'Histoire', 'Historical': 'Historique', 'Horror': 'Horreur', 'Mystery': 'Mystère', 'Romance': 'Romance', 'Sci-Fi': 'Science-fiction', 'Sport': 'Sport', 'Sports': 'Sports', 'Thriller': 'Suspense',
@@ -1242,7 +1242,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-01 · Somnia from 3.5';
+  const BUILD = '2027-01-01 · Somnia counts watched films';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -3253,6 +3253,7 @@ function contRow() {
 }
 // Redraws only the "Continue watching" row, so the page does not jump back to the top.
 function redrawContinue() {
+  if (tab === 'sr') srBar();      // a film was just watched or marked
   if (tab !== 'home' || $('#q').value) return;
   const old = $('#contRow');
   if (!contCache.length) { if (old) old.remove(); return; }
@@ -9981,30 +9982,23 @@ const SR = [];
 })();
 let srSel = new Set(store.get('jey.sr.genres', []));
 let srLast = null, srHistory = [], srSeq = 0;
-// Dealt like a deck of cards: what has come up is set aside (kept between visits) until the category has run out.
-const SR_DEALT = 'atrium.sr.dealt';
-let srDealt = new Set([].concat(store.get(SR_DEALT, [])).filter(x => typeof x === 'string'));
+// Only a film that was watched (Stremio, or Trakt when connected) is set aside. One that merely came up can come
+// up again, though not among the next dozen rolls.
+try { localStorage.removeItem('atrium.sr.dealt'); } catch (e) {}      // rolled films used to be set aside too
 const srWatched = m => filmSeen(m.id) || !!(window.AtriumTL && window.AtriumTL.seenFilm(m.id));
 function srDraw(pool) {
-  const fresh = pool.filter(m => !srWatched(m)), from = fresh.length ? fresh : pool;
-  const lastId = srLast ? srLast.id : store.get('jey.sr.last', '');
-  let left = from.filter(m => !srDealt.has(m.id));
-  if (!left.length) {      // all of them have had their turn
-    pool.forEach(m => srDealt.delete(m.id));
-    left = from.filter(m => m.id !== lastId);
-    if (!left.length) left = from;
-  }
-  const pick = left[Math.floor(Math.random() * left.length)];
-  srDealt.add(pick.id);
-  store.set(SR_DEALT, Array.from(srDealt));
-  return pick;
+  const first = (a, b) => a.length ? a : b;
+  const from = first(pool.filter(m => !srWatched(m)), pool);      // everything watched: all of them again
+  const recent = new Set(srHistory.map(m => m.id).concat(store.get('jey.sr.last', '')));
+  const left = first(from.filter(m => !recent.has(m.id)), from);
+  return left[Math.floor(Math.random() * left.length)];
 }
 function srPool() { return srSel.size ? SR.filter(m => m.genres.some(g => srSel.has(g))) : SR; }
 // the category a pick is shown under: one of those chosen, when some are
 const srGenre = m => m.genres.find(g => srSel.has(g)) || m.genre;
 function srBar() {
-  const t = $('#srTally');
-  if (t) { const p = srPool(); t.textContent = p.filter(m => srDealt.has(m.id)).length + ' / ' + p.length; }
+  const box = $('#srTally');
+  if (box) { const p = srPool(); box.textContent = t('{n} / {of} watched', { n: p.filter(srWatched).length, of: p.length }); }
 }
 // Under the pick: more of the same genre from your list, what you pulled before, and a few others.
 function srRows(pick) {
