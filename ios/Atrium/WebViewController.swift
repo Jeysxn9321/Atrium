@@ -17,7 +17,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
         let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // letters, digits and + / = _ - only: it goes inside a script
-        guard key.range(of: #"\A[A-Za-z0-9+/=_-]{8,500}\z"#, options: .regularExpression) != nil else { return nil }
+        guard key.range(of: #"\A[A-Za-z0-9+/=_-]{8,2000}\z"#, options: .regularExpression) != nil else { return nil }
         return "if (location.host === '\(host)') window.AtriumShared = '\(key)';"
     }
 

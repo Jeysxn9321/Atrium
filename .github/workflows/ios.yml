@@ -101,12 +101,13 @@ jobs:
           # Optional: the repository secret STREMIO_KEY lets testers in without an account. It is added here, after the public
           # download above was made, so that only the TestFlight app has it. Nothing of it is printed.
           APP=build/Atrium.xcarchive/Products/Applications/Atrium.app
-          if printf '%s' "$STREMIO_KEY" | tr -d '[:space:]' | grep -qE '^[A-Za-z0-9+/=_-]{8,500}$'; then
+          if printf '%s' "$STREMIO_KEY" | tr -d '[:space:]' | grep -qE '^[A-Za-z0-9+/=_-]{8,}$'; then
             printf '%s' "$STREMIO_KEY" | tr -d '[:space:]' > "$APP/shared-signin.txt"
             codesign --force --sign - --entitlements Atrium/Atrium.entitlements "$APP"
             echo "Testers' sign-in: included" | tee ../logs/shared.txt
           else
-            echo "Testers' sign-in: none" | tee ../logs/shared.txt
+            # says which of the two it is, never the value
+            [ -z "$STREMIO_KEY" ] && echo "Testers' sign-in: none" | tee ../logs/shared.txt || echo "::warning::STREMIO_KEY is not a sign-in key"
           fi
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
