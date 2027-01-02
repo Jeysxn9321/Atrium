@@ -1233,6 +1233,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     'Type it again': 'Le taper de nouveau',
     'Enter your PIN': 'Entrer le NIP',
     'Wrong PIN.': 'NIP incorrect.',
+    'This version does not play. Trying another one…': 'Cette version ne se lit pas. Essai d’une autre…',
     'The same profiles and PIN on every device signed in to this account.': 'Les mêmes profils et le même NIP sur tous les appareils connectés à ce compte.',
     'Don’t ask again on this device': 'Ne plus demander sur cet appareil',
     'Ask for the PIN on this device again': 'Redemander le NIP sur cet appareil',
@@ -1407,7 +1408,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-02 · same profiles on every device';
+  const BUILD = '2027-01-02 · another version when one does not play';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -1989,7 +1990,20 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     v.addEventListener('waiting', () => say('Loading…'));
     v.addEventListener('pause', () => { show(); save(false); if (tl && !v.ended) tl.pause(v.currentTime, v.duration); });
     v.addEventListener('ended', () => close(true));
-    v.addEventListener('error', () => { say('This TV could not play this version (its picture or sound format is not supported). ' + (isAndroid ? 'Press OK to open it in VLC, or Back to pick another version.' : 'Press Back, then pick another version from the info page.')); vlcOffer = isAndroid; box.classList.add('ui'); });
+    const spare = spareVersions(type + '/' + videoId, streamUrls.get(type + '/' + videoId), url), dead = [];
+    let playingN = (streamUrls.get(type + '/' + videoId) || []).indexOf(url);
+    v.addEventListener('playing', () => { while (dead.length && window.AtriumDead) window.AtriumDead(type + '/' + videoId, dead.pop()); });
+    v.addEventListener('error', () => {
+      if (closed) return;
+      const other = spare.shift();
+      if (other) {
+        if (started && v.currentTime > 5) start = v.currentTime;
+        dead.push(playingN); playingN = other.n; deaf = false; vlcOffer = false;
+        v.src = other.url; v.play().catch(() => {});
+        say('This version does not play. Trying another one…');
+        return;
+      }
+      say('This TV could not play this version (its picture or sound format is not supported). ' + (isAndroid ? 'Press OK to open it in VLC, or Back to pick another version.' : 'Press Back, then pick another version from the info page.')); vlcOffer = isAndroid; box.classList.add('ui'); });
     v.addEventListener('loadedmetadata', () => { if (start > 0 && isFinite(v.duration) && start < v.duration - 30) { try { v.currentTime = Math.max(0, start - 5); } catch (e) {} } });
     say('Loading…'); show();
     v.src = url;
@@ -2064,7 +2078,14 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
       if (!/^https:\/\/[A-Za-z0-9.\-]+\//.test(u) || /["\s]/.test(u)) return;
       upcoming = nv;
       appSend({ cmd: 'next', key: nv.videoId, after: after, url: u, title: title, start: 0,
-        lang: lang, subs: subs, air: airAddress(key, urls, u), auto: auto });
+        lang: lang, subs: subs, air: airAddress(key, urls, u), auto: auto, more: handOver(key, u) });
+    };
+    // what the app was given, so that it can name the ones that did not play by their place
+    const given = {};
+    const handOver = (key, u) => {
+      const more = spareVersions(key, streamUrls.get(key), u), urls = streamUrls.get(key) || [];
+      given[key] = [urls.indexOf(u)].concat(more.map(x => x.n));
+      return more.map(x => ({ url: x.url, air: x.air }));
     };
     let es = false, lang = 'eng', subs = '';
     const follow = v => window.AtriumTL && window.AtriumTL.watch(v, type, name);
@@ -2076,6 +2097,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
         if (tl) { if (d.ended) tl.stop(d.pos, d.dur, true); else tl.progress(d.pos, d.dur); }
       }
       else if (event === 'state' && d) { if (tl) { if (d.playing) tl.play(d.pos, d.dur); else tl.pause(d.pos, d.dur); } }
+      else if (event === 'dead') { if (d && Array.isArray(d.n) && window.AtriumDead) d.n.forEach(i => { const key = type + '/' + d.key, n = (given[key] || [])[+i]; if (n >= 0) window.AtriumDead(key, n); }); }
       else if (event === 'nextsoon') { if (d && d.key === current) offerNext(); }
       else if (event === 'switched') {
         if (d && upcoming && d.key === upcoming.videoId) { if (tl) tl.close(); tl = follow(upcoming.videoId); current = upcoming.videoId; upcoming = null; lastTick = Date.now(); save(0, 0, false, true); }
@@ -2095,7 +2117,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
       subs = es ? 'eng,fre' : '';
     }
     const msg = { cmd: file ? 'playfile' : 'play', key: videoId, title: [name, sub].filter(Boolean).join(' · '), start: start, lang: lang, subs: subs };
-    if (!file) { msg.url = url; msg.air = air || ''; }
+    if (!file) { msg.url = url; msg.air = air || ''; msg.more = handOver(type + '/' + videoId, url); }
     if (appCan('skips')) msg.skip = mem.get('atrium.m.autoskip', '0') === '1';
     if (!appSend(msg)) { ownOpen = false; window.AtriumNative.on = null; }
   }
@@ -2194,6 +2216,18 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     setTimeout(flushLater, 0);
   }
 
+  // The other versions ready now, best first: the player takes the next one when the chosen one does not play.
+  const goodAddress = u => /^https:\/\/[A-Za-z0-9.\-]+\//.test(u) && !/["\s]/.test(u);
+  function spareVersions(key, urls, url) {
+    const out = [];
+    for (const s of (window.AtriumReady && window.AtriumReady[key]) || []) {
+      const u = String((urls || [])[s.n] || '');
+      if (!goodAddress(u) || u === url || out.some(x => x.url === u)) continue;
+      out.push({ n: s.n, url: u, air: airAddress(key, urls, u) });
+      if (out.length === 4) break;
+    }
+    return out;
+  }
   // AirPlay plays MP4, not MKV: the iPhone app also gets the first ready MP4 version of the same title, in the list's order.
   function airAddress(key, urls, url) {
     const ext = (u, file) => {
@@ -4447,6 +4481,18 @@ function quality(s) {
   return [q, gb ? (gb >= 10 ? Math.round(gb) : gb.toFixed(1)) + ' GB' : ''].filter(Boolean).join(' · ');
 }
 const streamsCache = new Map();
+// Versions that did not play while another one did: put last for a day, so that Play does not start with them again.
+const DEAD = 'atrium.dead';
+const deadName = (key, s) => key + '|' + String((s.behaviorHints || {}).filename || s.title || s.name || '').slice(0, 120);
+const deadList = () => { const l = store.get(DEAD, []); return (Array.isArray(l) ? l : []).filter(x => x && x.t > Date.now() - 86400000).map(x => x.k); };
+window.AtriumDead = async (key, n) => {
+  const cached = Array.from(streamsCache.keys()).find(k => k.split('#')[0] === key);
+  const list = cached ? await streamsCache.get(cached).catch(() => []) : [], s = list.find(x => x.n === n);
+  if (!s) return;
+  const k = deadName(key, s), old = store.get(DEAD, []);
+  store.set(DEAD, (Array.isArray(old) ? old : []).filter(x => x && x.k !== k && x.t > Date.now() - 86400000).concat({ k: k, t: Date.now() }).slice(-60));
+  streamsCache.delete(cached);
+};
 function getStreams(type, id) {
   // Asian dramas (wherever they are opened from) and anime use the combined add-on sources.
   const section = type === 'anime' ? 'anime' : (type === 'series' && (tab === 'dramas' || dramaIds.has(rootId(id))) ? 'asian' : '');
@@ -4458,6 +4504,8 @@ function getStreams(type, id) {
       const es = origLang === 'es';
       const list = (j.streams || []).filter(s => typeof s.n === 'number');
       list.sort((a, b) => score(b, es) - score(a, es));
+      const out = deadList(), off = s => (out.includes(deadName(type + '/' + id, s)) ? 1 : 0);
+      list.sort((a, b) => off(a) - off(b));      // those that did not play today come last
       // the versions ready now, best first (for AirPlay in the iPhone app)
       (window.AtriumReady = window.AtriumReady || {})[type + '/' + id] = list.filter(s => !!s.direct || /\[tb\+\]|instant/i.test(s.name || ''))
         .map(s => ({ n: s.n, file: (s.behaviorHints || {}).filename || '' }));
