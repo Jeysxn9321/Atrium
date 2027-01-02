@@ -866,7 +866,7 @@ html.tv #veil.on,html.tv #launch.on,html.tv #castMenu.on{animation:none}
 /* holding a title: its own menu instead of iOS's menu for pictures */
 .card img,#hero img,.prov img{pointer-events:none}
 .card,.prov,#hero,img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#hold{position:fixed;inset:0;z-index:80;display:flex;padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(16px,env(safe-area-inset-left));
+#hold{cursor:pointer;position:fixed;inset:0;z-index:80;display:flex;padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(16px,env(safe-area-inset-left));
   background:#000a;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow-y:auto;animation:holdBg .18s}
 #hold .box{margin:auto;width:min(100%,620px);background:var(--panel);border-radius:18px;overflow:hidden;box-shadow:0 20px 60px #000c;animation:holdIn .24s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes holdBg{from{opacity:0}}
@@ -1453,7 +1453,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-02 · providers, hold a title, pull to refresh';
+  const BUILD = '2027-01-02 · the held menu answers taps';
   window.AtriumBuild = BUILD;
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
@@ -10812,7 +10812,7 @@ function holdOpen(card) {
   let timer = 0, x = 0, y = 0, held = 0;
   const off = () => { clearTimeout(timer); timer = 0; };
   document.addEventListener('touchstart', ev => {
-    off();
+    off(); held = 0;      // a new touch: only the end of the long one is swallowed
     const c = ev.touches.length === 1 && ev.target.closest && ev.target.closest('.card');
     if (!c || !c._m || $('#hold') || ev.target.closest('.xb,.infob')) return;
     x = ev.touches[0].clientX; y = ev.touches[0].clientY;
