@@ -11,6 +11,16 @@
         }
       }
     },
+    "Atrium screen": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écran d’Atrium"
+          }
+        }
+      }
+    },
     "Coming soon": {
       "localizations": {
         "fr": {
@@ -81,12 +91,32 @@
         }
       }
     },
+    "Nothing to resume": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à reprendre"
+          }
+        }
+      }
+    },
     "Now playing": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "En lecture"
+          }
+        }
+      }
+    },
+    "Open Atrium": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Atrium"
           }
         }
       }
@@ -111,6 +141,16 @@
         }
       }
     },
+    "Opens Somnia with a new pick.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre Somnia avec un nouveau choix."
+          }
+        }
+      }
+    },
     "Out now": {
       "localizations": {
         "fr": {
@@ -127,6 +167,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Populaires"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre"
+          }
+        }
+      }
+    },
+    "Screen": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écran"
+          }
+        }
+      }
+    },
+    "Somnia": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somnia"
           }
         }
       }
@@ -177,6 +247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les titres en cours de visionnement s’affichent ici."
+          }
+        }
+      }
+    },
+    "What you were watching, one tap away.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qui était en cours, en un toucher."
           }
         }
       }

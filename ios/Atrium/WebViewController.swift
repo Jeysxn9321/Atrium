@@ -17,7 +17,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var widgetMessagesReceived = 0
     private var widgetLastCounts = [String: Int]()
     private var widgetLastSaveSucceeded = false
-    private var pendingLink: URL?
+    private var pendingRoute: AtriumRoute?
     private var startupAudioPlayed = false
     private var startupAudioEngine: AVAudioEngine?
     private var startupAudioNode: AVAudioPlayerNode?
@@ -51,7 +51,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         config.applicationNameForUserAgent = "Version/18.0 Mobile/15E148 Safari/604.1 AtriumApp/1"
         config.userContentController.add(WeakHandler(self), name: "atrium")
         // tells the page what this version of the app can do, so that it offers nothing more
-        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads', 'webget', 'skips', 'alerts'];",
+        config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads', 'webget', 'skips', 'alerts', 'resume', 'index'];",
                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // Read only visible catalogue titles from the trusted Atrium page.
         // No credentials, account tokens, or playback URLs are sent to widgets.
@@ -412,7 +412,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             }
         case "somnia":
             guard let films = body["films"] as? [[String: String]], !films.isEmpty,
-                  let data = try? JSONSerialization.data(withJSONObject: films, options: .sortedKeys), data.count < 200_000,
+                  let data = try? JSONSerialization.data(withJSONObject: films, options: .sortedKeys), data.count < 1_000_000,
                   let store = UserDefaults(suiteName: AppGroup.id), store.data(forKey: "somnia") != data else { return }
             store.set(data, forKey: "somnia")
             WidgetCenter.shared.reloadTimelines(ofKind: "atrium.somnia")
@@ -469,6 +469,11 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                             body: (body["body"] as? String) ?? "") { [weak self] answer in
                 self?.call("webgot", [id, answer])
             }
+        case "resume":
+            // null: nothing to resume
+            if Resume.save(Resume.parse(body["item"])) { WidgetCenter.shared.reloadTimelines(ofKind: Resume.widgetKind) }
+        case "index":
+            Spotlight.replace(Spotlight.entries(from: (body["items"] as? [Any]) ?? []))
         case "upcoming":
             EpisodeAlerts.receive(EpisodeAlerts.items(from: (body["items"] as? [Any]) ?? []))
         case "alerts":
@@ -566,37 +571,30 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         DispatchQueue.main.async { self.web.evaluateJavaScript(js, completionHandler: nil) }
     }
 
-    // MARK: links from the widgets
+    // MARK: links from the widgets, shortcuts, controls and Spotlight
 
-    /// atrium://film/tt1392214 (or series/, anime/) opens that title's page. Any app can open such a link, so only a
-    /// plain IMDb or Kitsu id is accepted.
+    /// Any app can open an atrium: link: AtriumRoute accepts only a plain title id, or a place that takes nothing.
     func openLink(_ url: URL) {
-        guard url.scheme == "atrium", ["film", "series", "anime"].contains(url.host ?? "") else { return }
-        let id = url.lastPathComponent
-        guard id.range(of: #"\A(tt[0-9]{7,8}|kitsu:[0-9]{1,9})\z"#, options: .regularExpression) != nil else { return }
-        pendingLink = url
-        show(url, triesLeft: 60)
+        if let route = AtriumRoute.parse(url) { open(route) }
+    }
+
+    func open(_ route: AtriumRoute) {
+        // something is already playing: "resume" has nothing to do
+        if route == .resume && player != nil { return }
+        pendingRoute = route
+        show(route, triesLeft: 80)
     }
 
     /// The page may still be loading (the tap started Atrium): asks every half second until it is up.
-    private func show(_ link: URL, triesLeft: Int) {
-        guard pendingLink == link, triesLeft > 0 else { return }
+    private func show(_ route: AtriumRoute, triesLeft: Int) {
+        guard pendingRoute == route, triesLeft > 0 else { return }
+        if route == .resume && player != nil { pendingRoute = nil; return }
         let again = { [weak self] in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.show(link, triesLeft: triesLeft - 1) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.show(route, triesLeft: triesLeft - 1) }
         }
         guard let web = web, web.url?.host == Self.host else { again(); return }
-        let id = link.lastPathComponent
-        let type = link.host == "film" ? "movie" : (link.host ?? "series")
-        let js = """
-        (function() {
-          if (!window.atriumUp || typeof openDetail !== 'function') return false;
-          var known = typeof SR !== 'undefined' && SR.find(function(m) { return m.id === '\(id)'; });
-          openDetail('\(type)', '\(id)', known || {});
-          return true;
-        })();
-        """
-        web.evaluateJavaScript(js) { [weak self] result, _ in
-            if result as? Bool == true { if self?.pendingLink == link { self?.pendingLink = nil } } else { again() }
+        web.evaluateJavaScript(route.script) { [weak self] result, _ in
+            if result as? Bool == true { if self?.pendingRoute == route { self?.pendingRoute = nil } } else { again() }
         }
     }
 

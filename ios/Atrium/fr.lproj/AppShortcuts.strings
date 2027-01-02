@@ -1,0 +1,10 @@
+/* What is said to Siri. iOS 15 is still supported, so this is a .strings file and not a catalogue. */
+"Resume in ${applicationName}" = "Reprendre dans ${applicationName}";
+"Resume ${applicationName}" = "Reprendre ${applicationName}";
+"Continue watching in ${applicationName}" = "Continuer à regarder dans ${applicationName}";
+"What should I watch on ${applicationName}" = "Quoi regarder sur ${applicationName}";
+"Pick a film in ${applicationName}" = "Choisir un film dans ${applicationName}";
+"Open ${applicationName} downloads" = "Ouvrir les téléchargements de ${applicationName}";
+"Show my downloads in ${applicationName}" = "Voir mes téléchargements dans ${applicationName}";
+"Search ${applicationName}" = "Chercher dans ${applicationName}";
+"Search in ${applicationName}" = "Faire une recherche dans ${applicationName}";

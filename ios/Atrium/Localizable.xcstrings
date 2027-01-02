@@ -51,6 +51,16 @@
         }
       }
     },
+    "Atrium screen": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écran d’Atrium"
+          }
+        }
+      }
+    },
     "Audio tracks": {
       "localizations": {
         "fr": {
@@ -141,6 +151,16 @@
         }
       }
     },
+    "Downloads": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargements"
+          }
+        }
+      }
+    },
     "Fill screen": {
       "localizations": {
         "fr": {
@@ -211,6 +231,16 @@
         }
       }
     },
+    "Movie": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Film"
+          }
+        }
+      }
+    },
     "Next episode": {
       "localizations": {
         "fr": {
@@ -237,6 +267,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copie hors ligne"
+          }
+        }
+      }
+    },
+    "Open Atrium": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Atrium"
+          }
+        }
+      }
+    },
+    "Open downloads": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir les téléchargements"
+          }
+        }
+      }
+    },
+    "Opens Atrium's search with your words.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre la recherche d’Atrium avec les mots donnés."
+          }
+        }
+      }
+    },
+    "Opens Somnia with a new pick.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre Somnia avec un nouveau choix."
+          }
+        }
+      }
+    },
+    "Opens what was downloaded to watch offline.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre ce qui a été téléchargé pour regarder hors ligne."
           }
         }
       }
@@ -331,6 +411,26 @@
         }
       }
     },
+    "Plays what you were watching, where you stopped.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprend ce qui était en cours, là où la lecture s’est arrêtée."
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre"
+          }
+        }
+      }
+    },
     "Retry": {
       "localizations": {
         "fr": {
@@ -351,12 +451,42 @@
         }
       }
     },
+    "Screen": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écran"
+          }
+        }
+      }
+    },
     "Screen brightness": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Luminosité de l’écran"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher"
+          }
+        }
+      }
+    },
+    "Search Atrium": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher dans Atrium"
           }
         }
       }
@@ -377,6 +507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passer le résumé"
+          }
+        }
+      }
+    },
+    "Somnia": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Somnia"
           }
         }
       }
@@ -451,6 +591,16 @@
         }
       }
     },
+    "Text": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte"
+          }
+        }
+      }
+    },
     "The stream could not be reopened after several tries.\n(%@)": {
       "localizations": {
         "fr": {
@@ -521,6 +671,16 @@
         }
       }
     },
+    "TV show": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Série"
+          }
+        }
+      }
+    },
     "Use Screen Mirroring": {
       "localizations": {
         "fr": {
@@ -567,6 +727,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "erreur inconnue"
+          }
+        }
+      }
+    },
+    "What are you looking for?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Que faut-il chercher?"
+          }
+        }
+      }
+    },
+    "What should I watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quoi regarder"
           }
         }
       }

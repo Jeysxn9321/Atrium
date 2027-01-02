@@ -213,7 +213,16 @@ struct AtriumWidgetView: View {
 
     private var items: [AtriumItem] { kind.items(in: entry.data) }
     private func art(_ item: AtriumItem) -> UIImage? { item.image.flatMap { entry.art[$0] } }
-    private func link(_ item: AtriumItem) -> URL { URL(string: item.url ?? "") ?? URL(string: "atrium://home")! }
+    private func link(_ item: AtriumItem) -> URL {
+        // the first of "Continue watching" plays at once
+        if kind == .continueWatching && item.id == items.first?.id { return URL(string: "atrium://resume")! }
+        return URL(string: item.url ?? "") ?? URL(string: "atrium://home")!
+    }
+    // a small widget has one address for the whole of it: its Link is not followed
+    private var wholeLink: URL? {
+        if family == .systemSmall, kind == .continueWatching, let first = items.first { return link(first) }
+        return URL(string: "atrium://home")
+    }
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -230,7 +239,7 @@ struct AtriumWidgetView: View {
             .containerBackground(for: .widget) {
                 LinearGradient(colors: [Color(red: 0.09, green: 0.09, blue: 0.11), ink], startPoint: .top, endPoint: .bottom)
             }
-            .widgetURL(URL(string: "atrium://home"))
+            .widgetURL(wholeLink)
     }
 
     @ViewBuilder private var content: some View {
@@ -310,5 +319,10 @@ struct AtriumWidgets: WidgetBundle {
         AtriumWidget(kind: .nowPlaying)
         SomniaWidget()
         ComingSoonWidget()
+        ResumeWidget()
+        if #available(iOS 18.0, *) {
+            ResumeControl()
+            SomniaControl()
+        }
     }
 }
