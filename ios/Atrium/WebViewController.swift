@@ -11,6 +11,16 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     static let home = URL(string: "https://jeysxn9321.github.io/Atrium/")!
     static let host = "jeysxn9321.github.io"
 
+    /// The TestFlight build may carry the owner's Stremio sign-in (a file the build adds from a repository secret, never in the
+    /// code or in the public download), so that testers need no account. The page takes it up only where nobody is signed in.
+    static func sharedSignIn(from url: URL? = Bundle.main.url(forResource: "shared-signin", withExtension: "txt")) -> String? {
+        guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // letters, digits and + / = _ - only: it goes inside a script
+        guard key.range(of: #"\A[A-Za-z0-9+/=_-]{8,500}\z"#, options: .regularExpression) != nil else { return nil }
+        return "if (location.host === '\(host)') window.AtriumShared = '\(key)';"
+    }
+
     static let okSchemes: Set<String> = ["https", "http", "vlc-x-callback", "infuse", "shareddocuments"]
     private var web: WKWebView!
     private weak var player: PlayerViewController?
@@ -53,6 +63,9 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         // tells the page what this version of the app can do, so that it offers nothing more
         config.userContentController.addUserScript(WKUserScript(source: "window.AtriumFeatures = ['next', 'report', 'downloads', 'webget', 'skips', 'alerts', 'resume', 'index'];",
                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if let script = Self.sharedSignIn() {
+            config.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         // Read only visible catalogue titles from the trusted Atrium page.
         // No credentials, account tokens, or playback URLs are sent to widgets.
         let widgetSync = """

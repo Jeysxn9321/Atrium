@@ -68,4 +68,16 @@ final class SystemTests: XCTestCase {
         let many = (0..<600).map { ["id": String(format: "tt%07d", $0), "type": "series", "title": "S"] as [String: Any] }
         XCTAssertEqual(Spotlight.entries(from: many).count, 500)
     }
+
+    func testSharedSignInIsPlainTextOnly() throws {
+        XCTAssertNil(WebViewController.sharedSignIn(from: nil))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("signin-test.txt")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try "ABCdef123456==\n".write(to: url, atomically: true, encoding: .utf8)
+        let script = try XCTUnwrap(WebViewController.sharedSignIn(from: url))
+        XCTAssertTrue(script.contains("window.AtriumShared = 'ABCdef123456=='"))
+        XCTAssertTrue(script.contains(WebViewController.host))
+        try "ABCdef1234'; alert(1)".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertNil(WebViewController.sharedSignIn(from: url))
+    }
 }

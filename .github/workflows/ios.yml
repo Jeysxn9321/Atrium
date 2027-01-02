@@ -87,6 +87,8 @@ jobs:
             --notes "Unsigned app. Open it with AltStore (or Sideloadly) on your phone; it signs it with your Apple ID."
       - name: TestFlight (signed with your Apple developer account)
         if: ${{ env.ASC_KEY_P8 != '' && env.ASC_ISSUER_ID != '' }}
+        env:
+          STREMIO_KEY: ${{ secrets.STREMIO_KEY }}
         run: |
           set -o pipefail
           KEY="$RUNNER_TEMP/AuthKey.p8"
@@ -96,6 +98,16 @@ jobs:
           # The archive made above carries only an ad hoc signature (with the entitlements). The export signs it for the
           # store with Apple's cloud certificate: no development certificate is made, they would pile up to Apple's limit.
           rm -rf build/Atrium.xcarchive/Products/Applications/Payload
+          # Optional: the repository secret STREMIO_KEY lets testers in without an account. It is added here, after the public
+          # download above was made, so that only the TestFlight app has it. Nothing of it is printed.
+          APP=build/Atrium.xcarchive/Products/Applications/Atrium.app
+          if printf '%s' "$STREMIO_KEY" | tr -d '[:space:]' | grep -qE '^[A-Za-z0-9+/=_-]{8,500}$'; then
+            printf '%s' "$STREMIO_KEY" | tr -d '[:space:]' > "$APP/shared-signin.txt"
+            codesign --force --sign - --entitlements Atrium/Atrium.entitlements "$APP"
+            echo "Testers' sign-in: included" | tee ../logs/shared.txt
+          else
+            echo "Testers' sign-in: none" | tee ../logs/shared.txt
+          fi
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
