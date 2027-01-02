@@ -1233,6 +1233,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     'Type it again': 'Le taper de nouveau',
     'Enter your PIN': 'Entrer le NIP',
     'Wrong PIN.': 'NIP incorrect.',
+    'The same profiles and PIN on every device signed in to this account.': 'Les mêmes profils et le même NIP sur tous les appareils connectés à ce compte.',
     'Don’t ask again on this device': 'Ne plus demander sur cet appareil',
     'Ask for the PIN on this device again': 'Redemander le NIP sur cet appareil',
     'The PIN is asked again on this device.': 'Le NIP est de nouveau demandé sur cet appareil.',
@@ -1406,7 +1407,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   // whatever was typed before this version is written to the second place as well
   copy.keys.forEach(k => { try { const v = localStorage.getItem(k); if (v) copy.put(k, v); } catch (e) {} });
   const reloadSoon = () => copy.settled().then(() => location.reload());
-  const BUILD = '2027-01-02 · intro first, PIN once';
+  const BUILD = '2027-01-02 · same profiles on every device';
   const K = { stremio: 'atrium.m.stremio', tmdb: 'atrium.m.tmdb', max: 'atrium.m.max', ids: 'atrium.m.tmdbIds' };
   const stremioKey = () => { const k = String(mem.get(K.stremio, '')).trim(); return /^[A-Za-z0-9+/=_\-]{8,}$/.test(k) ? k : ''; };
   const TMDB_BUILTIN = 'a2abce5670cd2e89ad95f0dd954358ff';      // Atrium's own key; one saved under Settings is used instead
@@ -1472,6 +1473,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   if (isGuest()) { if (shared && mem.get('atrium.guest', '') === '1' && stremioKey() !== shared) mem.set(K.stremio, shared); }      // a newer one came with an update
   else if (stremioKey()) mem.set('atrium.had', '1');
   function useShared() {
+    if (window.AtriumForgetPeople) window.AtriumForgetPeople();
     mem.set(K.stremio, shared); mem.set('atrium.guest', '1'); mem.set('atrium.had', '');
     const s = mem.json('atrium.profiles', null);
     if (!s || !(s.list || []).some(x => x && x.id !== 'main')) mem.set('atrium.newcomer', '{"own":1}');
@@ -1479,6 +1481,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   }
   // signed in with an account of one's own: a guest no longer, and that account is the profile to open
   function signedIn(k) {
+    if (stremioKey() && !isGuest() && window.AtriumForgetPeople) window.AtriumForgetPeople();
     mem.set(K.stremio, k);
     if (isGuest()) { mem.set('atrium.guest', ''); mem.set('atrium.newcomer', ''); mem.set('atrium.gomain', '1'); }
   }
@@ -1498,12 +1501,34 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   }
   async function stremio(method, body) {
     if (profileOn && body && body.collection === 'libraryItem') return ownLibrary(method, body);
+    return askStremio(method, body);
+  }
+  async function askStremio(method, body) {
     const text = JSON.stringify(body);
     let r;
     try { r = await fetch(STREMIO + method, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text }); }
     catch (e) { r = await fetch(STREMIO + method, { method: 'POST', body: text }); }      // a second try, as a plain request
     return r.json();
   }
+  // The profiles (names, pictures, the PIN's hash) travel in one hidden, removed item of the account's library, so that every
+  // device signed in to it shows the same people. All the usual fields are there: Stremio's own apps read every item.
+  const PEOPLE = 'atrium:profiles';
+  const people = {
+    async get() {
+      const j = await timeout(askStremio('datastoreGet', { authKey: stremioKey(), collection: 'libraryItem', ids: [PEOPLE], all: false }), 12000);
+      if (!j || !Array.isArray(j.result)) throw new Error('no answer');
+      const x = j.result.find(y => y && y._id === PEOPLE);
+      return x ? { text: String(x.name || ''), made: x._ctime } : null;
+    },
+    async put(text, made) {
+      const now = new Date().toISOString();
+      const j = await timeout(askStremio('datastorePut', { authKey: stremioKey(), collection: 'libraryItem', changes: [{ _id: PEOPLE, name: text, type: 'other', poster: null, posterShape: 'poster',
+        removed: true, temp: true, _ctime: made || now, _mtime: now,
+        state: { lastWatched: null, timeWatched: 0, timeOffset: 0, overallTimeWatched: 0, timesWatched: 0, flaggedWatched: 0, duration: 0, video_id: '', watched: '', noNotif: true },
+        behaviorHints: { defaultVideoId: null, featuredVideoId: null, hasScheduledVideos: false } }] }), 15000);
+      if (!j || j.error || !j.result) throw new Error('not kept');
+    }
+  };
   async function getLibrary() {
     const k = stremioKey();
     if (!k) return { result: [], nokey: true };
@@ -2573,7 +2598,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
   }
   window.AtriumLocal = (path, opt) => answer(path, opt || {});
   // what the Trakt script, further down, needs from here. Tests give their own Trakt id, on this machine only.
-  window.AtriumHost = { isGuest, isApp, isTV, appCan, appSend, offline, stremioKey, traktRedirect: TRAKT_REDIRECT, playing: () => ownOpen,
+  window.AtriumHost = { people, isGuest, isApp, isTV, appCan, appSend, offline, stremioKey, traktRedirect: TRAKT_REDIRECT, playing: () => ownOpen,
     traktId: location.hostname === '127.0.0.1' && typeof window.__traktId === 'string' ? window.__traktId : TRAKT_ID };
 
   // ---------- settings ----------
@@ -2872,7 +2897,7 @@ html.atrium-intro-running:not(.tv) #who{z-index:190}
     })();
     $('#suReload').onclick = ev => { ev.preventDefault(); location.replace(location.pathname + '?r=' + Date.now()); };
     const out = $('#suOut');
-    if (out) out.onclick = gate(() => { if (window.AtriumUpcomingClear) window.AtriumUpcomingClear(); mem.set(K.stremio, ''); mem.set(K.tmdb, ''); mem.set('atrium.guest', ''); mem.set('atrium.had', '1'); reloadSoon(); });
+    if (out) out.onclick = gate(() => { if (window.AtriumForgetPeople) window.AtriumForgetPeople(); if (window.AtriumUpcomingClear) window.AtriumUpcomingClear(); mem.set(K.stremio, ''); mem.set(K.tmdb, ''); mem.set('atrium.guest', ''); mem.set('atrium.had', '1'); reloadSoon(); });
   }
   window.AtriumSettings = openSettings;
   // Is the person who approves on Stremio's page the one this device is signed in as? Opens that page and waits for it.
@@ -10961,7 +10986,7 @@ function profiles() {
     return { list: own.slice(0, PROFILE_MAX), on: own.some(x => x.id === s.on) ? s.on : '' };
   }
   if (!list.some(x => x.id === 'main')) list.unshift({ id: 'main', name: t('Me'), avatar: 'popcorn' });
-  return { list: list.slice(0, PROFILE_MAX), on: s && list.some(x => x.id === s.on) ? s.on : 'main' };
+  return { list: list.slice(0, 12), on: s && list.some(x => x.id === s.on) ? s.on : 'main' };
 }
 const profileNow = () => { const s = profiles(); return s.list.find(x => x.id === s.on); };
 // leave: the profile being left is deleted instead of put aside; the next start asks who is watching
@@ -10978,7 +11003,7 @@ function profileGo(id, leave) {
   mine.forEach(k => localStorage.removeItem(k));
   Object.keys(theirs).forEach(k => { if (PROFILE_KEYS(k)) localStorage.setItem(k, theirs[k]); });
   localStorage.removeItem('atrium.p.' + id);
-  if (leave) { s.list = s.list.filter(x => x.id !== s.on); localStorage.removeItem('atrium.lib.' + s.on); }
+  if (leave) { profileGone(s.on); s.list = s.list.filter(x => x.id !== s.on); localStorage.removeItem('atrium.lib.' + s.on); }
   s.on = id;
   localStorage.setItem(PROFILES, JSON.stringify(s));
   // the app keeps the episode alerts itself: it is told what this person chose
@@ -10991,7 +11016,8 @@ function profileGo(id, leave) {
 }
 function profileSave(x) {
   const s = profiles(), old = s.list.find(y => y.id === x.id);
-  if (old) Object.assign(old, { name: x.name, avatar: x.avatar });
+  x.t = Date.now();
+  if (old) Object.assign(old, { name: x.name, avatar: x.avatar, t: x.t });
   else {
     if (s.list.length >= PROFILE_MAX) return;
     s.list.push(x);
@@ -11000,14 +11026,104 @@ function profileSave(x) {
   }
   try { localStorage.setItem(PROFILES, JSON.stringify(s)); } catch (e) { toast(t('Not enough room on this device to change profile.'), { ms: 6000 }); }
   profileButton();
+  profileSync();
 }
 function profileDelete(id) {
   const s = profiles();
   if (id === 'main' || id === s.on) return;
+  profileGone(id);
   s.list = s.list.filter(x => x.id !== id);
   store.set(PROFILES, s);
   ['atrium.p.', 'atrium.lib.'].forEach(k => localStorage.removeItem(k + id));
   profileButton();
+  profileSync();
+}
+// ---------- the same profiles on every device of the account ----------
+// Each one carries the time of its last change (t): the newest wins. What was deleted is remembered, so that another device does
+// not bring it back. Lists, places and settings stay on each device. Guests are left out: the account is not theirs.
+const GONE = 'atrium.gone';
+const profileGone = id => { const g = store.get(GONE, {}) || {}; g[id] = Date.now(); store.set(GONE, g); };
+const goneClean = g => { const o = {}; Object.keys(g && typeof g === 'object' ? g : {}).filter(k => /^p[a-z0-9]{1,19}$/.test(k) && +g[k] > 0).sort((a, b) => g[b] - g[a]).slice(0, 60).forEach(k => { o[k] = +g[k]; }); return o; };
+// what may be believed of a text that came from outside
+function peopleRead(text) {
+  let d = null; try { d = JSON.parse(text); } catch (e) {}
+  d = d && typeof d === 'object' ? d : {};
+  const when = n => Math.min(Math.max(+n || 0, 0), Date.now() + 86400000);
+  const list = (Array.isArray(d.list) ? d.list : []).filter(x => x && typeof x.id === 'string' && /^(main|p[a-z0-9]{1,19})$/.test(x.id) && typeof x.name === 'string' && x.name.trim())
+    .map(x => ({ id: x.id, name: x.name.trim().slice(0, 20), avatar: isPhoto(x.avatar) || Object.hasOwn(AVATARS, x.avatar) || Object.hasOwn(AVATAR_COLOURS, x.avatar) ? x.avatar : 'moon', t: when(x.t) }));
+  const p = d.pin || {}, ok = /^[0-9a-f]{64}$/.test(p.h) && /^[0-9a-f]{8,64}$/.test(p.s);
+  return { list: list.slice(0, 12), gone: goneClean(d.gone), pin: ok ? { t: when(p.t), s: p.s, h: p.h } : { t: when(p.t) } };
+}
+function peopleHere() {
+  const list = profiles().list.map(x => ({ id: x.id, name: x.name, avatar: x.avatar,
+    t: +x.t || (x.id !== 'main' || x.avatar !== 'popcorn' || (x.name !== 'Me' && x.name !== 'Moi') ? 1 : 0) }));
+  const p = store.get(PIN, null) || {};
+  return { list, gone: goneClean(store.get(GONE, {})), pin: p.h && p.s ? { t: +p.t || 1, s: p.s, h: p.h } : { t: +p.t || 0 } };
+}
+// far wins a tie: every device then ends with the same
+function peopleMerge(here, far) {
+  const gone = Object.assign({}, here.gone), by = {};
+  Object.keys(far.gone).forEach(k => { gone[k] = Math.max(gone[k] || 0, far.gone[k]); });
+  here.list.forEach(x => { by[x.id] = x; });
+  far.list.forEach(x => { const o = by[x.id]; if (!o || x.t > o.t || (x.t === o.t && x.t < 2)) by[x.id] = x; });
+  const list = Object.values(by).filter(x => x.id === 'main' || !(gone[x.id] >= x.t)).sort((a, b) => (b.id === 'main') - (a.id === 'main') || (a.id < b.id ? -1 : 1));
+  return { list, gone: goneClean(gone), pin: here.pin.t > far.pin.t ? here.pin : far.pin };
+}
+const peopleMark = d => JSON.stringify([d.list.map(x => [x.id, x.t, x.name]).sort(), Object.entries(d.gone).sort(), d.pin.t, d.pin.h || '']);
+function photoSmall(a) {
+  if (!isPhoto(a) || a.length < 14000) return Promise.resolve(a);
+  return new Promise(ok => {
+    const i = new Image();
+    i.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 180; c.getContext('2d').drawImage(i, 0, 0, 180, 180); const o = c.toDataURL('image/jpeg', 0.75); ok(isPhoto(o) ? o : 'moon'); };
+    i.onerror = () => ok('moon'); i.src = a;
+  });
+}
+// Leaving the account: its people go, apart from those who have been used on this device (their lists are here), and so does its
+// PIN. Signing in again brings them back.
+window.AtriumForgetPeople = () => {
+  const s = store.get(PROFILES, null), on = s && s.on;
+  if (s && Array.isArray(s.list)) {
+    s.list = s.list.filter(x => x && x.id !== 'main' && (x.id === on || localStorage.getItem('atrium.p.' + x.id) != null || localStorage.getItem('atrium.lib.' + x.id) != null));
+    store.set(PROFILES, s);
+  }
+  localStorage.removeItem(PIN); localStorage.removeItem(GONE);
+};
+let syncing = null, syncAgain = false, syncOk = false, syncAt = 0;
+// Gives true when this device learned something. Without an answer everything stays as it is.
+function profileSync() {
+  if (window.AtriumHost.isGuest() || !window.AtriumHost.stremioKey()) return Promise.resolve(false);
+  if (syncing) { syncAgain = true; return syncing; }
+  return syncing = (async () => {
+    let news = false;
+    try {
+      do {
+        syncAgain = false;
+        const key = window.AtriumHost.stremioKey(), got = await window.AtriumHost.people.get(), far = peopleRead(got && got.text), here = peopleHere(), all = peopleMerge(here, far);
+        if (key !== window.AtriumHost.stremioKey() || window.AtriumHost.isGuest()) break;
+        if (peopleMark(all) !== peopleMark(here)) {
+          news = true;
+          const s = profiles(), on = s.on, me = s.list.find(x => x.id === on);
+          // the one being watched is not taken away under somebody's eyes: at the next start
+          const keep = me && !all.list.some(x => x.id === on) ? [me] : [];
+          s.list.filter(x => x.id !== on && !all.list.some(y => y.id === x.id)).forEach(x => ['atrium.p.', 'atrium.lib.'].forEach(k => localStorage.removeItem(k + x.id)));
+          localStorage.setItem(PROFILES, JSON.stringify({ list: all.list.concat(keep), on }));
+          store.set(GONE, all.gone);
+          const p = store.get(PIN, null) || {};
+          if (all.pin.h !== p.h || !p.h) store.set(PIN, all.pin); else { p.t = all.pin.t; store.set(PIN, p); }
+        }
+        // nothing but the untouched first profile: no reason to write in the account
+        if (peopleMark(all) !== peopleMark(far) && (all.list.length > 1 || all.list[0].t || all.pin.t || Object.keys(all.gone).length)) {
+          const list = [];
+          for (const x of all.list) list.push(Object.assign({}, x, { avatar: await photoSmall(x.avatar) }));
+          await window.AtriumHost.people.put(JSON.stringify({ v: 1, list, gone: all.gone, pin: all.pin }), got && got.made);
+        }
+      } while (syncAgain);
+      syncOk = true; syncAt = Date.now();
+    } catch (e) { syncOk = false; }
+    syncing = null;
+    if (news) { profileButton(); const b = $('#who'); if (b && b._draw && !$('#pin')) b._draw(); }
+    return news;
+  })();
 }
 function whoHide() { if (profileLocked()) return; const b = $('#who'); if (b) b.remove(); try { sessionStorage.setItem('atrium.who', '1'); } catch (e) {} }
 // A PIN of four digits, chosen by the owner: asked to open the first profile, to manage profiles and to touch the account. Kept as
@@ -11015,6 +11131,7 @@ function whoHide() { if (profileLocked()) return; const b = $('#who'); if (b) b.
 const PIN = 'atrium.pin';
 const pinSaved = () => { const x = store.get(PIN, null); return x && x.h && x.s && !window.AtriumHost.isGuest() ? x : null; };
 // Typed once with "Don't ask again on this device" ticked, it is not asked there any more, until the owner wants it back.
+const pinDrop = () => { store.set(PIN, { t: Date.now() }); profileSync(); };
 const pinWanted = () => { const x = pinSaved(); return x && !x.kept ? x : null; };
 async function pinHash(code, salt) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
@@ -11067,7 +11184,7 @@ function pinPad(title, check, forgot, keep) {
       let same = false; try { same = await window.AtriumSamePerson(() => box.isConnected); } catch (e) {}
       busy = false;
       if (!box.isConnected) return;
-      if (same) { localStorage.removeItem(PIN); toast(t('The PIN is removed.'), { ms: 4000 }); close(true); } else say('That is not the account of this device.');
+      if (same) { pinDrop(); toast(t('The PIN is removed.'), { ms: 4000 }); close(true); } else say('That is not the account of this device.');
     });
     document.addEventListener('keydown', key, true);
     draw(); document.body.appendChild(box);
@@ -11099,7 +11216,7 @@ function pinChoose() {
     if (!first) { first = code; title('Type it again'); return null; }
     if (code !== first) { first = ''; title('Choose a PIN'); return 'The two were different.'; }
     const salt = hexRandom();
-    store.set(PIN, { s: salt, h: await pinHash(code, salt) });
+    store.set(PIN, { s: salt, h: await pinHash(code, salt), t: Date.now() }); profileSync();
     return '';
   });
 }
@@ -11120,7 +11237,10 @@ function whoShow(manage, start) {
   const s = profiles();
   const box = el('<div id="who" role="dialog" aria-modal="true"><div class="in"></div></div>'), inn = $('.in', box);
   if (start) box.dataset.start = '1';
+  let editing = false;
+  box._draw = () => { if ($('.ppl', box)) draw(editing && !profileLocked()); };      // the other devices had news
   const draw = edit => {
+    editing = !!edit;
     inn.innerHTML = '<h2></h2><div class="ppl"></div><div class="foot"></div>';
     $('h2', inn).textContent = t(edit ? 'Manage profiles' : 'Who’s watching?');
     const list = profiles();
@@ -11142,17 +11262,19 @@ function whoShow(manage, start) {
       if (!window.AtriumHost.isGuest()) {
         if (pinSaved() && !pinWanted()) add('Ask for the PIN on this device again', () => { const x = pinSaved(); delete x.kept; store.set(PIN, x); toast(t('The PIN is asked again on this device.'), { ms: 4000 }); draw(true); });
         if (!pinSaved()) add('Set a PIN', async () => { if (await pinChoose()) { toast(t('PIN set. It is asked to open your profile, to manage profiles and to touch the account.'), { ms: 7000 }); draw(true); } });
-        else { add('Change the PIN', async () => { if (await pinChoose()) toast(t('PIN changed.'), { ms: 4000 }); draw(true); }); add('Remove the PIN', () => { localStorage.removeItem(PIN); draw(true); }); }
+        else { add('Change the PIN', async () => { if (await pinChoose()) toast(t('PIN changed.'), { ms: 4000 }); draw(true); }); add('Remove the PIN', () => { pinDrop(); draw(true); }); }
       }
     } else {
       if (mayManage()) { add('Manage profiles', async () => { if (await pinAsk()) { delete box.dataset.start; draw(true); } }); foot.lastChild.classList.add('line'); }
       else if (!start && profileNow()) add('Edit my profile', () => profileEdit(box, profileNow(), () => { profileButton(); draw(false); }));
       if (!start) { add('Settings', () => { whoHide(); window.AtriumSettings(false); }); add('Close', whoHide); }
     }
+    if (edit && syncOk && !window.AtriumHost.isGuest()) { const h = el('<p class="hint"></p>'); h.textContent = t('The same profiles and PIN on every device signed in to this account.'); foot.after(h); }
     if (nav.keys || document.documentElement.classList.contains('tv')) { const b = $('.per.on', inn) || $('.per', inn); if (b) b.focus({ preventScroll: true }); }
   };
   document.body.appendChild(box);
   draw(!!manage);
+  if (!start) profileSync();
 }
 function profileEdit(box, x, back) {
   const inn = $('.in', box), fresh = !x, taken = profiles().list.map(y => y.avatar);
@@ -11264,6 +11386,13 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     }
     localStorage.removeItem('atrium.newcomer');
   }
+  // deleted on another device while it was open here
+  const now = profiles(), dead = store.get(GONE, {}) || {}, mine = now.list.find(x => x.id === now.on);
+  if (!window.AtriumHost.isGuest() && now.on !== 'main' && mine && dead[now.on] >= (+mine.t || 1)) { profileGo('main', true); return; }
+  // what the other devices changed; a PIN set there shuts the owner's profile here as well, at once
+  const shut = () => profileSync().then(news => { if (news && profiles().on === 'main' && pinWanted() && !$('#pin')) { const b = $('#who'); if (!b || !b.dataset.start) whoShow(false, true); } });
+  shut();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - syncAt > 300000) shut(); });
   let said = false; try { said = sessionStorage.getItem('atrium.who') === '1'; } catch (e) {}
   if (!said && (profiles().list.length > 1 || pinWanted()) && window.AtriumHost.stremioKey()) whoShow(false, true);
 }, 0));
